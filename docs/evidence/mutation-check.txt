@@ -1,0 +1,11 @@
+CAUGHT rate limit disabled  <- 2 failing: (fail) contact form handler > rate limit: the 6th request from one IP is blocked, another IP is still served
+CAUGHT Turnstile always passes  <- 2 failing: (fail) contact form handler > failed Turnstile check is refused and nothing is stored
+CAUGHT raw IP stored instead of hash  <- 2 failing: (fail) contact form handler > stores the enquiry, hashes the IP, queues an owner e-mail (written to .tmp/outbox for inspection)
+CAUGHT honeypot ignored  <- 1 failing: (fail) contact form handler > honeypot filled: looks successful to the bot, stores nothing, sends nothing
+CAUGHT consent not required  <- 1 failing: (fail) contact form handler > consent is mandatory
+CAUGHT retention purge removed  <- 1 failing: (fail) contact form handler > retention: rows older than 18 months are purged on the next submission
+CAUGHT subject newlines not stripped  <- 1 failing: (fail) contact form handler > header injection: newlines in the name never reach the e-mail subject
+CAUGHT mail sent as HTML  <- 1 failing: (fail) contact form handler > HTML typed by the visitor is stored and mailed as plain text, never as HTML
+CAUGHT past appointment dates accepted  <- 2 failing: (fail) contact form handler > appointment with a past date is rejected and nothing is stored
+CAUGHT IP salt never rotates  <- 1 failing: (fail) contact form handler > IP hash is stable within a day and rotates the next day
+10/10 mutations caught

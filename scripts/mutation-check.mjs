@@ -1,0 +1,40 @@
+// Seen-to-fail check: break the behaviour on purpose, confirm the tests catch it, revert.
+// Usage: node scripts/mutation-check.mjs   (touched files must be committed; they are restored with git checkout)
+import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+
+const MUTATIONS = [
+  ['rate limit disabled', 'functions/_lib/enquiry.ts', 'if (perIp > LIMIT_PER_IP_PER_HOUR || perForm > LIMIT_PER_FORM_PER_HOUR) {', 'if (false) {'],
+  ['Turnstile always passes', 'functions/_lib/security.ts', 'if (!env.TURNSTILE_SECRET || !token) return false', 'return true'],
+  ['raw IP stored instead of hash', 'functions/_lib/enquiry.ts', 'ipHash = await hashIp(env, ip, now)', 'ipHash = ip'],
+  ['honeypot ignored', 'functions/_lib/enquiry.ts', "if (typeof raw.website === 'string' && raw.website.trim() !== '') return json(200, { ok: true })", ''],
+  ['consent not required', 'src/shared/enquiry.ts', 'if (!v.consent) e.consent', 'if (false) e.consent'],
+  ['retention purge removed', 'functions/_lib/enquiry.ts', 'await purgeOld(env, now)', ''],
+  ['subject newlines not stripped', 'functions/_lib/mail.ts', "const oneLine = (s: string) => s.replace(/[\\r\\n]+/g, ' ').slice(0, 120)", 'const oneLine = (s: string) => s'],
+  ['mail sent as HTML', 'functions/_lib/mail.ts', 'subject, text }),', 'subject, text, html: text }),'],
+  ['past appointment dates accepted', 'src/shared/enquiry.ts', 'else if (d.getTime() < t)', 'else if (false)'],
+  ['IP salt never rotates', 'functions/_lib/security.ts', 'const day = now.toISOString().slice(0, 10)', "const day = 'fixed'"],
+]
+
+const bun = process.env.BUN ?? 'bun'
+let caught = 0
+for (const [name, path, from, to] of MUTATIONS) {
+  const src = readFileSync(path, 'utf8')
+  if (!src.includes(from)) { console.error('pattern not found for:', name); process.exit(2) }
+  writeFileSync(path, src.replace(from, to))
+  let out = ''
+  let status = 0
+  try {
+    const r = spawnSync(bun, ['test', 'tests/validate.test.ts', 'tests/enquiry.test.ts'], { encoding: 'utf8', shell: true })
+    out = (r.stdout ?? '') + (r.stderr ?? '')
+    status = r.status ?? 1
+  } finally {
+    spawnSync('git', ['checkout', '--', path])
+  }
+  const fails = out.split('\n').filter((l) => l.startsWith('(fail)')).map((l) => l.replace(/ \[[\d.]+ms\]/, ''))
+  const real = status !== 0 && fails.length > 0 // an assertion failed, not a crash or a missing bun
+  console.log((real ? 'CAUGHT ' : 'MISSED ') + name + (fails.length ? `  <- ${fails.length} failing: ${fails[0]}` : `  (exit ${status}; ${out.slice(0, 120).replace(/\n/g, ' ')})`))
+  if (real) caught++
+}
+console.log(`${caught}/${MUTATIONS.length} mutations caught`)
+process.exit(caught === MUTATIONS.length ? 0 : 1)
