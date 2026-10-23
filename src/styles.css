@@ -237,6 +237,8 @@ textarea { min-height: 110px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 .card.teal .small, .teal-bg .small { color: #e6f6f2; }
 
-.island { display: contents; }
+.island { display: block; }
 picture { display: block; }
 .hero-photo picture { aspect-ratio: 960 / 1148; } /* reserves the photo's space even before the browser has picked its file: no layout shift */
+/* Sections below the first screen are laid out and painted only when they are about to be seen: faster first paint. */
+.stats, .section, .uf { content-visibility: auto; contain-intrinsic-size: auto 700px; }

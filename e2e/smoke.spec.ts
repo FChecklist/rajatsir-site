@@ -18,7 +18,10 @@ test.beforeAll(() => {
   sql("DELETE FROM enquiries WHERE email LIKE 'pw.%'")
 })
 
+const live = (page: Page, island: 'enquiry' | 'booking') => page.waitForSelector(`[data-island="${island}"][data-hydrated]`, { timeout: 30_000 })
+
 async function askForCode(page: Page, email: string, scope = '#contact') {
+  await live(page, scope === '#book' ? 'booking' : 'enquiry')
   const area = page.locator(scope)
   await area.getByLabel('Your e-mail').fill(email)
   await area.getByRole('button', { name: 'E-mail me the code' }).click()

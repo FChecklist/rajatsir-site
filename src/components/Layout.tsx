@@ -1,9 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { CONTACT, ITS, NAV, SOCIAL } from '../content/site'
-import { Island } from './Island'
 
+/** Static markup: the mobile menu is toggled by a few lines of plain DOM code in main.tsx, so the header needs no framework. */
 export function SiteHeader({ path }: { path: string }) {
-  const [open, setOpen] = useState(false)
   return (
       <header className="site-header">
         <div className="wrap bar">
@@ -13,11 +12,11 @@ export function SiteHeader({ path }: { path: string }) {
               Rajat Sir<small>Startup Coach</small>
             </span>
           </a>
-          <button className="menu-btn" aria-expanded={open} aria-controls="nav" onClick={() => setOpen((o) => !o)}>
+          <button className="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" type="button">
             <span className="sr">Menu</span>
             <span aria-hidden="true" className="burger" />
           </button>
-          <nav id="nav" className={open ? 'nav open' : 'nav'} aria-label="Main" onClick={() => setOpen(false)}>
+          <nav id="nav" className="nav" aria-label="Main">
             <ul>
               {NAV.map((n) => (
                 <li key={n.href}>
@@ -42,9 +41,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <Island name="header" props={{ path }}>
-        <SiteHeader path={path} />
-      </Island>
+      <SiteHeader path={path} />
 
       <main id="main">{children}</main>
 
