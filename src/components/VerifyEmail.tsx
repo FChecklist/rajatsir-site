@@ -1,29 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { whoAmI } from '../lib/session'
 import { SITEKEY, loadTurnstile } from '../lib/turnstile'
 
 type Phase = 'idle' | 'sending' | 'sent' | 'checking'
-
-async function me(): Promise<string | null> {
-  try {
-    const r = await fetch('/api/auth/me', { cache: 'no-store' })
-    return ((await r.json()) as { email: string | null }).email
-  } catch {
-    return null
-  }
-}
-
-/** The signed-in e-mail (kept for up to a year in this browser). Renewed whenever the page is visited. */
-export function useVerifiedEmail() {
-  const [email, setEmail] = useState<string | null>(null)
-  const refresh = useCallback(async () => setEmail(await me()), [])
-  useEffect(() => {
-    void refresh()
-    const onFocus = () => void refresh() // the sign-in link may have been opened in another tab
-    window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
-  }, [refresh])
-  return { email, refresh, setEmail }
-}
 
 const MESSAGES: Record<string, string> = {
   bad_email: 'Please type the full e-mail address, for example name@company.com.',
@@ -34,7 +13,8 @@ const MESSAGES: Record<string, string> = {
   locked: 'Too many wrong tries. Please ask for a new code in a few minutes.',
 }
 
-export function VerifyEmail({ email, onVerified, next = 'book' }: { email: string | null; onVerified: (e: string | null) => void; next?: 'book' | 'contact' }) {
+export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: string | null; onVerified: (e: string | null) => void; idp: string; next?: 'book' | 'contact' }) {
+  const uid = idp // fixed, unique per form: each island is hydrated on its own, so no generated ids
   const [phase, setPhase] = useState<Phase>('idle')
   const [typed, setTyped] = useState('')
   const [code, setCode] = useState('')
@@ -64,7 +44,7 @@ export function VerifyEmail({ email, onVerified, next = 'book' }: { email: strin
   useEffect(() => {
     if (phase !== 'sent') return
     const t = setInterval(async () => {
-      const e = await me()
+      const e = await whoAmI()
       if (e) onVerified(e)
     }, 3000)
     return () => clearInterval(t)
@@ -75,11 +55,16 @@ export function VerifyEmail({ email, onVerified, next = 'book' }: { email: strin
     const website = String(new FormData(ev.currentTarget).get('website') ?? '')
     setMsg('')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(typed.trim())) return setMsg(MESSAGES.bad_email!)
-    if (!token.current) {
-      startBot()
-      return setMsg('Please wait a moment for the security check, then press the button again.')
-    }
     setPhase('sending')
+    if (!token.current) {
+      // The bot check loads on first touch; wait for it instead of making the visitor press the button twice.
+      startBot()
+      for (let i = 0; i < 120 && !token.current; i++) await new Promise((ok) => setTimeout(ok, 100))
+      if (!token.current) {
+        setPhase('idle')
+        return setMsg('The security check is taking long. Please check your connection and press the button again.')
+      }
+    }
     try {
       const r = await fetch('/api/auth/start', {
         method: 'POST',
@@ -147,10 +132,10 @@ export function VerifyEmail({ email, onVerified, next = 'book' }: { email: strin
             <li>
               Type the <b>6-digit code</b> from the e-mail:
               <div className="code-row">
-                <label className="sr" htmlFor="vcode">
+                <label className="sr" htmlFor={`${uid}-code`}>
                   6-digit code
                 </label>
-                <input id="vcode" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" />
+                <input id={`${uid}-code`} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" />
                 <button className="btn btn-primary" type="submit" disabled={code.length !== 6 || phase === 'checking'}>
                   {phase === 'checking' ? 'Checking…' : 'Verify'}
                 </button>
@@ -167,8 +152,8 @@ export function VerifyEmail({ email, onVerified, next = 'book' }: { email: strin
       ) : (
         <form onSubmit={send} noValidate>
           <p>We e-mail you a 6-digit code and a sign-in link. Use either one. It keeps you signed in on this device.</p>
-          <label htmlFor="vemail">Your e-mail</label>
-          <input id="vemail" type="email" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="off" spellCheck={false} placeholder="your e-mail" maxLength={150} />
+          <label htmlFor={`${uid}-email`}>Your e-mail</label>
+          <input id={`${uid}-email`} type="email" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="off" spellCheck={false} placeholder="your e-mail" maxLength={150} />
           <div className="hp" aria-hidden="true">
             <input type="text" name="website" tabIndex={-1} autoComplete="off" />
           </div>

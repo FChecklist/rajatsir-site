@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CONSENT_TEXTS, CONSENT_VERSION } from '../../functions/api/_consent.js'
 import { CONTACT, ITS, MAX_STARTUPS, PRICE_INR, money } from '../content/site'
 import { payViaFrame, type PaidResponse, type RazorpayOrder } from '../lib/payframe'
-import { VerifyEmail, useVerifiedEmail } from './VerifyEmail'
+import { useVerifiedEmail } from '../lib/session'
+import { VerifyEmail } from './VerifyEmail'
 
 // A message is never left bare: a polite title, what happened, exact steps, and the box to fix.
 const CALL = `call ${CONTACT.phoneDisplay}`
@@ -52,7 +53,6 @@ async function confirmPayment(resp: PaidResponse) {
 }
 
 export function BookingForm() {
-  const uid = useId()
   const { email, setEmail } = useVerifiedEmail()
   const [qty, setQty] = useState(1)
   const [guide, setGuide] = useState<Guide | null>(null)
@@ -147,10 +147,9 @@ export function BookingForm() {
     )
   }
 
-  const f = (n: string) => `${uid}-${n}`
   return (
     <div>
-      <VerifyEmail email={email} onVerified={setEmail} next="book" />
+      <VerifyEmail email={email} onVerified={setEmail} idp="book-v" next="book" />
       <form id="pay" className="form" onSubmit={onSubmit} noValidate hidden={!email}>
         <h3>Your details</h3>
         <div className="field">

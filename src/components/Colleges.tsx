@@ -1,4 +1,5 @@
 import { Img } from './Img'
+import { Island } from './Island'
 import { EnquiryTabs } from './EnquiryTabs'
 
 export function Colleges() {
@@ -135,7 +136,9 @@ export function Colleges() {
             <p className="quote">With you always - Rajat Sir</p>
           </div>
           <div className="form-card">
-            <EnquiryTabs />
+            <Island name="enquiry">
+              <EnquiryTabs />
+            </Island>
           </div>
         </div>
       </section>

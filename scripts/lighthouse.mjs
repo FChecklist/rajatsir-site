@@ -6,11 +6,12 @@ import lighthouse from 'lighthouse'
 import * as chromeLauncher from 'chrome-launcher'
 
 const PORT = 8790
-const PAGES = ['/', '/about', '/what-investors-want', '/services', '/contact', '/appointment']
+const PAGES = ['/', '/pricing', '/privacy', '/terms']
 mkdirSync('lighthouse-reports', { recursive: true })
 
-const server = spawn(process.execPath, ['scripts/serve-dist.mjs', String(PORT)], { stdio: 'inherit' })
-await new Promise((r) => setTimeout(r, 1200))
+const server = spawn(process.execPath, ['scripts/serve-dist.mjs', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] })
+await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('serving') && r(undefined))) // it compresses everything first
+await new Promise((r) => setTimeout(r, 1500)) // let the machine settle
 const chrome = await chromeLauncher.launch({ chromeFlags: ['--headless=new', '--no-sandbox'] })
 const rows = []
 try {

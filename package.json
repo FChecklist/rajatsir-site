@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",
+    "@capsizecss/metrics": "^4.4.0",
     "@cloudflare/workers-types": "^4.20250101.0",
     "@fontsource/rajdhani": "^5.1.0",
     "@fontsource/rubik": "^5.1.0",

@@ -30,7 +30,7 @@ export function headTags(route: Route): string {
   ]
   if (route.path === '/') {
     // The hero photo is the largest contentful paint: start fetching it before the CSS is parsed.
-    tags.push('<link rel="preload" as="image" type="image/avif" imagesrcset="/img/rajat-480.avif 480w, /img/rajat-960.avif 960w" imagesizes="(max-width: 760px) 80vw, 440px" fetchpriority="high">')
+    tags.push('<link rel="preload" as="image" type="image/avif" imagesrcset="/img/rajat-480.avif 480w, /img/rajat-640.avif 640w, /img/rajat-960.avif 960w" imagesizes="(max-width: 760px) 80vw, 440px" fetchpriority="high">')
     const ld = {
       '@context': 'https://schema.org',
       '@graph': [

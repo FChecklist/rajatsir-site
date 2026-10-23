@@ -2,8 +2,8 @@
 // hashed assets, and brotli/gzip compression (Cloudflare compresses at the edge; plain file servers do not).
 // Usage: node scripts/serve-dist.mjs [port]
 import { createServer } from 'node:http'
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
-import { brotliCompressSync, gzipSync } from 'node:zlib'
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 import { extname, join, normalize } from 'node:path'
 
 const port = Number(process.argv[2] ?? 8790)
@@ -15,9 +15,20 @@ const TYPES = {
 }
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.xml', '.txt'])
 const cache = new Map()
+// Compress every text file once, up front, like a CDN does. (Compressing on the first request blocks this single-threaded
+// server for hundreds of milliseconds and wrongly makes the page under test look slow.)
+const brotli = (buf) => brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
+for (const f of readdirSync(root, { recursive: true, withFileTypes: true })) {
+  if (!f.isFile() || !COMPRESSIBLE.has(extname(f.name))) continue
+  const file = join(f.parentPath, f.name)
+  const buf = readFileSync(file)
+  cache.set(file + 'br', brotli(buf))
+  cache.set(file + 'gzip', gzipSync(buf))
+}
 
 createServer((req, res) => {
   let p = decodeURIComponent((req.url ?? '/').split('?')[0])
+  if (p === '/api/auth/me') { res.writeHead(200, { 'content-type': TYPES['.json'] }).end('{"ok":true,"email":null}'); return } // measuring only: the real Function answers this in production
   if (p === '/') p = '/index.html'
   let file = normalize(join(root, p))
   if (!file.startsWith(root)) { res.writeHead(403).end(); return }
@@ -34,7 +45,7 @@ createServer((req, res) => {
   if (COMPRESSIBLE.has(ext) && /br|gzip/.test(ae)) {
     const enc = /br/.test(ae) ? 'br' : 'gzip'
     const key = file + enc
-    if (!cache.has(key)) cache.set(key, enc === 'br' ? brotliCompressSync(readFileSync(file)) : gzipSync(readFileSync(file)))
+    if (!cache.has(key)) cache.set(key, enc === 'br' ? brotli(readFileSync(file)) : gzipSync(readFileSync(file)))
     res.writeHead(200, { ...headers, 'content-encoding': enc, vary: 'accept-encoding' }).end(cache.get(key))
     return
   }

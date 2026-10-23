@@ -5,6 +5,7 @@ export const IMG = {
     "h": 1148,
     "widths": [
       480,
+      640,
       960
     ]
   },
@@ -27,14 +28,6 @@ export const IMG = {
     "h": 96,
     "widths": [
       96
-    ]
-  },
-  "about-main": {
-    "w": 751,
-    "h": 728,
-    "widths": [
-      400,
-      751
     ]
   },
   "about-bottom": {
@@ -106,178 +99,11 @@ export const IMG = {
       120
     ]
   },
-  "learn-idea": {
-    "w": 140,
-    "h": 140,
-    "widths": [
-      140
-    ]
-  },
-  "learn-investor": {
-    "w": 140,
-    "h": 140,
-    "widths": [
-      140
-    ]
-  },
-  "learn-framework": {
-    "w": 140,
-    "h": 140,
-    "widths": [
-      140
-    ]
-  },
-  "learn-strategy": {
-    "w": 140,
-    "h": 140,
-    "widths": [
-      140
-    ]
-  },
-  "learn-students": {
-    "w": 140,
-    "h": 140,
-    "widths": [
-      140
-    ]
-  },
   "rajat-photo": {
     "w": 480,
     "h": 328,
     "widths": [
       480
-    ]
-  },
-  "pallavi": {
-    "w": 400,
-    "h": 447,
-    "widths": [
-      400
-    ]
-  },
-  "suman": {
-    "w": 320,
-    "h": 320,
-    "widths": [
-      320
-    ]
-  },
-  "subhadip": {
-    "w": 320,
-    "h": 320,
-    "widths": [
-      320
-    ]
-  },
-  "suvajit": {
-    "w": 320,
-    "h": 320,
-    "widths": [
-      320
-    ]
-  },
-  "b-banner-1": {
-    "w": 635,
-    "h": 766,
-    "widths": [
-      480,
-      635
-    ]
-  },
-  "b-banner-2": {
-    "w": 635,
-    "h": 766,
-    "widths": [
-      480,
-      635
-    ]
-  },
-  "b-banner-3": {
-    "w": 635,
-    "h": 766,
-    "widths": [
-      480,
-      635
-    ]
-  },
-  "b-about": {
-    "w": 720,
-    "h": 866,
-    "widths": [
-      480,
-      720
-    ]
-  },
-  "b-why": {
-    "w": 720,
-    "h": 866,
-    "widths": [
-      480,
-      720
-    ]
-  },
-  "b-quote": {
-    "w": 720,
-    "h": 679,
-    "widths": [
-      480,
-      720
-    ]
-  },
-  "service-1": {
-    "w": 480,
-    "h": 347,
-    "widths": [
-      480
-    ]
-  },
-  "service-2": {
-    "w": 480,
-    "h": 347,
-    "widths": [
-      480
-    ]
-  },
-  "service-3": {
-    "w": 480,
-    "h": 347,
-    "widths": [
-      480
-    ]
-  },
-  "service-4": {
-    "w": 480,
-    "h": 347,
-    "widths": [
-      480
-    ]
-  },
-  "service-5": {
-    "w": 480,
-    "h": 347,
-    "widths": [
-      480
-    ]
-  },
-  "service-6": {
-    "w": 480,
-    "h": 347,
-    "widths": [
-      480
-    ]
-  },
-  "contact-art": {
-    "w": 480,
-    "h": 429,
-    "widths": [
-      480
-    ]
-  },
-  "qr": {
-    "w": 360,
-    "h": 632,
-    "widths": [
-      360
     ]
   }
 } as const

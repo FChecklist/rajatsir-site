@@ -11,7 +11,7 @@ mkdirSync(OUT, { recursive: true })
 
 // name: [source file, widths]
 const LIST = {
-  rajat: ['C:/ct/startup-coach-site/assets/rajat.webp', [480, 960]],
+  rajat: ['C:/ct/startup-coach-site/assets/rajat.webp', [480, 640, 960]],
   'ic-funding': ['img/funds-raising.png', [96]],
   'ic-revenue': ['img/revenue-generating.png', [96]],
   'ic-job': ['img/getting-job.png', [96]],

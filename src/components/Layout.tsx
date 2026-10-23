@@ -1,13 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { CONTACT, ITS, NAV, SOCIAL } from '../content/site'
+import { Island } from './Island'
 
-export function Layout({ children, path }: { children: ReactNode; path: string }) {
+export function SiteHeader({ path }: { path: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <>
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
       <header className="site-header">
         <div className="wrap bar">
           <a className="brand" href="/" aria-label="Rajat Sir, Startup Coach, home">
@@ -36,6 +33,18 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
           </nav>
         </div>
       </header>
+  )
+}
+
+export function Layout({ children, path }: { children: ReactNode; path: string }) {
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Island name="header" props={{ path }}>
+        <SiteHeader path={path} />
+      </Island>
 
       <main id="main">{children}</main>
 

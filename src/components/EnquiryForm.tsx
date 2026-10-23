@@ -1,10 +1,11 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MODES, ROLES, SLOTS, normalise, validateEnquiry, type EnquiryKind, type FieldErrors } from '../shared/enquiry'
-import { VerifyEmail, useVerifiedEmail } from './VerifyEmail'
+import { useVerifiedEmail } from '../lib/session'
+import { VerifyEmail } from './VerifyEmail'
 
 /** College enquiry / appointment form. The e-mail must be verified first (6-digit code or sign-in link). */
 export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
-  const uid = useId()
+  const uid = id // fixed ids (enquiry / appointment): each island is hydrated on its own
   const { email, setEmail } = useVerifiedEmail()
   const [errors, setErrors] = useState<FieldErrors>({})
   const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle')
@@ -72,7 +73,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
 
   return (
     <div id={id}>
-      <VerifyEmail email={email} onVerified={setEmail} next="contact" />
+      <VerifyEmail email={email} onVerified={setEmail} idp={`${id}-v`} next="contact" />
       <form className="form" onSubmit={onSubmit} noValidate hidden={!email}>
         <div className="form-grid">
           <div className="field">

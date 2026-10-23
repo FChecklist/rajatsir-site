@@ -2,6 +2,7 @@ import { BookingForm } from '../components/BookingForm'
 import { Colleges } from '../components/Colleges'
 import { Founders } from '../components/Founders'
 import { Img } from '../components/Img'
+import { Island } from '../components/Island'
 import { CONTACT, ITS, MAX_STARTUPS, PRICE_INR, money } from '../content/site'
 
 const FAQ = [
@@ -75,7 +76,9 @@ export function Home() {
               <p className="small">Pay securely by UPI, card or net banking through Razorpay. Your payment is made to IT Services by Rajat Agarwal.</p>
             </div>
             <div className="card block">
-              <BookingForm />
+              <Island name="booking">
+                <BookingForm />
+              </Island>
             </div>
           </div>
         </div>
