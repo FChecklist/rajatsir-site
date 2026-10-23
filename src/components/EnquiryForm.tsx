@@ -32,7 +32,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
   const [banner, setBanner] = useState('')
   const tokenRef = useRef('')
   const boxRef = useRef<HTMLDivElement>(null)
-  const widgetRef = useRef<string>()
+  const widgetRef = useRef<string | undefined>(undefined)
   const started = useRef(false)
   const [today, setToday] = useState('') // set after mount so server and browser markup match
   useEffect(() => setToday(new Date().toISOString().slice(0, 10)), [])

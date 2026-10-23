@@ -11,7 +11,7 @@ interface Props {
 
 /** AVIF, then WebP, with explicit width/height so nothing shifts while loading. */
 export function Img({ name, alt, priority = false, sizes = '100vw', className }: Props) {
-  const m = (IMG as Record<string, { w: number; h: number; widths: number[] }>)[name]
+  const m = (IMG as Record<string, { w: number; h: number; widths: readonly number[] }>)[name]
   if (!m) throw new Error(`Unknown image: ${name}`)
   const srcset = (ext: string) => m.widths.map((w) => `/img/${name}-${w}.${ext} ${w}w`).join(', ')
   const biggest = m.widths[m.widths.length - 1]!
