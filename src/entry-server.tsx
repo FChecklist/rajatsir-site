@@ -29,6 +29,8 @@ export function headTags(route: Route): string {
     `<meta name="twitter:card" content="summary_large_image">`,
   ]
   if (route.path === '/') {
+    // The hero photo is the largest contentful paint: start fetching it before the CSS is parsed.
+    tags.push('<link rel="preload" as="image" type="image/avif" imagesrcset="/img/hero-420.avif 420w, /img/hero-680.avif 680w, /img/hero-1100.avif 1100w" imagesizes="(min-width: 900px) 540px, 92vw" fetchpriority="high">')
     const ld = {
       '@context': 'https://schema.org',
       '@graph': [

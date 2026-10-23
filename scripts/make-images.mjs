@@ -13,7 +13,7 @@ mkdirSync('public/icons', { recursive: true })
 // name: [source file, widths]
 const LIST = {
   logo: ['img/rajatsir.png', [167, 334]],
-  hero: ['img/banner6.png', [480, 800, 1100]],
+  hero: ['img/banner6.png', [420, 680, 1100]],
   'ic-funding': ['img/funds-raising.png', [96]],
   'ic-revenue': ['img/revenue-generating.png', [96]],
   'ic-job': ['img/getting-job.png', [96]],

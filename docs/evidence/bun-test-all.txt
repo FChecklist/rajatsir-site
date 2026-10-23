@@ -1,0 +1,9 @@
+bun test v1.3.14 (0d9b296a)
+
+tests\dist.test.ts:
+initial JS gzip: 80.9 KB
+
+ 54 pass
+ 0 fail
+ 755 expect() calls
+Ran 54 tests across 4 files. [227.00ms]
