@@ -1,0 +1,62 @@
+import type { Env } from './env'
+import { normalise, validateEnquiry } from '../../src/shared/enquiry'
+import { hashIp, verifyTurnstile } from './security'
+import { hit, purgeOld, saveEnquiry, setEmailStatus } from './db'
+import { sendOwnerMail } from './mail'
+
+export const LIMIT_PER_IP_PER_HOUR = 5
+export const LIMIT_PER_FORM_PER_HOUR = 200
+
+const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
+  })
+
+export async function handleEnquiry(request: Request, env: Env, now: Date = new Date()): Promise<Response> {
+  const ct = request.headers.get('content-type') ?? ''
+  if (!ct.includes('application/json')) return json(415, { ok: false, error: 'unsupported_media_type' })
+  const len = Number(request.headers.get('content-length') ?? '0')
+  if (len > 20_000) return json(413, { ok: false, error: 'too_large' })
+
+  let raw: Record<string, unknown>
+  try {
+    const parsed = await request.json()
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('shape')
+    raw = parsed as Record<string, unknown>
+  } catch {
+    return json(400, { ok: false, error: 'bad_json' })
+  }
+
+  // Honeypot: a real visitor never sees or fills this. Pretend success so bots learn nothing.
+  if (typeof raw.website === 'string' && raw.website.trim() !== '') return json(200, { ok: true })
+
+  const v = normalise(raw)
+  const errors = validateEnquiry(v, now)
+  if (Object.keys(errors).length) return json(422, { ok: false, error: 'validation', fields: errors })
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? '0.0.0.0'
+  let ipHash: string
+  try {
+    ipHash = await hashIp(env, ip, now)
+  } catch {
+    return json(500, { ok: false, error: 'misconfigured' })
+  }
+
+  const nowMs = now.getTime()
+  const perIp = await hit(env, `ip:${v.kind}:${ipHash}`, 3600, nowMs)
+  const perForm = await hit(env, `form:${v.kind}`, 3600, nowMs)
+  if (perIp > LIMIT_PER_IP_PER_HOUR || perForm > LIMIT_PER_FORM_PER_HOUR) {
+    return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
+  }
+
+  const token = typeof raw.turnstileToken === 'string' ? raw.turnstileToken : ''
+  if (!(await verifyTurnstile(env, token, ip))) return json(403, { ok: false, error: 'bot_check_failed' })
+
+  const id = crypto.randomUUID()
+  await saveEnquiry(env, id, v, ipHash, now)
+  const status = await sendOwnerMail(env, v, id, now)
+  await setEmailStatus(env, id, status)
+  await purgeOld(env, now)
+  return json(200, { ok: true, ref: id.slice(0, 8) })
+}

@@ -1,0 +1,73 @@
+// Test boundary: a real SQLite database (bun:sqlite) running the real migration file,
+// exposed through the small part of the D1 API the handlers use.
+import { Database } from 'bun:sqlite'
+import { readFileSync } from 'node:fs'
+import type { Env } from '../functions/_lib/env'
+
+class Stmt {
+  private args: unknown[] = []
+  constructor(private db: Database, private sql: string) {}
+  bind(...a: unknown[]) { this.args = a; return this }
+  async run() { this.db.query(this.sql).run(...(this.args as never[])); return { success: true } }
+  async first<T>() { return (this.db.query(this.sql).get(...(this.args as never[])) as T) ?? null }
+  async all<T>() { return { results: this.db.query(this.sql).all(...(this.args as never[])) as T[] } }
+  exec() { this.db.query(this.sql).run(...(this.args as never[])) }
+}
+
+export function makeDb() {
+  const sqlite = new Database(':memory:')
+  sqlite.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'))
+  const d1 = {
+    prepare: (sql: string) => new Stmt(sqlite, sql),
+    batch: async (stmts: Stmt[]) => { stmts.forEach((s) => s.exec()); return [] },
+  }
+  return { sqlite, d1: d1 as unknown as D1Database }
+}
+
+export function makeEnv(over: Partial<Env> = {}) {
+  const { sqlite, d1 } = makeDb()
+  const env: Env = {
+    DB: d1,
+    MAIL_MODE: 'stub',
+    OWNER_EMAIL: 'owner@example.test',
+    MAIL_FROM: 'site@example.test',
+    TURNSTILE_SECRET: 'test-secret',
+    IP_SALT_SECRET: 'test-salt',
+    ...over,
+  }
+  return { env, sqlite }
+}
+
+export const GOOD = {
+  kind: 'contact',
+  name: 'Asha Verma',
+  email: 'asha@college.test',
+  phone: '+91 98765 43210',
+  institute: 'ABC Institute of Technology',
+  role: 'Faculty-Staff',
+  message: 'Please call about a campus workshop.',
+  consent: true,
+  turnstileToken: 'ok-token',
+}
+
+export function post(body: unknown, ip = '203.0.113.7', headers: Record<string, string> = {}) {
+  return new Request('https://rajatsir.test/api/enquiry', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'CF-Connecting-IP': ip, ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+/** Mock only the Turnstile and Resend network boundaries. */
+export function mockNetwork(turnstileOk = true, resend: 'ok' | 'fail' | 'off' = 'off') {
+  const calls: { url: string; init?: RequestInit }[] = []
+  const real = globalThis.fetch
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const u = String(url)
+    calls.push({ url: u, init })
+    if (u.includes('challenges.cloudflare.com')) return new Response(JSON.stringify({ success: turnstileOk }))
+    if (u.includes('api.resend.com')) return new Response('{}', { status: resend === 'ok' ? 200 : 500 })
+    throw new Error('unexpected network call ' + u)
+  }) as typeof fetch
+  return { calls, restore: () => { globalThis.fetch = real } }
+}

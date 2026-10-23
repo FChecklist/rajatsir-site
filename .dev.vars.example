@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored). Cloudflare's public always-pass test secret:
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+IP_SALT_SECRET=local-dev-only-change-me
+# RESEND_API_KEY=   (leave unset locally: mail goes to the outbox_emails table)

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-ssr/
+.wrangler/
+.tmp/
+*.log
+.env
+.env.*
+.dev.vars
+playwright-report/
+test-results/
+lighthouse-reports/

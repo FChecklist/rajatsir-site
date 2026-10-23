@@ -1,0 +1,19 @@
+# Every URL that existed on the old PHP site keeps working. Cloudflare Pages: first match wins.
+/index                         /                      301
+/index.php                     /                      301
+/index.html                    /                      301
+/about-rajatsir.php            /about                 301
+/about-rajatsir                /about                 301
+/about.php                     /about                 301
+/Achieve_Rs_1_Crore_First.php  /what-investors-want   301
+/Achieve_Rs_1_Crore_First      /what-investors-want   301
+/service-details               /services              301
+/service-details.html          /services              301
+/services.php                  /services              301
+/blog                          /                      301
+/testimonials                  /                      301
+/contact.php                   /contact               301
+/mailer                        /contact               301
+/mailer.php                    /contact               301
+/captcha.php                   /contact               301
+/rajatsir-new/*                /                      301
