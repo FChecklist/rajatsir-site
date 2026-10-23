@@ -11,8 +11,18 @@ const MUTATIONS = [
   ['consent not required', 'src/shared/enquiry.ts', 'if (!v.consent) e.consent', 'if (false) e.consent'],
   ['retention purge removed', 'functions/_lib/enquiry.ts', 'await purgeOld(env, now)', ''],
   ['subject newlines not stripped', 'functions/_lib/mail.ts', "const oneLine = (s: string) => s.replace(/[\\r\\n]+/g, ' ').slice(0, 120)", 'const oneLine = (s: string) => s'],
-  ['mail sent as HTML', 'functions/_lib/mail.ts', 'subject, text }),', 'subject, text, html: text }),'],
+  ['mail sent as HTML', 'functions/_lib/mail.ts', 'subject: subj,', 'subject: subj, html: text,'],
   ['past appointment dates accepted', 'src/shared/enquiry.ts', 'else if (d.getTime() < t)', 'else if (false)'],
+  ['enquiry accepts an unverified e-mail', 'functions/_lib/enquiry.ts', 'if (!(await sessionMatches(env.AUTH_SECRET, request, v.email, now.getTime())))', 'if (false)'],
+  ['payment accepts an unverified e-mail', 'functions/api/checkout.js', 'if (!(await sessionMatches(env.AUTH_SECRET, request, email)))', 'if (false)'],
+  ['sign-in code never expires', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now) return wrong', 'if (!row || row.used_ms) return wrong'],
+  ['sign-in code can be replayed', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now) return wrong', 'if (!row || row.expires_ms < now) return wrong'],
+  ['no lockout after 5 wrong tries', 'functions/_lib/auth.ts', 'const lock = tries >= MAX_TRIES ? now + LOCK_MS : 0', 'const lock = 0'],
+  ['sign-in link can be reused', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now || row.locked_until_ms > now', 'if (!row || row.expires_ms < now || row.locked_until_ms > now'],
+  ['sign-in link redirects anywhere', 'functions/_lib/auth.ts', "const next = NEXT.has(u.searchParams.get('next') ?? '') ? u.searchParams.get('next') : 'book'", "const next = u.searchParams.get('next')"],
+  ['cookie signature not checked', 'functions/_lib/session.ts', '!safeEqual(sig, await sign(secret, payload))', 'false'],
+  ['cookie expiry ignored', 'functions/_lib/session.ts', '|| p.x < now) return null', ') return null'],
+  ['code hash not bound to e-mail or purpose', 'functions/_lib/passcode.ts', '`${purpose}|${subject}|${secret}`', 'secret'],
   ['IP salt never rotates', 'functions/_lib/security.ts', 'const day = now.toISOString().slice(0, 10)', "const day = 'fixed'"],
 ]
 
@@ -25,7 +35,7 @@ for (const [name, path, from, to] of MUTATIONS) {
   let out = ''
   let status = 0
   try {
-    const r = spawnSync(bun, ['test', 'tests/validate.test.ts', 'tests/enquiry.test.ts'], { encoding: 'utf8', shell: true })
+    const r = spawnSync(bun, ['test', 'tests/validate.test.ts', 'tests/enquiry.test.ts', 'tests/auth.test.ts'], { encoding: 'utf8', shell: true })
     out = (r.stdout ?? '') + (r.stderr ?? '')
     status = r.status ?? 1
   } finally {
