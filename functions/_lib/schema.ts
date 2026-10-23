@@ -1,0 +1,77 @@
+// The tables the new Functions need (migrations/0004_enquiries.sql and 0005_email_login.sql), created on first use.
+// Why: the production database can be changed only through the Cloudflare dashboard or a token with D1 rights; a
+// Function can always reach its own database. Every statement is CREATE ... IF NOT EXISTS, so running it again is a no-op.
+// tests/schema.test.ts proves this list is identical to the two migration files, so they cannot drift apart.
+import type { Env } from './env'
+
+export const SCHEMA_SQL: string[] = [
+  `CREATE TABLE IF NOT EXISTS enquiries (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('contact','appointment')),
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  institute TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL DEFAULT '',
+  preferred_date TEXT NOT NULL DEFAULT '',
+  preferred_slot TEXT NOT NULL DEFAULT '',
+  mode TEXT NOT NULL DEFAULT '',
+  consent_at TEXT NOT NULL,
+  ip_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  email_status TEXT NOT NULL DEFAULT 'pending'
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_enquiries_created ON enquiries(created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_enquiries_email ON enquiries(email)`,
+  `CREATE TABLE IF NOT EXISTS rate_hits (
+  bucket TEXT NOT NULL,
+  window_start INTEGER NOT NULL,
+  hits INTEGER NOT NULL,
+  PRIMARY KEY (bucket, window_start)
+)`,
+  `CREATE TABLE IF NOT EXISTS outbox_emails (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_addr TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+)`,
+  `CREATE TABLE IF NOT EXISTS email_login (
+  email TEXT PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  link_id TEXT NOT NULL,
+  link_hash TEXT NOT NULL,
+  created_ms INTEGER NOT NULL,
+  expires_ms INTEGER NOT NULL,
+  tries INTEGER NOT NULL DEFAULT 0,
+  locked_until_ms INTEGER NOT NULL DEFAULT 0,
+  used_ms INTEGER NOT NULL DEFAULT 0
+)`,
+  `CREATE TABLE IF NOT EXISTS email_login_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at_ms INTEGER NOT NULL,
+  email_hash TEXT NOT NULL,
+  event TEXT NOT NULL,
+  ip_hash TEXT NOT NULL DEFAULT ''
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_login_log_at ON email_login_log(at_ms)`,
+]
+
+const done = new WeakMap<object, Promise<void>>()
+
+/** Creates the tables once per database per running instance. */
+export function ensureSchema(env: Env): Promise<void> {
+  let p = done.get(env.DB)
+  if (!p) {
+    p = env.DB.batch(SCHEMA_SQL.map((s) => env.DB.prepare(s))).then(
+      () => undefined,
+      (e) => {
+        done.delete(env.DB) // try again on the next request
+        throw e
+      },
+    )
+    done.set(env.DB, p)
+  }
+  return p
+}

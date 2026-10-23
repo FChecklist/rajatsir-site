@@ -5,6 +5,7 @@ import { clearCookie, cookieHeader, mintSession, readSession } from './session'
 import { hashIp, verifyTurnstile } from './security'
 import { hit } from './db'
 import { sendMail } from './mail'
+import { ensureSchema } from './schema'
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/
 export const LIMIT_START_PER_EMAIL_HOUR = 3
@@ -36,6 +37,7 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
 /** POST /api/auth/start { email, turnstileToken, website } */
 export async function handleStart(request: Request, env: Env, now: number = Date.now()): Promise<Response> {
   if (!env.AUTH_SECRET || !env.IP_SALT_SECRET) return json(500, { ok: false, error: 'misconfigured' })
+  await ensureSchema(env)
   const b = await readJson(request)
   if (!b) return json(400, { ok: false, error: 'bad_request' })
   if (typeof b.website === 'string' && b.website.trim() !== '') return json(200, { ok: true }) // honeypot
@@ -95,6 +97,7 @@ async function signIn(env: Env, request: Request, email: string, now: number, ex
 /** POST /api/auth/verify { email, code } */
 export async function handleVerify(request: Request, env: Env, now: number = Date.now()): Promise<Response> {
   if (!env.AUTH_SECRET) return json(500, { ok: false, error: 'misconfigured' })
+  await ensureSchema(env)
   const b = await readJson(request)
   if (!b) return json(400, { ok: false, error: 'bad_request' })
   const email = normEmail(b.email)
@@ -119,6 +122,7 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
 /** GET /api/auth/link?id&e&t&next : the sign-in link from the e-mail. */
 export async function handleLink(request: Request, env: Env, now: number = Date.now()): Promise<Response> {
   if (!env.AUTH_SECRET) return json(500, { ok: false, error: 'misconfigured' })
+  await ensureSchema(env)
   const u = new URL(request.url)
   const email = normEmail(u.searchParams.get('e'))
   const id = u.searchParams.get('id') ?? ''

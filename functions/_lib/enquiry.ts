@@ -4,6 +4,7 @@ import { hashIp } from './security'
 import { sessionMatches } from './session'
 import { hit, purgeOld, saveEnquiry, setEmailStatus } from './db'
 import { sendOwnerMail } from './mail'
+import { ensureSchema } from './schema'
 
 export const LIMIT_PER_IP_PER_HOUR = 5
 export const LIMIT_PER_FORM_PER_HOUR = 200
@@ -47,6 +48,7 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
     return json(500, { ok: false, error: 'misconfigured' })
   }
 
+  await ensureSchema(env)
   const nowMs = now.getTime()
   const perIp = await hit(env, `ip:${v.kind}:${ipHash}`, 3600, nowMs)
   const perForm = await hit(env, `form:${v.kind}`, 3600, nowMs)
