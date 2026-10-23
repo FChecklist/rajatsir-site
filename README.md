@@ -13,7 +13,7 @@ bun run db:migrate:local      # local D1 (wrangler 3 at C:\ct\tools\wrangler3)
 bun run preview               # http://127.0.0.1:8788  (static pages + real Function + local D1)
 bun run dev                   # Vite dev server for pure front-end work (no /api)
 ```
-Locally, mail goes to the `outbox_emails` table instead of Resend: `wrangler d1 execute rajatsir-site --local --command "SELECT * FROM outbox_emails"`.
+Locally, mail goes to the `outbox_emails` table instead of Resend: `wrangler d1 execute rajat-startup-coach-ledger --local --command "SELECT * FROM outbox_emails"`.
 
 ## Test it
 ```
