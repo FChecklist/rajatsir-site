@@ -13,13 +13,18 @@ const target = (from: string) => rules.find((r) => r[0] === from)
 const LEGACY: Record<string, string> = {
   '/index': '/',
   '/index.php': '/',
-  '/about-rajatsir.php': '/about',
-  '/Achieve_Rs_1_Crore_First.php': '/what-investors-want',
-  '/service-details': '/services',
+  '/about': '/#about',
+  '/about-rajatsir.php': '/#about',
+  '/Achieve_Rs_1_Crore_First.php': '/#founders',
+  '/what-investors-want': '/#founders',
+  '/services': '/#founders',
+  '/service-details': '/#founders',
   '/blog': '/',
   '/testimonials': '/',
-  '/mailer': '/contact',
-  '/captcha.php': '/contact',
+  '/contact': '/#contact',
+  '/appointment': '/#contact',
+  '/mailer': '/#contact',
+  '/captcha.php': '/#contact',
 }
 
 describe('legacy URLs', () => {
@@ -32,13 +37,13 @@ describe('legacy URLs', () => {
     })
   }
   test('paths that still exist as real pages are NOT redirected away', () => {
-    for (const p of ['/', '/about', '/services', '/contact']) expect(target(p)).toBeUndefined()
+    for (const p of ['/', '/pricing', '/terms', '/privacy', '/legal-position']) expect(target(p)).toBeUndefined()
   })
   test('every redirect target is a real pre-rendered route', () => {
     const paths = new Set(ROUTES.map((r) => r.path))
-    for (const r of rules) if (!r[0]!.endsWith('*')) expect(paths.has(r[1]!)).toBe(true)
+    for (const r of rules) if (!r[0]!.endsWith('*')) expect(paths.has(r[1]!.split('#')[0]!)).toBe(true)
   })
   test('no redirect loops', () => {
-    for (const r of rules) expect(target(r[1]!)).toBeUndefined()
+    for (const r of rules) expect(target(r[1]!.split('#')[0]!)).toBeUndefined()
   })
 })

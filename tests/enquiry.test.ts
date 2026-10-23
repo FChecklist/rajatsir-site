@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { handleEnquiry, LIMIT_PER_IP_PER_HOUR } from '../functions/_lib/enquiry'
 import { hashIp } from '../functions/_lib/security'
 import { onRequest } from '../functions/api/enquiry'
-import { GOOD, makeEnv, mockNetwork, post } from './d1-shim'
+import { ASHA_COOKIE, GOOD, cookieFor, makeEnv, mockNetwork, post } from './d1-shim'
 
 const NOW = new Date('2026-10-23T10:00:00Z')
 let net: ReturnType<typeof mockNetwork> | undefined
@@ -56,20 +56,25 @@ describe('contact form handler', () => {
     expect(count(sqlite, 'outbox_emails')).toBe(0)
   })
 
-  test('failed Turnstile check is refused and nothing is stored', async () => {
-    net = mockNetwork(false)
+  test('an e-mail that was not verified in this browser is refused and nothing is stored', async () => {
+    net = mockNetwork()
     const { env, sqlite } = makeEnv()
-    const r = await handleEnquiry(post(GOOD), env, NOW)
-    expect(r.status).toBe(403)
+    const r = await handleEnquiry(post(GOOD, '203.0.113.7', { cookie: '' }), env, NOW)
+    expect(r.status).toBe(401)
+    expect(((await r.json()) as { error: string }).error).toBe('email_not_verified')
     expect(count(sqlite, 'enquiries')).toBe(0)
   })
 
-  test('missing Turnstile token or secret fails closed', async () => {
+  test('a session for a DIFFERENT e-mail, a forged cookie, or an expired one is refused', async () => {
     net = mockNetwork()
-    const a = makeEnv()
-    expect((await handleEnquiry(post({ ...GOOD, turnstileToken: '' }), a.env, NOW)).status).toBe(403)
-    const b = makeEnv({ TURNSTILE_SECRET: undefined })
-    expect((await handleEnquiry(post(GOOD), b.env, NOW)).status).toBe(403)
+    const { env, sqlite } = makeEnv()
+    const other = await cookieFor('someone.else@college.test')
+    expect((await handleEnquiry(post(GOOD, '203.0.113.7', { cookie: other }), env, NOW)).status).toBe(401)
+    expect((await handleEnquiry(post(GOOD, '203.0.113.7', { cookie: ASHA_COOKIE.slice(0, -3) + 'abc' }), env, NOW)).status).toBe(401)
+    expect((await handleEnquiry(post(GOOD, '203.0.113.7', { cookie: await cookieFor('asha@college.test', 'wrong-secret') }), env, NOW)).status).toBe(401)
+    const old = await cookieFor('asha@college.test', 'test-auth', NOW.getTime() - 401 * 86_400_000)
+    expect((await handleEnquiry(post(GOOD, '203.0.113.7', { cookie: old }), env, NOW)).status).toBe(401)
+    expect(count(sqlite, 'enquiries')).toBe(0)
   })
 
   test('missing salt secret is a server error, not an unhashed IP', async () => {

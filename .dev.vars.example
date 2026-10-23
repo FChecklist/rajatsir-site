@@ -1,4 +1,7 @@
-# Copy to .dev.vars (git-ignored). Cloudflare's public always-pass test secret:
+# Copy to .dev.vars (git-ignored) for local runs.
+# Cloudflare's public always-pass Turnstile test secret:
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 IP_SALT_SECRET=local-dev-only-change-me
-# RESEND_API_KEY=   (leave unset locally: mail goes to the outbox_emails table)
+AUTH_SECRET=local-dev-only-change-me-too
+# Leave RESEND_API_KEY unset locally: e-mail goes to the outbox_emails table instead.
+MAIL_MODE=stub

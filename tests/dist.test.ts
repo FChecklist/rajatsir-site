@@ -22,20 +22,28 @@ describe('pre-rendered output', () => {
     })
   }
 
-  test('home page carries the original facts', () => {
+  test('home page carries the facts of both original sites', () => {
     const html = read('index.html')
-    for (const s of ['Student Success Workshop', '150', 'Raise ₹1 Crore in Funding', 'Airtel, Tata, and Ola', 'Faculty-Staff']) expect(html).toContain(s)
-    expect(html).toContain('https://wa.me/918527736611')
+    for (const s of ['Student Success Workshop by Rajat Sir', '150', 'Raise ₹1 Crore in Funding', 'Airtel, Tata, and Ola', 'Faculty-Staff', '₹19,999', '12 practical steps', 'Only 10 seats a month', 'Pay ₹19,999 securely', 'IT Services by Rajat Agarwal']) expect(html).toContain(s)
+    expect(html).toContain('rajatsiroffice@gmail.com')
+    expect(html).toContain('tel:+919650397480')
   })
 
-  test('contact page keeps the published fee and UPI details', () => {
-    const html = read('contact.html')
-    for (const s of ['Rs 17,700', '9650397480@paytm', '$299', 'HDFCINBB', 'https://paypal.me/rajatsir']) expect(html).toContain(s)
+  test('the booking form is there with its three consent boxes, and e-mail verification comes first', () => {
+    const html = read('index.html')
+    for (const id of ['consent_a', 'consent_b', 'consent_c']) expect(html).toContain('id="' + id + '"')
+    expect(html).toContain('First, verify your e-mail')
+    expect(html).toContain('6-digit code')
+  })
+
+  test('no WhatsApp anywhere, and no bank or UPI account numbers are published', () => {
+    const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
+    for (const bad of ['whatsapp', 'wa.me', 'api.whatsapp', 'hdfc', '00901050187846', '9650397480@paytm']) expect(all).not.toContain(bad)
   })
 
   test('no third-party libraries or trackers are referenced', () => {
     const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
-    for (const bad of ['googletagmanager', 'recaptcha', 'bootstrap', 'font-awesome', 'jquery', 'cdn.jsdelivr', 'chiper-react.vercel.app']) {
+    for (const bad of ['googletagmanager', 'recaptcha', 'bootstrap', 'font-awesome', 'jquery', 'cdn.jsdelivr', 'chiper-react.vercel.app', 'googleapis']) {
       expect(all).not.toContain(bad)
     }
   })
@@ -45,7 +53,7 @@ describe('pre-rendered output', () => {
     for (const r of ROUTES) {
       for (const m of read(r.file).matchAll(/href="(\/[^"#?]*)/g)) {
         const p = m[1]!
-        if (p.startsWith('/assets/') || p.startsWith('/icons/') || p.startsWith('/img/') || p === '/manifest.webmanifest') continue
+        if (p.startsWith('/assets/') || p.startsWith('/icons/') || p.startsWith('/img/') || p === '/manifest.webmanifest' || p === '/favicon.svg' || p === '/logo-mark.svg' || p === '/og.png') continue
         expect({ page: r.path, link: p, ok: real.has(p) }).toEqual({ page: r.path, link: p, ok: true })
       }
     }
@@ -65,14 +73,14 @@ describe('pre-rendered output', () => {
 
   test('sitemap lists indexable pages only; robots points at it', () => {
     const sm = read('sitemap.xml')
-    expect(sm).toContain('https://www.rajatsir.com/about')
+    expect(sm).toContain('https://www.rajatsir.com/pricing')
     expect(sm).not.toContain('thank-you')
     expect(read('robots.txt')).toContain('Sitemap: https://www.rajatsir.com/sitemap.xml')
   })
 
   test('PWA: manifest with maskable icon, service worker, icons present', () => {
     const m = JSON.parse(read('manifest.webmanifest'))
-    expect(m.theme_color).toBe('#eb7b03')
+    expect(m.theme_color).toBe('#0E7C6E')
     expect(m.icons.some((i: { purpose?: string }) => i.purpose === 'maskable')).toBe(true)
     expect(existsSync('dist/sw.js')).toBe(true)
     for (const i of m.icons) expect(existsSync(join('dist', i.src))).toBe(true)

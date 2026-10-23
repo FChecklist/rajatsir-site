@@ -1,8 +1,9 @@
 // Test boundary: a real SQLite database (bun:sqlite) running the real migration file,
 // exposed through the small part of the D1 API the handlers use.
 import { Database } from 'bun:sqlite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import type { Env } from '../functions/_lib/env'
+import { mintSession } from '../functions/_lib/session'
 
 class Stmt {
   private args: unknown[] = []
@@ -16,7 +17,8 @@ class Stmt {
 
 export function makeDb() {
   const sqlite = new Database(':memory:')
-  sqlite.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'))
+  const dir = new URL('../migrations/', import.meta.url)
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) sqlite.exec(readFileSync(new URL(f, dir), 'utf8'))
   const d1 = {
     prepare: (sql: string) => new Stmt(sqlite, sql),
     batch: async (stmts: Stmt[]) => { stmts.forEach((s) => s.exec()); return [] },
@@ -33,6 +35,7 @@ export function makeEnv(over: Partial<Env> = {}) {
     MAIL_FROM: 'site@example.test',
     TURNSTILE_SECRET: 'test-secret',
     IP_SALT_SECRET: 'test-salt',
+    AUTH_SECRET: 'test-auth',
     ...over,
   }
   return { env, sqlite }
@@ -47,13 +50,16 @@ export const GOOD = {
   role: 'Faculty-Staff',
   message: 'Please call about a campus workshop.',
   consent: true,
-  turnstileToken: 'ok-token',
 }
 
-export function post(body: unknown, ip = '203.0.113.7', headers: Record<string, string> = {}) {
-  return new Request('https://rajatsir.test/api/enquiry', {
+export const NOW_MS = Date.parse('2026-10-23T10:00:00Z')
+export const cookieFor = async (email: string, secret = 'test-auth', at = NOW_MS) => 'rs_session=' + (await mintSession(secret, email, at))
+export const ASHA_COOKIE = await cookieFor('asha@college.test')
+
+export function post(body: unknown, ip = '203.0.113.7', headers: Record<string, string> = {}, path = '/api/enquiry') {
+  return new Request('https://rajatsir.test' + path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'CF-Connecting-IP': ip, ...headers },
+    headers: { 'content-type': 'application/json', 'CF-Connecting-IP': ip, cookie: ASHA_COOKIE, ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   })
 }

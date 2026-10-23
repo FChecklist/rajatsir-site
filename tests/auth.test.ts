@@ -1,0 +1,234 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
+import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
+import { readSession } from '../functions/_lib/session'
+import { onRequestPost as checkout } from '../functions/api/checkout.js'
+import { makeEnv, mockNetwork, post } from './d1-shim'
+
+const T0 = Date.parse('2026-10-23T10:00:00Z')
+const EMAIL = 'founder@startup.test'
+let net: ReturnType<typeof mockNetwork> | undefined
+afterEach(() => net?.restore())
+
+const start = (env: ReturnType<typeof makeEnv>['env'], email = EMAIL, now = T0, ip = '203.0.113.9') =>
+  handleStart(post({ email, turnstileToken: 'ok' }, ip, { cookie: '' }, '/api/auth/start'), env, now)
+const verify = (env: ReturnType<typeof makeEnv>['env'], code: string, email = EMAIL, now = T0) =>
+  handleVerify(post({ email, code }, '203.0.113.9', { cookie: '' }, '/api/auth/verify'), env, now)
+const mail = (sqlite: ReturnType<typeof makeEnv>['sqlite']) =>
+  sqlite.query('SELECT subject, body, to_addr FROM outbox_emails ORDER BY id DESC').get() as { subject: string; body: string; to_addr: string }
+const codeOf = (m: { subject: string }) => m.subject.match(/(\d{6})/)![1]!
+const linkOf = (m: { body: string }) => m.body.match(/https?:\/\/\S+/)![0]
+
+describe('passcode module', () => {
+  test('always exactly 6 digits, uniformly spread (no modulo bias), 2000 draws', () => {
+    const seen = new Set<string>()
+    const lead = new Array(10).fill(0)
+    for (let i = 0; i < 2000; i++) {
+      const c = generateCode()
+      expect(c).toMatch(/^\d{6}$/)
+      seen.add(c)
+      lead[Number(c[0])]++
+    }
+    expect(seen.size).toBeGreaterThan(1900) // collisions are rare in a short window
+    for (const n of lead) expect(n).toBeGreaterThan(120) // each first digit about 200 times
+  })
+  test('code shape check rejects anything that is not 6 digits', () => {
+    for (const bad of ['12345', '1234567', 'abcdef', '12 456', '', null, 123456]) expect(isCodeShape(bad)).toBe(false)
+    expect(isCodeShape('000000')).toBe(true)
+  })
+  test('hash is bound to purpose and subject: the same digits hash differently for another purpose or e-mail', async () => {
+    const a = await hashSecret('pepper', 'code', 'a@x.test', '123456')
+    expect(await hashSecret('pepper', 'code', 'a@x.test', '123456')).toBe(a)
+    expect(await hashSecret('pepper', 'link', 'a@x.test', '123456')).not.toBe(a)
+    expect(await hashSecret('pepper', 'code', 'b@x.test', '123456')).not.toBe(a)
+    expect(await hashSecret('other', 'code', 'a@x.test', '123456')).not.toBe(a)
+  })
+  test('constant-time compare: equal, different, and different length', () => {
+    expect(safeEqual('abc', 'abc')).toBe(true)
+    expect(safeEqual('abc', 'abd')).toBe(false)
+    expect(safeEqual('abc', 'abcd')).toBe(false)
+    expect(safeEqual('', '')).toBe(true)
+  })
+})
+
+describe('e-mail sign-in: start', () => {
+  test('one e-mail carries both a 6-digit code and a sign-in link; the digits are never stored in D1', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    const r = await start(env)
+    expect(r.status).toBe(200)
+    const m = mail(sqlite)
+    expect(m.to_addr).toBe(EMAIL)
+    expect(codeOf(m)).toMatch(/^\d{6}$/)
+    expect(m.body).toContain(codeOf(m))
+    expect(linkOf(m)).toContain('/api/auth/link?')
+    const dump = JSON.stringify([sqlite.query('SELECT * FROM email_login').all(), sqlite.query('SELECT * FROM email_login_log').all()])
+    expect(dump).not.toContain(codeOf(m))
+    expect(dump).not.toContain(linkOf(m).split('t=')[1]!.split('&')[0]!)
+  })
+  test('bot check failure, honeypot and bad e-mail send nothing', async () => {
+    net = mockNetwork(false)
+    const { env, sqlite } = makeEnv()
+    expect((await start(env)).status).toBe(403)
+    net.restore()
+    net = mockNetwork()
+    expect((await handleStart(post({ email: EMAIL, website: 'x' }, '1.1.1.1', { cookie: '' }, '/api/auth/start'), env, T0)).status).toBe(200)
+    expect((await start(env, 'not-an-email')).status).toBe(422)
+    expect(sqlite.query('SELECT COUNT(*) n FROM outbox_emails').get()).toEqual({ n: 0 })
+  })
+  test('sign-in fails closed without AUTH_SECRET', async () => {
+    net = mockNetwork()
+    const { env } = makeEnv({ AUTH_SECRET: undefined })
+    expect((await start(env)).status).toBe(500)
+    expect((await verify(env, '123456')).status).toBe(500)
+  })
+  test('rate limits: per e-mail per hour, and a new request replaces the old code', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const first = codeOf(mail(sqlite))
+    for (let i = 1; i < LIMIT_START_PER_EMAIL_HOUR; i++) expect((await start(env, EMAIL, T0 + i)).status).toBe(200)
+    expect((await start(env, EMAIL, T0 + 10)).status).toBe(429)
+    const last = codeOf(mail(sqlite))
+    if (last !== first) expect((await verify(env, first, EMAIL, T0 + 20)).status).toBe(401) // the old code died when the new one was issued
+    expect((await verify(env, last, EMAIL, T0 + 20)).status).toBe(200)
+  })
+})
+
+describe('e-mail sign-in: the 6-digit code', () => {
+  test('right code signs in and sets an HttpOnly, 400-day cookie that names exactly this e-mail', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const r = await verify(env, codeOf(mail(sqlite)), EMAIL, T0 + 1000)
+    expect(r.status).toBe(200)
+    const cookie = r.headers.get('set-cookie')!
+    expect(cookie).toContain('HttpOnly')
+    expect(cookie).toContain('SameSite=Lax')
+    expect(cookie).toContain(`Max-Age=${400 * 86400}`)
+    const s = await readSession('test-auth', cookie.split(';')[0]!, T0 + 2000)
+    expect(s?.email).toBe(EMAIL)
+  })
+  test('single use: the same code cannot be replayed', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const code = codeOf(mail(sqlite))
+    expect((await verify(env, code)).status).toBe(200)
+    expect((await verify(env, code)).status).toBe(401)
+  })
+  test('expires after 15 minutes', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const code = codeOf(mail(sqlite))
+    expect((await verify(env, code, EMAIL, T0 + CODE_TTL_MS + 1)).status).toBe(401)
+  })
+  test('wrong subject: the code does not work for another e-mail address', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    await start(env, 'other@startup.test', T0, '198.51.100.5')
+    const code = codeOf(mail(sqlite)) // other@'s code
+    expect((await verify(env, code, EMAIL)).status).toBe(401)
+  })
+  test('5 wrong tries lock the code for 15 minutes, even for the right digits; a fresh code unlocks', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const code = codeOf(mail(sqlite))
+    const wrong = code === '000000' ? '111111' : '000000'
+    for (let i = 0; i < MAX_TRIES - 1; i++) expect((await verify(env, wrong, EMAIL, T0 + i)).status).toBe(401)
+    expect((await verify(env, wrong, EMAIL, T0 + 10)).status).toBe(429)
+    expect((await verify(env, code, EMAIL, T0 + 20)).status).toBe(429)
+    await start(env, EMAIL, T0 + 30)
+    expect((await verify(env, codeOf(mail(sqlite)), EMAIL, T0 + 40)).status).toBe(200)
+  })
+  test('malformed codes and unknown e-mails get the same plain refusal', async () => {
+    net = mockNetwork()
+    const { env } = makeEnv()
+    expect((await verify(env, '12345', 'nobody@x.test')).status).toBe(401)
+    expect((await verify(env, 'abcdef', 'nobody@x.test')).status).toBe(401)
+  })
+})
+
+describe('e-mail sign-in: the link', () => {
+  test('opening the link signs in, redirects back to the page, and works once', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const r = await handleLink(new Request(link), env, T0 + 5)
+    expect(r.status).toBe(302)
+    expect(r.headers.get('location')).toBe('/?signin=ok#book')
+    expect(r.headers.get('set-cookie')).toContain('rs_session=')
+    const again = await handleLink(new Request(link), env, T0 + 6)
+    expect(again.headers.get('location')).toContain('signin=failed')
+    expect(again.headers.get('set-cookie')).toBeNull()
+  })
+  test('a tampered token, wrong id, or expired link does not sign in', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const bad = link.replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48))
+    expect((await handleLink(new Request(bad), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
+    expect((await handleLink(new Request(link.replace(/id=[0-9a-f]+/, 'id=deadbeefdeadbeef')), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
+    expect((await handleLink(new Request(link), env, T0 + CODE_TTL_MS + 5)).headers.get('set-cookie')).toBeNull()
+  })
+  test('signing in by the link burns the code too (one e-mail, one sign-in)', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const m = mail(sqlite)
+    await handleLink(new Request(linkOf(m)), env, T0 + 5)
+    expect((await verify(env, codeOf(m), EMAIL, T0 + 6)).status).toBe(401)
+  })
+  test('the link cannot redirect off-site: next is limited to known sections', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite)).replace(/next=\w+/, 'next=//evil.test')
+    const r = await handleLink(new Request(link), env, T0 + 5)
+    expect(r.headers.get('location')).toBe('/?signin=ok#book')
+  })
+})
+
+describe('stay signed in', () => {
+  test('/me reports the e-mail and renews an older cookie; logout clears it', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const r = await verify(env, codeOf(mail(sqlite)), EMAIL, T0)
+    const cookie = r.headers.get('set-cookie')!.split(';')[0]!
+    const fresh = await handleMe(new Request('https://x.test/api/auth/me', { headers: { cookie } }), env, T0 + 1000)
+    expect(((await fresh.json()) as { email: string }).email).toBe(EMAIL)
+    expect(fresh.headers.get('set-cookie')).toBeNull() // under a day old: no churn
+    const later = await handleMe(new Request('https://x.test/api/auth/me', { headers: { cookie } }), env, T0 + 3 * 86_400_000)
+    expect(later.headers.get('set-cookie')).toContain(`Max-Age=${400 * 86400}`) // renewed: a browser that keeps visiting stays signed in
+    const none = await handleMe(new Request('https://x.test/api/auth/me'), env, T0)
+    expect(((await none.json()) as { email: string | null }).email).toBeNull()
+    expect(handleLogout(new Request('https://x.test/api/auth/logout', { method: 'POST' })).headers.get('set-cookie')).toContain('Max-Age=0')
+  })
+})
+
+describe('payment is gated on a verified e-mail', () => {
+  const body = { name: 'Asha Rao', startup: 'FreshCart', email: 'asha@example.com', phone: '+91 98765 43210', qty: 1, consent: { v: '2026-10-14', boxes: ['A', 'B', 'C'] }, t: 5000 }
+  const call = (env: object, headers: Record<string, string>) =>
+    checkout({ request: new Request('https://coach.example/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example', ...headers }, body: JSON.stringify(body) }), env } as never)
+  test('no cookie, or a cookie for another address, never reaches Razorpay', async () => {
+    net = mockNetwork()
+    const { env } = makeEnv({ RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's' } as never)
+    const r = await call(env, {})
+    expect(r.status).toBe(401)
+    expect(((await r.json()) as { code: string }).code).toBe('email-not-verified')
+    const other = await handleVerifyCookie('someone@else.test')
+    expect((await call(env, { cookie: other })).status).toBe(401)
+    expect(net.calls.length).toBe(0) // Razorpay was never contacted
+  })
+})
+
+async function handleVerifyCookie(email: string) {
+  const { mintSession } = await import('../functions/_lib/session')
+  return 'rs_session=' + (await mintSession('test-auth', email, Date.now()))
+}

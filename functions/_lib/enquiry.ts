@@ -1,6 +1,7 @@
 import type { Env } from './env'
 import { normalise, validateEnquiry } from '../../src/shared/enquiry'
-import { hashIp, verifyTurnstile } from './security'
+import { hashIp } from './security'
+import { sessionMatches } from './session'
 import { hit, purgeOld, saveEnquiry, setEmailStatus } from './db'
 import { sendOwnerMail } from './mail'
 
@@ -35,6 +36,9 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   const errors = validateEnquiry(v, now)
   if (Object.keys(errors).length) return json(422, { ok: false, error: 'validation', fields: errors })
 
+  // The e-mail address must have been verified in this browser (code or sign-in link).
+  if (!(await sessionMatches(env.AUTH_SECRET, request, v.email, now.getTime()))) return json(401, { ok: false, error: 'email_not_verified' })
+
   const ip = request.headers.get('CF-Connecting-IP') ?? '0.0.0.0'
   let ipHash: string
   try {
@@ -49,9 +53,6 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   if (perIp > LIMIT_PER_IP_PER_HOUR || perForm > LIMIT_PER_FORM_PER_HOUR) {
     return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
-
-  const token = typeof raw.turnstileToken === 'string' ? raw.turnstileToken : ''
-  if (!(await verifyTurnstile(env, token, ip))) return json(403, { ok: false, error: 'bot_check_failed' })
 
   const id = crypto.randomUUID()
   await saveEnquiry(env, id, v, ipHash, now)

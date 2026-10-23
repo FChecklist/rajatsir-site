@@ -13,13 +13,13 @@ export function renderApp(route: Route): string {
 
 export function headTags(route: Route): string {
   const url = SITE.origin + (route.path === '/' || route.path === '/404' ? '/' : route.path)
-  const og = SITE.origin + '/og.jpg'
+  const og = SITE.origin + '/og.png'
   const tags = [
     `<title>${esc(route.title)}</title>`,
     `<meta name="description" content="${esc(route.description)}">`,
     route.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
     `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="${esc(SITE.title)}">`,
+    `<meta property="og:site_name" content="${esc(SITE.brand)}">`,
     `<meta property="og:title" content="${esc(route.title)}">`,
     `<meta property="og:description" content="${esc(route.description)}">`,
     `<meta property="og:url" content="${url}">`,
@@ -30,7 +30,7 @@ export function headTags(route: Route): string {
   ]
   if (route.path === '/') {
     // The hero photo is the largest contentful paint: start fetching it before the CSS is parsed.
-    tags.push('<link rel="preload" as="image" type="image/avif" imagesrcset="/img/hero-420.avif 420w, /img/hero-680.avif 680w, /img/hero-1100.avif 1100w" imagesizes="(min-width: 900px) 540px, 92vw" fetchpriority="high">')
+    tags.push('<link rel="preload" as="image" type="image/avif" imagesrcset="/img/rajat-480.avif 480w, /img/rajat-960.avif 960w" imagesizes="(max-width: 760px) 80vw, 440px" fetchpriority="high">')
     const ld = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -38,6 +38,8 @@ export function headTags(route: Route): string {
           '@type': 'Person',
           '@id': SITE.origin + '/#rajat',
           name: 'Rajat Rajkamal Agarwal',
+          telephone: '+919650397480',
+          email: 'rajatsiroffice@gmail.com',
           alternateName: 'Rajat Sir',
           url: SITE.origin + '/',
           jobTitle: 'Mentor, teacher and consultant',
@@ -48,7 +50,7 @@ export function headTags(route: Route): string {
             'https://www.linkedin.com/in/rajatrajkamal',
           ],
         },
-        { '@type': 'WebSite', name: SITE.title, url: SITE.origin + '/', inLanguage: 'en-IN', publisher: { '@id': SITE.origin + '/#rajat' } },
+        { '@type': 'WebSite', name: SITE.brand, url: SITE.origin + '/', inLanguage: 'en-IN', publisher: { '@id': SITE.origin + '/#rajat' } },
       ],
     }
     tags.push(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`)
