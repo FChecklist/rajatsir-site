@@ -1,53 +1,47 @@
-# Deploy runbook (written, NOT executed)
+# Deploy runbook
 
-Nothing here has been run. Do it only on the owner's order. Wrangler 3 lives at `C:\ct\tools\wrangler3`; below it is shortened to `wrangler`.
+Status 24 Oct 2026: **steps 1 to 4 below are DONE** (the site is live on its pages.dev address). **Step 5 (DNS) is NOT done**: only the owner can change rajatsir.com's DNS (it is at BigRock, not in Cloudflare). Wrangler 3 is at `C:\ct\tools\wrangler3`.
 
-## 0. Before anything
-1. Decide the open items in `docs/DECISIONS.md` marked "Yes", especially D-03 (phone), D-05 (bank details), D-06 (owner e-mail), D-04 (analytics).
-2. Make sure the free Cloudflare plan is enough: Pages, D1, Turnstile and Resend's free tier are all free at this volume.
+## Where things are
+- Live project: Cloudflare Pages `rajat-agarwal-startup-coach` (production = https://rajat-agarwal-startup-coach.pages.dev). Deployment `ec5f990a` is the merged site. **Rollback target: deployment `5efe8d96-f85a-4cd1-bb92-5a5178b26f06` (the Coach site before the merge).**
+- Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The new tables (`enquiries`, `rate_hits`, `outbox_emails`, `email_login`, `email_login_log`) are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). `migrations/0004` and `0005` are the same statements; `tests/schema.test.ts` fails if the two ever differ.
+- Proof Forge: its own project `proof-forge` (https://proof-forge.pages.dev, live, HTTP 200). The confirmation e-mail's access link points there via `APP_URL` (default). Not changed by this work.
 
-## 1. One-time Cloudflare setup
-1. `wrangler d1 create rajatsir-site` and put the returned `database_id` into `wrangler.toml`.
-2. `wrangler d1 migrations apply rajatsir-site --remote`
-3. Turnstile: dashboard, create a widget for `www.rajatsir.com` (and `rajatsir.com`). Keep the **site key** and **secret**.
-4. Resend: add and verify the domain `rajatsir.com` (SPF/DKIM DNS records), create an API key.
-5. Set secrets (never in git):
-   - `wrangler pages secret put TURNSTILE_SECRET --project-name rajatsir-site`
-   - `wrangler pages secret put IP_SALT_SECRET --project-name rajatsir-site` (long random string)
-   - `wrangler pages secret put RESEND_API_KEY --project-name rajatsir-site`
-6. In `wrangler.toml` set `MAIL_MODE` to `live` (or delete it), set `OWNER_EMAIL` and `MAIL_FROM` (an address on the verified domain), and `ENVIRONMENT = "production"`.
+## Done (for the record)
+1. Free Turnstile widget `rajatsir-one-page` created for rajatsir.com, www.rajatsir.com and the pages.dev address. Its site key is baked into the build (`VITE_TURNSTILE_SITEKEY`); its secret is a Pages secret.
+2. New Pages secrets: `TURNSTILE_SECRET`, `AUTH_SECRET`, `IP_SALT_SECRET`. All 8 existing secrets (Razorpay keys, webhook secret, Resend, ledger key, access secret, central payment key, owner e-mail) were checked present afterwards.
+3. `VITE_TURNSTILE_SITEKEY=<site key> bun run build`, all tests green, then `wrangler pages deploy dist --project-name rajat-agarwal-startup-coach --branch main`.
+4. Live checks: pages, redirects, headers, `/api/auth/start` with a bad bot token = 403, `/api/checkout` without a verified e-mail = 401, owner ledger without key = 404, all five in-page anchors land under the header (`docs/evidence/live-http-check.txt`, `live-check.mjs.txt`).
 
-## 2. Build and publish
-1. Under the heavy lock with free RAM above 1.2 GB: `VITE_TURNSTILE_SITEKEY=<site key> bun run build`
-2. `bun test` (all green), then optionally `node scripts/lighthouse.mjs`.
-3. `wrangler pages deploy dist --project-name rajatsir-site` (first run creates the project).
+## 5. DNS cutover (owner, when ready)
+rajatsir.com's DNS is at BigRock; the zone is not in the Cloudflare account. Pick one:
+- **Recommended:** add the zone `rajatsir.com` to Cloudflare (free), copy every existing record first (**especially MX/TXT for e-mail**), then change the nameservers at BigRock to the two Cloudflare gives you. Then in the Pages project, Custom domains: add `rajatsir.com` and `www.rajatsir.com` (Cloudflare creates the records). Add `app.rajatsir.com` to the `proof-forge` project the same way.
+- Or keep BigRock DNS: CNAME `www` to `rajat-agarwal-startup-coach.pages.dev` and forward the bare domain to `www` (BigRock cannot CNAME the apex).
 
-## 3. Domain cutover
-1. Pages project, Custom domains: add `www.rajatsir.com` and `rajatsir.com` (Cloudflare adds DNS if the zone is on Cloudflare; otherwise the registrar needs a CNAME to `rajatsir-site.pages.dev`).
-2. Lower DNS TTL a day before; switch; keep the old BigRock host untouched for a week as rollback.
-3. `_redirects` and `_headers` ship inside `dist`.
+**Do these two things in the same sitting, or payments from rajatsir.com will not open:**
+1. IT Services site (`C:\ct\itservices-site`, `build.py`): add `https://www.rajatsir.com` and `https://rajatsir.com` to the pay-frame allow-list (`ALLOWED` in `payframe/pay.js` and `frame-ancestors` in `_headers`), rebuild and deploy that site. Until then booking works on the pages.dev address only.
+2. Proof Forge: if `app.rajatsir.com` should be its address, set `APP_URL=https://app.rajatsir.com` on the coach project (secret/var) so the access link uses it.
 
-## 4. Verify after cutover
-- `https://www.rajatsir.com/about-rajatsir.php` returns 301 to `/about`; same for every row in `docs/PARITY.md` section 1.
-- Submit the contact form and the appointment form once: a row appears (`wrangler d1 execute rajatsir-site --remote --command "SELECT id,kind,email_status,created_at FROM enquiries ORDER BY created_at DESC LIMIT 5"`) and the owner mailbox receives the e-mail (`email_status = sent`).
-- Submit 6 times quickly from one network: the sixth is refused (429).
-- Google Search Console: add the property and submit `https://www.rajatsir.com/sitemap.xml`.
-- Chrome DevTools, Application, Manifest: installable.
+After cutover: submit `https://www.rajatsir.com/sitemap.xml` in Google Search Console; keep BigRock hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
 
-## 5. Rollback
-Point DNS back to the BigRock host (record kept from step 3.2), or in Pages promote the previous deployment.
+## 6. First live sign-in (owner, 2 minutes, normal browser)
+Open the page, press "Book your seat", type your e-mail, press "E-mail me the code". Check: the e-mail arrives (code and link), the code or the link signs you in, the pay form appears. Automated tests cannot do this on the live site because Cloudflare's real bot check does not accept automated browsers (the same flow is tested end to end locally with Cloudflare's test key). If the code e-mail does not arrive, check Resend's dashboard and that `coaching@veridian-aios.com` is still a verified sender.
 
-## 6. Handling a data request (DPDP)
-- Find: `wrangler d1 execute rajatsir-site --remote --command "SELECT * FROM enquiries WHERE email = 'x@y.z'" --json`
-- Export: same query, send the JSON to the person.
-- Delete: `wrangler d1 execute rajatsir-site --remote --command "DELETE FROM enquiries WHERE email = 'x@y.z'"`
-- Automatic deletion after 18 months needs no action.
+## 7. Real payment test (owner only)
+Use the footer's "Test a payment (Rs 1)" and one real booking of Rs 19,999 or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.
 
-## 7. Local run (for reference)
+## Rollback
+Pages project, Deployments, open `5efe8d96...`, "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
+
+## Handling a data request (DPDP)
+In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Enquiries older than 18 months are deleted automatically on the next submission.
+
+## Local run
 ```
 copy .dev.vars.example .dev.vars
 bun install
 bun run build
-bun run db:migrate:local
-bun run preview        # http://127.0.0.1:8788 , real Function + local D1, mail goes to outbox_emails
+node C:\ct\tools\wrangler3\node_modules\wrangler\bin\wrangler.js d1 migrations apply rajat-startup-coach-ledger --local
+node C:\ct\tools\wrangler3\node_modules\wrangler\bin\wrangler.js pages dev dist --port 8788 --local
 ```
+(Build **without** `VITE_TURNSTILE_SITEKEY` for local runs: the default is Cloudflare's always-pass test key. With the real key the widget refuses localhost.)

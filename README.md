@@ -1,8 +1,8 @@
-# rajatsir.com, rebuilt
+# rajatsir.com: one page for Startup Coach and the Student Success Workshop
 
-"Student Success Workshop by Rajat Sir": a React 19 + TypeScript + Vite installable PWA. Every page is pre-rendered to static HTML for SEO. The contact and appointment forms post to a Cloudflare Pages Function that stores to D1 and e-mails the owner through Resend (Turnstile, honeypot and rate limits protect it).
+One installable React 19 + TypeScript + Vite page (pre-rendered to static HTML) with: the 12-step Startup Coach programme and its booking/payment (Razorpay through IT Services by Rajat Agarwal), the Student Success Workshop for colleges with enquiry/appointment forms, and e-mail sign-in (6-digit code or sign-in link). Cloudflare Pages Functions + D1; Resend for e-mail; Turnstile bot check.
 
-Local only for now. Nothing is deployed. See `docs/DEPLOY-RUNBOOK.md`.
+**Deployed (pages.dev only; DNS not switched):** https://rajat-agarwal-startup-coach.pages.dev . See `docs/DEPLOY-RUNBOOK.md`.
 
 ## Run it
 ```
@@ -17,7 +17,8 @@ Locally, mail goes to the `outbox_emails` table instead of Resend: `wrangler d1 
 
 ## Test it
 ```
-bun test                      # Functions, validation, redirects, and the built dist/ (build first)
+bun test test tests           # Coach payment tests + sign-in, enquiry, validation, redirects, built dist/ (build first)
+node scripts/mutation-check.mjs # seen-to-fail check: breaks 20 behaviours on purpose, expects a failing test for each
 bun run e2e                   # one Playwright smoke + axe (needs `bun run preview` running; heavy)
 node scripts/lighthouse.mjs   # mobile Lighthouse on 6 pages (heavy)
 ```

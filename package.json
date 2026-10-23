@@ -13,8 +13,8 @@
     "prerender": "node scripts/prerender.mjs",
     "build": "bun run build:client && bun run build:ssr && bun run prerender",
     "preview": "node C:/ct/tools/wrangler3/node_modules/wrangler/bin/wrangler.js pages dev dist --d1 DB --port 8788 --local",
-    "db:migrate:local": "node C:/ct/tools/wrangler3/node_modules/wrangler/bin/wrangler.js d1 migrations apply rajatsir-site --local",
-    "test": "bun test tests",
+    "db:migrate:local": "node C:/ct/tools/wrangler3/node_modules/wrangler/bin/wrangler.js d1 migrations apply rajat-startup-coach-ledger --local",
+    "test": "bun test test tests",
     "e2e": "playwright test",
     "lighthouse": "node scripts/lighthouse.mjs"
   },

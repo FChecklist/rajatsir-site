@@ -1,0 +1,23 @@
+/ 200
+/pricing 200  text/html; charset=utf-8
+/terms 200  text/html; charset=utf-8
+/privacy 200  text/html; charset=utf-8
+/legal-position 200  text/html; charset=utf-8
+/offline 200  text/html; charset=utf-8
+/robots.txt 200  text/plain; charset=utf-8
+/sitemap.xml 200  application/xml
+/manifest.webmanifest 200  application/manifest+json
+/sw.js 200  application/javascript
+/favicon.svg 200  image/svg+xml
+/icon-192.png 200  image/png
+/about-rajatsir.php 301 /#about
+/Achieve_Rs_1_Crore_First.php 301 /#founders
+/blog 301 /
+/contact 301 /#contact
+/terms.html 308 /terms
+me {"s":200,"loc":null,"ct":"application/json","body":"{\"ok\":true,\"email\":null}"}
+enquiry GET 405
+csp default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com htt | xfo DENY
+start with a bad bot token -> 403 {"ok":false,"error":"bot_check_failed"}
+checkout without a verified e-mail -> 401 {"error":"Please verify your e-mail address first.","code":"email-not-verified"}
+owner ledger without key -> 404
