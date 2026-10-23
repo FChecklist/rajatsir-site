@@ -240,5 +240,7 @@ textarea { min-height: 110px; resize: vertical; }
 .island { display: block; }
 picture { display: block; }
 .hero-photo picture { aspect-ratio: 960 / 1148; } /* reserves the photo's space even before the browser has picked its file: no layout shift */
-/* Sections below the first screen are laid out and painted only when they are about to be seen: faster first paint. */
-.stats, .section, .uf { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+/* Only the parts after the last in-page link target (the FAQ and the footer) skip rendering until near the screen.
+   content-visibility on the sections above them would make in-page links (#book, #colleges...) land in the wrong place,
+   because their heights are only estimates until they have been drawn. */
+#faq, .uf { content-visibility: auto; contain-intrinsic-size: auto 700px; }

@@ -1,10 +1,11 @@
 
-Running 5 tests using 1 worker
+Running 6 tests using 1 worker
 
-  ok 1 [chromium] › e2e\smoke.spec.ts:31:1 › home is one page with both products; legacy URLs redirect; no WhatsApp (1.2s)
-  ok 2 [chromium] › e2e\smoke.spec.ts:43:1 › college enquiry: e-mail is verified with the 6-digit code, then the request is stored and e-mailed (30.1s)
-  ok 3 [chromium] › e2e\smoke.spec.ts:67:1 › sign-in LINK works too, and the browser stays signed in after a reload (17.2s)
-  ok 4 [chromium] › e2e\smoke.spec.ts:80:1 › booking: pay form appears only after e-mail verification; without Razorpay keys it fails politely (11.0s)
-  ok 5 [chromium] › e2e\smoke.spec.ts:101:1 › axe finds no serious or critical accessibility violations on the key pages (6.8s)
+  ok 1 [chromium] › e2e\smoke.spec.ts:31:1 › home is one page with both products; legacy URLs redirect; no WhatsApp (1.4s)
+  ok 2 [chromium] › e2e\smoke.spec.ts:43:1 › in-page links land on their section (the page must not shift under them) (8.9s)
+  ok 3 [chromium] › e2e\smoke.spec.ts:52:1 › college enquiry: e-mail is verified with the 6-digit code, then the request is stored and e-mailed (17.7s)
+  ok 4 [chromium] › e2e\smoke.spec.ts:76:1 › sign-in LINK works too, and the browser stays signed in after a reload (12.5s)
+  ok 5 [chromium] › e2e\smoke.spec.ts:90:1 › booking: pay form appears only after e-mail verification; without Razorpay keys it fails politely (10.9s)
+  ok 6 [chromium] › e2e\smoke.spec.ts:111:1 › axe finds no serious or critical accessibility violations on the key pages (13.9s)
 
-  5 passed (1.2m)
+  6 passed (1.2m)

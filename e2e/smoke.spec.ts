@@ -25,7 +25,7 @@ async function askForCode(page: Page, email: string, scope = '#contact') {
   const area = page.locator(scope)
   await area.getByLabel('Your e-mail').fill(email)
   await area.getByRole('button', { name: 'E-mail me the code' }).click()
-  await expect(area.getByText('We sent an e-mail to')).toBeVisible({ timeout: 20_000 })
+  await expect(area.getByText('We sent an e-mail to')).toBeVisible({ timeout: 45_000 }) // the bot check is a real network call
 }
 
 test('home is one page with both products; legacy URLs redirect; no WhatsApp', async ({ page }) => {
@@ -38,6 +38,15 @@ test('home is one page with both products; legacy URLs redirect; no WhatsApp', a
   expect(r.headers()['location']).toContain('/#about')
   expect((await page.request.get('/blog', { maxRedirects: 0 })).status()).toBe(301)
   expect((await page.request.get('/api/enquiry')).status()).toBe(405)
+})
+
+test('in-page links land on their section (the page must not shift under them)', async ({ page }) => {
+  for (const id of ['founders', 'book', 'colleges', 'about', 'contact']) {
+    await page.goto('/#' + id)
+    await page.waitForTimeout(1500)
+    const top = await page.locator('#' + id).evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    expect({ id, onScreen: top > -120 && top < 400 }).toEqual({ id, onScreen: true })
+  }
 })
 
 test('college enquiry: e-mail is verified with the 6-digit code, then the request is stored and e-mailed', async ({ page }) => {
@@ -72,6 +81,7 @@ test('sign-in LINK works too, and the browser stays signed in after a reload', a
   await expect(page).toHaveURL(/signin=ok/)
   await expect(page.getByText('E-mail verified').first()).toBeVisible()
   await page.reload()
+  await live(page, 'enquiry') // the form wakes up when it is near the screen
   await expect(page.getByText('pw.link@example.com').first()).toBeVisible() // the cookie keeps it alive
   await page.goto(link) // second use of the same link must not sign anyone in again
   expect(sql(`SELECT used_ms FROM email_login WHERE email='pw.link@example.com'`)[0]!.used_ms).toBeGreaterThan(0)

@@ -43,7 +43,7 @@ describe('first-use schema', () => {
     const db = { prepare: (s: string) => mk(s), batch: async (xs: { exec: () => void }[]) => xs.forEach((x) => x.exec()) }
     const { env } = makeEnv()
     const real = globalThis.fetch
-    globalThis.fetch = (async () => new Response(JSON.stringify({ success: true }))) as typeof fetch
+    globalThis.fetch = (async () => new Response(JSON.stringify({ success: true }))) as unknown as typeof fetch
     try {
       const r = await handleStart(
         new Request('https://x.test/api/auth/start', { method: 'POST', headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '1.2.3.4' }, body: JSON.stringify({ email: 'a@b.co', turnstileToken: 't' }) }),
