@@ -94,7 +94,7 @@ export function Home() {
           <div>
             <p className="eyebrow">About your coach</p>
             <h2>Rajat Rajkamal Agarwal</h2>
-            <p className="lead">The Expert in Raising Funds Without Investor &amp; Revenue Generation Frameworks that works in real life.</p>
+            <p className="lead">The Expert in Raising Funds Without Investor &amp; Revenue Generation Frameworks that work in real life.</p>
             <p>
               Widely known as Rajat Sir, with his signature silver hair and razor-sharp insight, he's the go-to mentor for student entrepreneurs who want real results—not just motivation. He doesn't give 'Gyan' - He delivers 'Result'.
             </p>

@@ -8,7 +8,7 @@ export function Colleges() {
       <section className="section" id="colleges">
         <div className="wrap">
           <p className="eyebrow">For colleges: Student Success Workshop by Rajat Sir</p>
-          <h2>How Successfully Generate Funds and Get the Best Job</h2>
+          <h2>How to Successfully Generate Funds and Get the Best Job</h2>
           <ul className="points">
             <li>
               <Img name="ic-funding" alt="" sizes="48px" />
@@ -20,7 +20,7 @@ export function Colleges() {
             </li>
             <li>
               <Img name="ic-job" alt="" sizes="48px" />
-              <span>Getting Job</span>
+              <span>Getting a Job</span>
             </li>
           </ul>
           <div className="split">
@@ -90,7 +90,7 @@ export function Colleges() {
               <h3>Weekly Online Follow-Up Sessions &amp; Handholding</h3>
               <ul>
                 <li>Program 1: How to Raise ₹1 Crore in Investment: Without Funding</li>
-                <li>Program 1: How to Generate ₹1 Crore in Revenue: Without Risk</li>
+                <li>Program 2: How to Generate ₹1 Crore in Revenue: Without Risk</li>
               </ul>
             </article>
             <article className="panel">
@@ -131,7 +131,7 @@ export function Colleges() {
             <p>Don't live with pain, elevate your college with success stories. To know how, send us your details. We reply by e-mail.</p>
             <h3 className="h3">Bring This Program to Your Campus</h3>
             <p>
-              If your college is serious about creating successful startup, not just final-year projects, this is the single most powerful program your students wants. Let your students discover how to build a revenue-first, investor-free startup—before graduation.
+              If your college is serious about creating successful startups, not just final-year projects, this is the single most powerful program your students want. Let your students discover how to build a revenue-first, investor-free startup—before graduation.
             </p>
             <p className="quote">With you always - Rajat Sir</p>
           </div>
