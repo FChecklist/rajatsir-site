@@ -22,6 +22,10 @@ describe('pre-rendered output', () => {
     })
   }
 
+  test('every page links the web app manifest exactly once', () => {
+    for (const r of ROUTES) expect([...read(r.file).matchAll(/<link[^>]+rel="manifest"/g)].length).toBe(1)
+  })
+
   test('home page carries the facts of both original sites', () => {
     const html = read('index.html')
     for (const s of ['Student Success Workshop by Rajat Sir', '150', 'Raise ₹1 Crore in Funding', 'Airtel, Tata, and Ola', 'Faculty-Staff', '₹19,999', '12 practical steps', 'Only 10 seats a month', 'Pay ₹19,999 securely', 'IT Services by Rajat Agarwal']) expect(html).toContain(s)
