@@ -11,6 +11,8 @@ export const CONTACT = {
   email: 'rajatsiroffice@gmail.com',
   phoneDisplay: '(+91) 96503 97480',
   phoneTel: '+919650397480',
+  // Opens WhatsApp with a ready first line (owner order 4 Nov 2026).
+  whatsappHref: 'https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20startup%20fund%20raising',
 }
 
 /** The website registered with Razorpay; it takes payments and publishes the policies. */

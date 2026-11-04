@@ -30,7 +30,8 @@ describe('pre-rendered output', () => {
     const html = read('index.html')
     for (const s of ['Student Success Workshop by Rajat Sir', '150', 'Raise ₹1 Crore in Funding', 'Airtel, Tata, and Ola', 'Faculty-Staff', '₹19,999', '12 practical steps', 'Only 10 seats a month', 'Pay ₹19,999 securely', 'IT Services by Rajat Agarwal']) expect(html).toContain(s)
     expect(html).toContain('rajatsiroffice@gmail.com')
-    expect(html).toContain('tel:+919650397480')
+    expect(html).toContain('https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20startup%20fund%20raising')
+    expect(html).not.toContain('tel:+919650397480')
   })
 
   test('the booking form is there with its three consent boxes, and e-mail verification comes first', () => {
@@ -42,7 +43,10 @@ describe('pre-rendered output', () => {
 
   test('no WhatsApp anywhere, and no bank or UPI account numbers are published', () => {
     const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
-    for (const bad of ['whatsapp', 'wa.me', 'api.whatsapp', 'hdfc', '00901050187846', '9650397480@paytm']) expect(all).not.toContain(bad)
+    // Owner order 4 Nov 2026: the one approved wa.me link (startup fund raising line) is allowed; anything else with WhatsApp is not.
+    const approved = 'https://wa.me/919650397480?text=hi%2c%20i%20am%20interested%20in%20startup%20fund%20raising'
+    for (const m of all.matchAll(/https:\/\/wa\.me\/[^"'\s<]+/g)) expect(m[0]).toBe(approved)
+    for (const bad of ['api.whatsapp', 'hdfc', '00901050187846', '9650397480@paytm']) expect(all).not.toContain(bad)
   })
 
   test('no third-party libraries or trackers are referenced', () => {

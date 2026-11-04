@@ -55,7 +55,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
               <p>
                 <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
                 <br />
-                <a href={`tel:${CONTACT.phoneTel}`}>{CONTACT.phoneDisplay}</a>
+                <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>
               </p>
               <ul className="social">
                 {SOCIAL.map((s) => (

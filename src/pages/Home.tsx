@@ -111,8 +111,8 @@ export function Home() {
               <a className="btn btn-primary" href="#book">
                 Book your seat
               </a>
-              <a className="btn btn-ghost" href={`tel:${CONTACT.phoneTel}`}>
-                Call {CONTACT.phoneDisplay}
+              <a className="btn btn-ghost" href={CONTACT.whatsappHref} target="_blank" rel="noopener">
+                WhatsApp {CONTACT.phoneDisplay}
               </a>
             </p>
           </div>

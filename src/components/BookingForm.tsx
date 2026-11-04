@@ -226,7 +226,7 @@ export function BookingForm() {
           Seller: IT Services by Rajat Agarwal. <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a> · <a href="/legal-position" target="_blank" rel="noopener">Legal position</a> · <a href={`${ITS}/privacy/`} target="_blank" rel="noopener">Privacy Policy</a> · <a href={`${ITS}/policies/startup-coach/`} target="_blank" rel="noopener">Refund Policy</a>
         </p>
         <p className="small">
-          Prefer to talk first? Call <a href={`tel:${CONTACT.phoneTel}`}>{CONTACT.phoneDisplay}</a>.
+          Prefer to talk first? Message us on WhatsApp: <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>.
         </p>
       </form>
     </div>
