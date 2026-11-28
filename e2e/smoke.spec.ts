@@ -30,8 +30,8 @@ async function askForCode(page: Page, email: string, scope = '#contact') {
 
 test('home is one page with both products; legacy URLs redirect; no WhatsApp', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Startup success')
-  for (const id of ['founders', 'book', 'colleges', 'about', 'contact', 'faq']) await expect(page.locator('#' + id)).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Founders know what they want')
+  for (const id of ['founders', 'book', 'colleges', 'about', 'contact', 'faq', 'programme']) await expect(page.locator('#' + id)).toHaveCount(1)
   expect(await page.locator('a[href*="wa.me"], a[href*="whatsapp"]').count()).toBe(0)
   const r = await page.request.get('/about-rajatsir.php', { maxRedirects: 0 })
   expect(r.status()).toBe(301)

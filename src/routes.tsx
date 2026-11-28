@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react'
 import { Home } from './pages/Home'
+import { HomeSimple } from './pages/HomeSimple'
+import { LEGACY_HOME } from './content/site'
 import { LegalPosition, NotFound, Offline, Pricing, Privacy, Terms, ThankYou } from './pages/Misc'
 
 export interface Route {
@@ -18,8 +20,8 @@ export const ROUTES: Route[] = [
     file: 'index.html',
     title: 'Rajat Sir | Startup Coach and Student Success Workshop',
     description:
-      'Startup coaching by Rajat Agarwal: the 4 questions every founder must answer to raise funds and make money. 12 steps, only 10 seats a month, Rs 19,999 per startup. Plus India\'s most practical college students success workshop.',
-    element: () => <Home />,
+      'Startup coaching by Rajat Agarwal, known as Rajat Sir. Founders know what they want, still they are not able to. Why? Book a free 30-minute call and raise funds successfully.',
+    element: () => (LEGACY_HOME ? <Home /> : <HomeSimple />),
   },
   {
     path: '/pricing',

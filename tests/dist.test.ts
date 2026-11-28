@@ -4,6 +4,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { ROUTES } from '../src/routes'
+import { LEGACY_HOME } from '../src/content/site'
+
+// The earlier long home page is hidden behind LEGACY_HOME (v1.1.0). Its content checks run only when it is switched back on.
+const legacyTest = LEGACY_HOME ? test : test.skip
 
 const read = (f: string) => readFileSync(join('dist', f), 'utf8')
 
@@ -26,7 +30,7 @@ describe('pre-rendered output', () => {
     for (const r of ROUTES) expect([...read(r.file).matchAll(/<link[^>]+rel="manifest"/g)].length).toBe(1)
   })
 
-  test('home page carries the facts of both original sites', () => {
+  legacyTest('home page carries the facts of both original sites', () => {
     const html = read('index.html')
     for (const s of ['Student Success Workshop by Rajat Sir', '150', 'Raise ₹1 Crore in Funding', 'Airtel, Tata, and Ola', 'Faculty-Staff', '₹19,999', '12 practical steps', 'Only 10 seats a month', 'Pay ₹19,999 securely', 'IT Services by Rajat Agarwal']) expect(html).toContain(s)
     expect(html).toContain('rajatsiroffice@gmail.com')
@@ -34,11 +38,36 @@ describe('pre-rendered output', () => {
     expect(html).not.toContain('tel:+919650397480')
   })
 
-  test('the booking form is there with its three consent boxes, and e-mail verification comes first', () => {
+  legacyTest('the booking form is there with its three consent boxes, and e-mail verification comes first', () => {
     const html = read('index.html')
     for (const id of ['consent_a', 'consent_b', 'consent_c']) expect(html).toContain('id="' + id + '"')
     expect(html).toContain('First, verify your e-mail')
     expect(html).toContain('6-digit code')
+  })
+
+  const simple = LEGACY_HOME ? test.skip : test
+  simple('one-page home: the owner story in order, one H1, three nav links, calendar island, no agree box', () => {
+    const html = read('index.html')
+    expect([...html.matchAll(/<h1[ >]/g)].length).toBe(1)
+    const order = ['Founders know what they want.', 'WHY?', 'torch does not create the way', '“Raise funds successfully” is the programme designed exactly for you.', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'Book your 30-minute call', 'Current wait list is 4 weeks']
+    let at = -1
+    for (const s of order) {
+      const i = html.indexOf(s, at + 1)
+      expect({ s, found: i > at }).toEqual({ s, found: true })
+      at = i
+    }
+    const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)![0]
+    expect([...nav.matchAll(/<li><a [^>]*>([^<]+)<\/a><\/li>/g)].map((m) => m[1])).toEqual(['Home', 'Programme', 'Book'])
+    expect(html).toContain('data-island="call"')
+    expect(html).not.toMatch(/type="checkbox"/)
+    expect(html).toContain('/img/rajat-960.webp')
+    for (const id of ['programme', 'book', 'about', 'founders', 'colleges', 'faq']) expect(html).toContain('id="' + id + '"')
+  })
+
+  test('version.json is published and matches package.json', () => {
+    const v = JSON.parse(read('version.json'))
+    expect(v.version).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version)
+    expect(v.site).toBe('startup.rajatsir.com')
   })
 
   test('no WhatsApp anywhere, and no bank or UPI account numbers are published', () => {

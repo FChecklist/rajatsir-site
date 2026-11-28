@@ -27,7 +27,7 @@ export function SiteHeader({ path }: { path: string }) {
               ))}
             </ul>
             <a className="btn btn-primary small" href="/#book">
-              Book your seat
+              Book your call
             </a>
           </nav>
         </div>
@@ -50,7 +50,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
           <div className="ufg">
             <div>
               <p className="ufb">Rajat Sir, Startup Coach</p>
-              <p>A 12-step startup programme, and a practical success workshop for colleges.</p>
+              <p>Startup coaching by Rajat Sir.</p>
               <p>A product of IT Services by Rajat Agarwal.</p>
               <p>
                 <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
@@ -70,15 +70,15 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <div>
               <p className="uft">Explore</p>
               <ul>
-                <li><a href="/#founders">For founders</a></li>
-                <li><a href="/#colleges">For colleges</a></li>
-                <li><a href="/#about">About</a></li>
-                <li><a href="/pricing">Pricing</a></li>
+                {NAV.map((n) => (
+                  <li key={n.href}><a href={n.href}>{n.label}</a></li>
+                ))}
               </ul>
             </div>
             <div>
               <p className="uft">Legal</p>
               <ul>
+                <li><a href="/pricing">Pricing</a></li>
                 <li><a href="/terms">Terms</a></li>
                 <li><a href="/legal-position">Legal position</a></li>
                 <li><a href="/privacy">Privacy</a></li>

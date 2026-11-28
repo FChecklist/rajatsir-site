@@ -14,8 +14,8 @@ const fromFile = (f: string) =>
     .filter(Boolean)
 
 describe('first-use schema', () => {
-  test('is exactly the statements in migrations 0004 and 0005 (no drift)', () => {
-    expect(SCHEMA_SQL.map(norm)).toEqual([...fromFile('0004_enquiries.sql'), ...fromFile('0005_email_login.sql')])
+  test('is exactly the statements in migrations 0004, 0005 and 0006 (no drift)', () => {
+    expect(SCHEMA_SQL.map(norm)).toEqual([...fromFile('0004_enquiries.sql'), ...fromFile('0005_email_login.sql'), ...fromFile('0006_call_bookings.sql')])
   })
   test('creates the tables on an empty database, and running it again changes nothing', async () => {
     const { Database } = await import('bun:sqlite')
