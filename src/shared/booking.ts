@@ -1,7 +1,8 @@
 // Rules for the free 30-minute call booking. Pure functions only (no clock, no database), so the browser,
 // the Cloudflare Function and the tests all use the very same code. Dates are Indian Standard Time (Asia/Kolkata).
 
-export const WINDOW_DAYS = 32 // today + the next 31 days
+export const FIRST_OFFSET_DAYS = 31 // the wait list is 4 weeks: the first bookable date is today + 31 (India)
+export const WINDOW_DAYS = 31 // 31 dates: today+31 through today+61
 export const IST_OFFSET_MIN = 330 // UTC+05:30, no daylight saving
 export const OPEN_SLOT = '11:00' // the only slot a visitor can pick
 
@@ -42,10 +43,10 @@ export function addDays(date: string, n: number): string {
   return ymd(new Date(Date.UTC(y, m - 1, d + n)))
 }
 
-/** The 32 dates a visitor may choose from: today in India, then the next 31 days. */
+/** The 31 dates a visitor may choose from: today+31 through today+61 in India. Rolls forward by one every Indian midnight. */
 export function windowDates(now: Date): string[] {
-  const t = istToday(now)
-  return Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(t, i))
+  const first = addDays(istToday(now), FIRST_OFFSET_DAYS)
+  return Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(first, i))
 }
 
 export function isRealDate(s: unknown): s is string {
@@ -59,17 +60,12 @@ export function inWindow(date: unknown, now: Date): boolean {
   return isRealDate(date) && windowDates(now).includes(date)
 }
 
-/** Today's 11:00 slot closes once it is 11:00 in India (a call cannot be booked for a time already begun). */
-export function isOpenSlotPassed(date: string, now: Date): boolean {
-  return date === istToday(now) && istMinutes(now) >= 11 * 60
-}
-
 /** The four slots of one day with their state. `bookedKeys` are the slots already taken in the database. */
-export function slotsForDay(date: string, bookedKeys: readonly string[], now: Date): DaySlot[] {
+export function slotsForDay(_date: string, bookedKeys: readonly string[]): DaySlot[] {
   return SLOTS.map((s) => ({
     ...s,
     state:
-      s.key === OPEN_SLOT && !bookedKeys.includes(s.key) && !isOpenSlotPassed(date, now) ? 'available' : 'booked',
+      s.key === OPEN_SLOT && !bookedKeys.includes(s.key) ? 'available' : 'booked',
   }))
 }
 
@@ -111,7 +107,6 @@ export function validateBooking(v: BookingInput, now: Date): BookingErrors {
   const e: BookingErrors = {}
   if (!inWindow(v.date, now)) e.date = 'Please pick a date from the calendar.'
   if (v.slot !== OPEN_SLOT) e.slot = 'Only the 11:00 to 11:30 AM slot can be booked.'
-  else if (inWindow(v.date, now) && isOpenSlotPassed(v.date, now)) e.slot = 'That slot has already begun today. Please pick another day.'
   if (v.name.length < 2) e.name = 'Please enter your name.'
   if (!normaliseMobile(v.mobile)) e.mobile = 'Please enter a 10-digit mobile number.'
   if (!EMAIL.test(v.email)) e.email = 'Please enter a valid e-mail address.'

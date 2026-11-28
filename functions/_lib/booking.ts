@@ -36,7 +36,7 @@ export async function handleAvailability(env: Env, now: Date = new Date()): Prom
   return json(200, {
     ok: true,
     today: istToday(now),
-    days: dates.map((date) => ({ date, slots: slotsForDay(date, taken.get(date) ?? [], now) })),
+    days: dates.map((date) => ({ date, slots: slotsForDay(date, taken.get(date) ?? []) })),
   })
 }
 

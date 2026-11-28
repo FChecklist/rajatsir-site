@@ -6,12 +6,14 @@ import { spawnSync } from 'node:child_process'
 const B = 'src/shared/booking.ts'
 const H = 'functions/_lib/booking.ts'
 const MUTATIONS = [
-  ['window is 31 days, not 32', B, 'export const WINDOW_DAYS = 32', 'export const WINDOW_DAYS = 31'],
-  ['window is 33 days', B, 'export const WINDOW_DAYS = 32', 'export const WINDOW_DAYS = 33'],
+  ['window is 30 dates, not 31', B, 'export const WINDOW_DAYS = 31', 'export const WINDOW_DAYS = 30'],
+  ['window is 32 dates', B, 'export const WINDOW_DAYS = 31', 'export const WINDOW_DAYS = 32'],
+  ['first date is today+30', B, 'export const FIRST_OFFSET_DAYS = 31', 'export const FIRST_OFFSET_DAYS = 30'],
+  ['first date is today+32', B, 'export const FIRST_OFFSET_DAYS = 31', 'export const FIRST_OFFSET_DAYS = 32'],
+  ['first date is today', B, 'export const FIRST_OFFSET_DAYS = 31', 'export const FIRST_OFFSET_DAYS = 0'],
   ['India time ignored (UTC used)', B, 'export const IST_OFFSET_MIN = 330', 'export const IST_OFFSET_MIN = 0'],
   ['other slots become available', B, "s.key === OPEN_SLOT && !bookedKeys.includes(s.key)", '!bookedKeys.includes(s.key)'],
-  ['booked 11:00 still shown available', B, '!bookedKeys.includes(s.key) && !isOpenSlotPassed', 'true && !isOpenSlotPassed'],
-  ['today 11:00 never closes', B, 'return date === istToday(now) && istMinutes(now) >= 11 * 60', 'return false'],
+  ['booked 11:00 still shown available', B, "s.key === OPEN_SLOT && !bookedKeys.includes(s.key) ?", "s.key === OPEN_SLOT ?"],
   ['any slot accepted by the checker', B, 'if (v.slot !== OPEN_SLOT) e.slot', 'if (false) e.slot'],
   ['dates outside the window accepted', B, "if (!inWindow(v.date, now)) e.date", 'if (false) e.date'],
   ['mobile not checked', B, 'if (!normaliseMobile(v.mobile)) e.mobile', 'if (false) e.mobile'],
