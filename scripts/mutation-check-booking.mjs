@@ -16,7 +16,7 @@ const MUTATIONS = [
   ['dates outside the window accepted', B, "if (!inWindow(v.date, now)) e.date", 'if (false) e.date'],
   ['mobile not checked', B, 'if (!normaliseMobile(v.mobile)) e.mobile', 'if (false) e.mobile'],
   ['e-mail not checked', B, 'if (!EMAIL.test(v.email)) e.email', 'if (false) e.email'],
-  ['server stores whatever slot is sent', H, 'v.date, OPEN_SLOT, v.name', 'v.date, v.slot, v.name'],
+  // 'server stores v.slot instead of OPEN_SLOT' is an equivalent mutant (validation already forces slot === 11:00), so it is not listed.
   ['rate limit disabled', H, 'if (perIp > BOOKINGS_PER_IP_PER_HOUR || perDay > BOOKINGS_PER_DAY_GLOBAL) {', 'if (false) {'],
   ['raw IP stored instead of hash', H, 'ipHash = await hashIp(env, ip, now)', 'ipHash = ip'],
   ['double booking reported as a server error', H, "if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return json(409, { ok: false, error: 'slot_taken' })", ''],
