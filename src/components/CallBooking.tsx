@@ -1,0 +1,190 @@
+import { useEffect, useState } from 'react'
+import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
+
+interface Day {
+  date: string
+  slots: DaySlot[]
+}
+interface Done {
+  ref: string
+  date: string
+}
+
+const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
+const WEEKDAY = (d: string) => prettyDate(d).split(',')[0]
+const DAYNUM = (d: string) => String(Number(d.slice(8)))
+
+/** The free 30-minute call: pick one of the next 32 days, see the four slots, leave four details. No payment, no agree box. */
+export function CallBooking() {
+  const [days, setDays] = useState<Day[] | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [date, setDate] = useState('')
+  const [errors, setErrors] = useState<BookingErrors>({})
+  const [banner, setBanner] = useState('')
+  const [sending, setSending] = useState(false)
+  const [done, setDone] = useState<Done | null>(null)
+
+  async function load() {
+    try {
+      const r = await fetch('/api/booking', { headers: { Accept: 'application/json' } })
+      const j = (await r.json()) as { ok?: boolean; days?: Day[] }
+      if (!r.ok || !j.ok || !j.days) throw new Error('load')
+      setDays(j.days)
+      setLoadError(false)
+      setDate((cur) => cur || j.days!.find((d) => d.slots.some((s) => s.state === 'available'))?.date || '')
+    } catch {
+      setLoadError(true)
+    }
+  }
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const day = days?.find((d) => d.date === date)
+  const open = day?.slots.find((s) => s.key === OPEN_SLOT)?.state === 'available'
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
+    raw.date = date
+    raw.slot = OPEN_SLOT
+    const v = normaliseBooking(raw)
+    const errs = validateBooking(v, new Date())
+    setErrors(errs)
+    setBanner('')
+    if (Object.keys(errs).length) {
+      setBanner('Please fix the highlighted boxes.')
+      return
+    }
+    setSending(true)
+    try {
+      const r = await fetch('/api/booking', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...v, website: raw.website ?? '' }),
+      })
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; error?: string; fields?: BookingErrors }
+      if (r.ok && j.ok && j.ref) {
+        setDone({ ref: j.ref, date: v.date })
+        window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
+      } else if (j.error === 'slot_taken') {
+        setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
+        await load()
+      } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again after an hour.')
+      else if (j.fields) setErrors(j.fields)
+      else setBanner('Something went wrong on our side. Please try again in a minute.')
+    } catch {
+      setBanner('We could not reach the server. Please check your internet and try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="card block confirm" role="status" aria-live="polite">
+        <h3>Your call is booked.</h3>
+        <p className="lead">
+          <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time).
+        </p>
+        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave. Please keep your phone with you at that time.</p>
+        <p className="small">The call is free. There is nothing to pay.</p>
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <p className="banner" role="alert">
+        We could not load the calendar. Please refresh the page, or write to us on WhatsApp from the footer.
+      </p>
+    )
+  }
+  if (!days) return <p className="small">Loading the calendar…</p>
+
+  const fe = (n: keyof BookingErrors, id: string) =>
+    errors[n] ? (
+      <p className="field-error" id={`${id}-e`}>
+        {errors[n]}
+      </p>
+    ) : null
+  const fp = (n: keyof BookingErrors, id: string) => ({
+    id,
+    name: n,
+    'aria-invalid': errors[n] ? ('true' as const) : undefined,
+    'aria-describedby': errors[n] ? `${id}-e` : undefined,
+  })
+
+  return (
+    <form className="form call" onSubmit={onSubmit} noValidate>
+      <h3 id="pick-day">1. Pick a day</h3>
+      <div className="days" role="group" aria-labelledby="pick-day">
+        {days.map((d) => {
+          const ok = d.slots.some((s) => s.state === 'available')
+          return (
+            <button
+              key={d.date}
+              type="button"
+              className={'day' + (d.date === date ? ' on' : '')}
+              aria-pressed={d.date === date}
+              aria-label={`${prettyDate(d.date)}${ok ? '' : ', fully booked'}`}
+              disabled={!ok}
+              onClick={() => setDate(d.date)}
+            >
+              <span>{WEEKDAY(d.date)}</span>
+              <b>{DAYNUM(d.date)}</b>
+              <span>{MONTH(d.date)}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <h3 id="pick-slot">2. The time</h3>
+      <ul className="slots" aria-labelledby="pick-slot">
+        {(day?.slots ?? SLOTS.map((s) => ({ ...s, state: 'booked' as const }))).map((s) => (
+          <li key={s.key} className={s.state === 'available' ? 'slot open' : 'slot gone'}>
+            {s.label}
+            <b>{s.state === 'available' ? 'Available' : 'Booked'}</b>
+          </li>
+        ))}
+      </ul>
+      {errors.date || errors.slot ? <p className="field-error">{errors.date ?? errors.slot}</p> : null}
+
+      <h3>3. Your details</h3>
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="cb-name">Your name</label>
+          <input {...fp('name', 'cb-name')} type="text" autoComplete="name" required />
+          {fe('name', 'cb-name')}
+        </div>
+        <div className="field">
+          <label htmlFor="cb-mobile">Your mobile number</label>
+          <input {...fp('mobile', 'cb-mobile')} type="tel" autoComplete="tel" inputMode="tel" required />
+          {fe('mobile', 'cb-mobile')}
+        </div>
+        <div className="field">
+          <label htmlFor="cb-email">Your e-mail</label>
+          <input {...fp('email', 'cb-email')} type="email" autoComplete="email" required />
+          {fe('email', 'cb-email')}
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="cb-purpose">What do you want to raise funds for? (optional)</label>
+        <input {...fp('purpose', 'cb-purpose')} type="text" maxLength={200} />
+      </div>
+      <div className="hp" aria-hidden="true">
+        <label>
+          Leave this empty <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+      <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">
+        {banner}
+      </p>
+      <button className="btn btn-primary big" type="submit" disabled={sending || !open}>
+        {sending ? 'Booking…' : open ? 'Book my 30-minute call' : 'Please pick an available day'}
+      </button>
+      <p className="small">Free call. We use these details only to reach you about this call, as in the <a href="/privacy">privacy notice</a>.</p>
+    </form>
+  )
+}

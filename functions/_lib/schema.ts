@@ -56,6 +56,19 @@ export const SCHEMA_SQL: string[] = [
   ip_hash TEXT NOT NULL DEFAULT ''
 )`,
   `CREATE INDEX IF NOT EXISTS idx_login_log_at ON email_login_log(at_ms)`,
+  `CREATE TABLE IF NOT EXISTS call_bookings (
+  id TEXT PRIMARY KEY,
+  slot_date TEXT NOT NULL,
+  slot_time TEXT NOT NULL,
+  name TEXT NOT NULL,
+  mobile TEXT NOT NULL,
+  email TEXT NOT NULL,
+  purpose TEXT NOT NULL DEFAULT '',
+  ip_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (slot_date, slot_time)
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_call_bookings_date ON call_bookings(slot_date)`,
 ]
 
 const done = new WeakMap<object, Promise<void>>()

@@ -28,11 +28,20 @@ export const SOCIAL = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rajatrajkamal' },
 ] as const
 
-export const NAV = [
-  { href: '/#founders', label: 'For founders' },
-  { href: '/#colleges', label: 'For colleges' },
-  { href: '/#about', label: 'About' },
-  { href: '/pricing', label: 'Pricing' },
-] as const
+/** v1.1.0 one-page rebuild. Set true to show the earlier long home page again (src/pages/Home.tsx is untouched). */
+export const LEGACY_HOME = false
+
+export const NAV = LEGACY_HOME
+  ? ([
+      { href: '/#founders', label: 'For founders' },
+      { href: '/#colleges', label: 'For colleges' },
+      { href: '/#about', label: 'About' },
+      { href: '/pricing', label: 'Pricing' },
+    ] as const)
+  : ([
+      { href: '/', label: 'Home' },
+      { href: '/#programme', label: 'Programme' },
+      { href: '/#book', label: 'Book' },
+    ] as const)
 
 export const money = (n: number) => '₹' + n.toLocaleString('en-IN')

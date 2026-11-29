@@ -244,3 +244,20 @@ picture { display: block; }
    content-visibility on the sections above them would make in-page links (#book, #colleges...) land in the wrong place,
    because their heights are only estimates until they have been drawn. */
 #faq, .uf { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+
+/* One-page rebuild (v1.1.0): large type, simple blocks, the call calendar */
+.story { font: 600 clamp(1.5rem, 4vw, 2.2rem)/1.35 var(--head); color: var(--ink); }
+.btn.big { font-size: 1.3rem; min-height: 56px; padding: 16px 26px; }
+.choices { display: grid; gap: 14px; grid-template-columns: 1fr; margin: 12px 0; }
+.choices .card p { font-size: 1.3rem; margin: 0; }
+.days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 22px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font: 600 .95rem var(--head); color: var(--ink); cursor: pointer; }
+.day b { font-size: 1.6rem; line-height: 1; }
+.day.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.day[disabled] { opacity: .5; cursor: not-allowed; }
+.slots { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 8px; }
+.slot { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; font-size: 1.1rem; }
+.slot.open { background: #d8f2ea; border: 2px solid var(--teal); color: #07372f; }
+.slot.gone { background: #ececec; border: 2px solid #d0d0d0; color: #4b5563; }
+.confirm { background: #d8f2ea; border-color: var(--teal); }
+@media (min-width: 560px) { .days { grid-template-columns: repeat(8, 1fr); } .choices { grid-template-columns: 1fr 1fr; } }
