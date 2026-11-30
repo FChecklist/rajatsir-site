@@ -1,8 +1,8 @@
 {
   "site": "startup.rajatsir.com",
   "product": "Rajat Sir, Startup Coach (segment 6)",
-  "version": "1.1.0",
-  "released": "2026-11-28",
-  "status": "pull request, not deployed",
-  "notes": "One-page rebuild: owner story, free 30-minute call booking (11:00 slot, next 32 days, India time). Earlier home page hidden behind LEGACY_HOME, nothing deleted."
+  "version": "1.1.1",
+  "released": "",
+  "status": "patch release 1.1.1, not deployed",
+  "notes": "Adds /llms.txt, a short summary for AI assistants. One-page rebuild: owner story, free 30-minute call booking (11:00 slot, next 32 days, India time). Earlier home page hidden behind LEGACY_HOME, nothing deleted."
 }

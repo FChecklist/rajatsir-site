@@ -9,3 +9,5 @@
 **Environment.** Needs the D1 binding `DB` and the secret `IP_SALT_SECRET` (already used by the enquiry form). Without the secret the booking answers 500 `misconfigured` rather than store a raw IP.
 
 **Deploy (owner decision, after an audit PASS by a different session).** `bun run build`, `bun test --isolate`, then the runbook in `docs/DEPLOY-RUNBOOK.md`. Rollback: redeploy the previous Pages deployment.
+
+**llms.txt (v1.1.1).** `public/llms.txt` is a hand-kept summary for AI assistants; keep it equal to what the pages say (prices, booking window, links use the canonical origin `SITE.origin`). `tests/llms.test.ts` checks it against the build. Its `Content-Type` rule is in `public/_headers`.
