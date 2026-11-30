@@ -3,7 +3,10 @@
 Newest first. Dates are commit dates. What a visitor or the owner would notice, in plain words. Commit ids are from `git log`.
 
 
-## v1.1.1 - patch release (branch `llms-111`, NOT deployed; release date left empty)
+## v1.1.2 - patch release, release date 2026-12-01
+**What.** `/version.json` now says the truth: status live, a release date, and the booking window as the code has it (31 dates, from 31 to 61 days after today; it said "next 32 days"). No page, function or style change.
+
+## v1.1.1 - released 2026-11-30 (PR #2; deployment 57f28318, rollback c5f57a30; never roll back to 237a3afa, which lacks the server functions)
 **What.** `/llms.txt` now exists: a short markdown summary for AI assistants. It answered 404 before.
 **Why.** So assistants that look for `/llms.txt` find the same facts the pages already show.
 **Where.** `public/llms.txt`, `public/_headers` (a `/llms.txt` block: `text/plain; charset=utf-8`, one hour cache; the global security headers are untouched), `tests/llms.test.ts`, `public/version.json`, `package.json`, `docs/KNOWLEDGE.md`.
@@ -11,7 +14,7 @@ Newest first. Dates are commit dates. What a visitor or the owner would notice, 
 **Logic.** Only what the built pages say: the offer, who it is for, the free 30-minute call and 4-week wait list, the booking window (first day today+31, 31 days, India time, 11:00 to 11:30 AM), the prices from the pricing page, the privacy summary, and the five public pages at the canonical address the pages use (`https://www.rajatsir.com`, from the canonical tags and sitemap). No contact details, no private routes, no outcome promises.
 **Input.** `GET /llms.txt`. **Output.** The text file, `Content-Type: text/plain; charset=utf-8`.
 **Tests.** `tests/llms.test.ts` (6 tests): file in dist, links are canonical and resolve to real pre-rendered, sitemap-listed pages, prices equal the source content and the built pricing page, no contact or private routes, header rule present and global headers kept, no redirect or service-worker fallback can catch it.
-## v1.1.0 - 29 Nov 2026 (branch `rebuild/one-page-2026-11-28`, pull request, NOT deployed)
+## v1.1.0 - 29 Nov 2026 (branch `rebuild/one-page-2026-11-28`, PR #1, deployed 29 Nov 2026 as c5f57a30)
 Released (to be): not before an audit PASS by a different session. Version 1.0.0 stays live until then.
 
 **What.** startup.rajatsir.com becomes a super simple one-page site: the owner's own story (spelling and grammar polished only), then a free 30-minute call booking with a 31-day calendar that starts at today+31 in India (the wait list is 4 weeks) and ends at today+61. Navigation is only Home, Programme, Book. `/version.json` added.
