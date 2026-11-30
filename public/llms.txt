@@ -25,8 +25,8 @@ The privacy notice lists what is kept, why and for how long. It says personal da
 
 ## Pages
 
-- [Home, the story and booking](https://www.rajatsir.com/)
-- [Pricing](https://www.rajatsir.com/pricing)
-- [Terms and Conditions](https://www.rajatsir.com/terms)
-- [Legal Position Statement](https://www.rajatsir.com/legal-position)
-- [Privacy Notice](https://www.rajatsir.com/privacy)
+- [Home, the story and booking](https://startup.rajatsir.com/)
+- [Pricing](https://startup.rajatsir.com/pricing)
+- [Terms and Conditions](https://startup.rajatsir.com/terms)
+- [Legal Position Statement](https://startup.rajatsir.com/legal-position)
+- [Privacy Notice](https://startup.rajatsir.com/privacy)

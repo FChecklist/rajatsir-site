@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { ROUTES } from '../src/routes'
-import { LEGACY_HOME } from '../src/content/site'
+import { LEGACY_HOME, SITE } from '../src/content/site'
 
 // The earlier long home page is hidden behind LEGACY_HOME (v1.1.0). Its content checks run only when it is switched back on.
 const legacyTest = LEGACY_HOME ? test : test.skip
@@ -108,11 +108,48 @@ describe('pre-rendered output', () => {
     }
   })
 
+  // v1.1.3: www and the apex answer 301 to startup.rajatsir.com, so the single site origin is startup.rajatsir.com.
+  // Literal strings on purpose: a test that read SITE.origin would follow a wrong value.
+  describe('single site origin', () => {
+    const ORIGIN = 'https://startup.rajatsir.com'
+    const walk = (d: string): string[] =>
+      readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
+
+    test('SITE.origin is the single origin', () => expect(SITE.origin).toBe(ORIGIN))
+
+    test('canonical, og:url and og:image use it on every page; noindex pages have no canonical', () => {
+      for (const r of ROUTES) {
+        const html = read(r.file)
+        const path = r.path === '/' || r.path === '/404' ? '/' : r.path
+        expect(html).toContain(`<meta property="og:url" content="${ORIGIN}${path}">`)
+        expect(html).toContain(`content="${ORIGIN}/og.png"`)
+        if (r.noindex) expect(html).not.toContain('rel="canonical"')
+        else expect(html).toContain(`<link rel="canonical" href="${ORIGIN}${path}">`)
+      }
+      expect(read('index.html')).toContain(`"url":"${ORIGIN}/"`)
+    })
+
+    test('sitemap locs and robots Sitemap line use it', () => {
+      const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+      expect(locs.length).toBeGreaterThan(0)
+      for (const l of locs) expect(l!.startsWith(ORIGIN + '/')).toBe(true)
+      expect(read('robots.txt')).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`)
+    })
+
+    test('no built html, txt, xml, json or webmanifest names www.rajatsir.com or the bare apex as a page address', () => {
+      const files = walk('dist').filter((f) => /\.(html|txt|xml|json|webmanifest)$/.test(f))
+      expect(files.length).toBeGreaterThan(5)
+      for (const f of files) {
+        expect(readFileSync(f, 'utf8'), f).not.toMatch(/https?:\/\/(www\.)?rajatsir\.com(?![\w.-])/)
+      }
+    })
+  })
+
   test('sitemap lists indexable pages only; robots points at it', () => {
     const sm = read('sitemap.xml')
-    expect(sm).toContain('https://www.rajatsir.com/pricing')
+    expect(sm).toContain('https://startup.rajatsir.com/pricing')
     expect(sm).not.toContain('thank-you')
-    expect(read('robots.txt')).toContain('Sitemap: https://www.rajatsir.com/sitemap.xml')
+    expect(read('robots.txt')).toContain('Sitemap: https://startup.rajatsir.com/sitemap.xml')
   })
 
   test('PWA: manifest with maskable icon, service worker, icons present', () => {

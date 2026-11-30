@@ -3,6 +3,14 @@
 Newest first. Dates are commit dates. What a visitor or the owner would notice, in plain words. Commit ids are from `git log`.
 
 
+## v1.1.3 - patch release, release date 2026-12-01
+**What.** The site now names one address, `https://startup.rajatsir.com`, in its canonical tags, `og:url` and `og:image`, JSON-LD, `sitemap.xml`, `robots.txt` and `/llms.txt`. Before, all of these named `https://www.rajatsir.com`. No page wording, e-mail address, server check or Turnstile setting changed.
+**Why.** Checked 1 Dec 2026: `https://startup.rajatsir.com/` answers 200, while `https://www.rajatsir.com/` and `https://rajatsir.com/` answer 301 to it. Search engines were told the canonical page is an address that redirects away, a conflicting signal.
+**Where.** `src/content/site.ts` (`SITE.origin`), `scripts/prerender.mjs` (`ORIGIN`, for sitemap and robots), `public/llms.txt` (five links), `tests/dist.test.ts`, `public/version.json`, `package.json`, `docs/KNOWLEDGE.md`, `docs/DEPLOY-RUNBOOK.md`. The whole repo was searched for other hardcoded origins; the remaining hits are history in docs, the Turnstile and pay-frame notes in the runbook, and e-mail addresses, all left as they are.
+**How.** One constant changed in each of the two places that hold it (the prerender script is plain Node and cannot import the TypeScript constant). The build writes the new origin everywhere else.
+**Input.** None; build time only. **Output.** Every built page has `<link rel="canonical">` and `og:url` at `https://startup.rajatsir.com/...`; `sitemap.xml` lists five such addresses; `robots.txt` ends with `Sitemap: https://startup.rajatsir.com/sitemap.xml`.
+**Tests.** `tests/dist.test.ts` has a new group "single site origin" (4 tests, literal origin): the `SITE.origin` value; canonical, og:url and og:image on every route (noindex pages have no canonical); sitemap locs and robots; and no built html, txt, xml, json or webmanifest file names `https://www.rajatsir.com` or `https://rajatsir.com` as an address. The two old sitemap and robots assertions were updated. `tests/llms.test.ts` already ties llms.txt links to the canonical tags. Mutation check: origin put back to www in site.ts, prerender.mjs and llms.txt, rebuilt, 5 tests failed; restored, rebuilt, all green.
+
 ## v1.1.2 - patch release, release date 2026-12-01
 **What.** `/version.json` now says the truth: status live, a release date, and the booking window as the code has it (31 dates, from 31 to 61 days after today; it said "next 32 days"). No page, function or style change.
 
