@@ -1,6 +1,6 @@
 // Ledger C of the Startup Coach website (its own payment ledger, tied to Razorpay A and the central ledger B): ids, every attempt, refunds, webhook,
 // owner view and the monthly figures sent to B. Razorpay, the central service and the mail service are replaced by a stand-in. Run: bun test
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { onRequestPost as checkout } from "../functions/api/checkout.js";
 import { onRequestPost as verify } from "../functions/api/verify.js";
@@ -41,7 +41,7 @@ beforeEach(() => {
     throw new Error("unexpected fetch " + u);
   };
 });
-afterEach(() => { globalThis.fetch = realFetch; });
+afterEach(() => { globalThis.fetch = realFetch; setSystemTime(); }); // setSystemTime() with no argument gives the real clock back
 const central = () => { env.PAY_SERVICE_KEY = "psk_coach"; env.PAY_SERVICE_URL = "https://central.test"; };
 
 const book = async (extra = {}) => { const r = await checkout({ request: req("/api/checkout", { ...good, ...extra }), env }); const j = await r.json(); return { r, j, orderId: j.razorpay?.orderId, txnId: j.txnId, id: j.txnId?.replace("COA-", "") }; };
@@ -232,6 +232,7 @@ describe("the month goes to the central ledger", () => {
     expect(summaries[1]).toMatchObject({ paid_count: 0, revenue_minor: 0 });
   });
   test("at most every 30 minutes: a later change waits, and is sent once the time is up", async () => {
+    setSystemTime(new Date("2026-11-15T06:30:00Z")); // pinned mid-month: the code under test reads Date.now() itself, and +30 minutes must not cross an Indian month end
     central(); const t0 = Date.now();
     const a = await book(); pay(a.orderId, "pay_PAID00001"); await doVerify(a.orderId, "pay_PAID00001"); expect(summaries).toHaveLength(2);
     const b = await book({ email: "b@example.com" }); pay(b.orderId, "pay_PAID00002"); await doVerify(b.orderId, "pay_PAID00002"); expect(summaries).toHaveLength(2); // inside the 30 minutes: kept, not sent
