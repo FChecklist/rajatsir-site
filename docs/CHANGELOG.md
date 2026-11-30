@@ -2,6 +2,15 @@
 
 Newest first. Dates are commit dates. What a visitor or the owner would notice, in plain words. Commit ids are from `git log`.
 
+
+## v1.1.1 - patch release (branch `llms-111`, NOT deployed; release date left empty)
+**What.** `/llms.txt` now exists: a short markdown summary for AI assistants. It answered 404 before.
+**Why.** So assistants that look for `/llms.txt` find the same facts the pages already show.
+**Where.** `public/llms.txt`, `public/_headers` (a `/llms.txt` block: `text/plain; charset=utf-8`, one hour cache; the global security headers are untouched), `tests/llms.test.ts`, `public/version.json`, `package.json`, `docs/KNOWLEDGE.md`.
+**How.** The file is copied into `dist` by the build like the other `public` files. It is plain text, so it is not in the service worker precache (`navigateFallback` is `null`), and `_redirects` has no catch-all, so nothing turns it into the app page.
+**Logic.** Only what the built pages say: the offer, who it is for, the free 30-minute call and 4-week wait list, the booking window (first day today+31, 31 days, India time, 11:00 to 11:30 AM), the prices from the pricing page, the privacy summary, and the five public pages at the canonical address the pages use (`https://www.rajatsir.com`, from the canonical tags and sitemap). No contact details, no private routes, no outcome promises.
+**Input.** `GET /llms.txt`. **Output.** The text file, `Content-Type: text/plain; charset=utf-8`.
+**Tests.** `tests/llms.test.ts` (6 tests): file in dist, links are canonical and resolve to real pre-rendered, sitemap-listed pages, prices equal the source content and the built pricing page, no contact or private routes, header rule present and global headers kept, no redirect or service-worker fallback can catch it.
 ## v1.1.0 - 29 Nov 2026 (branch `rebuild/one-page-2026-11-28`, pull request, NOT deployed)
 Released (to be): not before an audit PASS by a different session. Version 1.0.0 stays live until then.
 
