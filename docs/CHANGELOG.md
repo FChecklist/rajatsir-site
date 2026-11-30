@@ -3,6 +3,10 @@
 Newest first. Dates are commit dates. What a visitor or the owner would notice, in plain words. Commit ids are from `git log`.
 
 
+## Unreleased
+**What.** Test-only: `test/ledgerc.test.js` "at most every 30 minutes" now pins the clock (`setSystemTime`, 2026-11-15) and resets it in `afterEach`. Before, it failed when run in the last 30 minutes of an Indian month, because the 30-minute wait crossed the month end. No product code, no version change.
+
+
 ## v1.1.3 - patch release, release date 2026-12-01
 **What.** The site now names one address, `https://startup.rajatsir.com`, in its canonical tags, `og:url` and `og:image`, JSON-LD, `sitemap.xml`, `robots.txt` and `/llms.txt`. Before, all of these named `https://www.rajatsir.com`. No page wording, e-mail address, server check or Turnstile setting changed.
 **Why.** Checked 1 Dec 2026: `https://startup.rajatsir.com/` answers 200, while `https://www.rajatsir.com/` and `https://rajatsir.com/` answer 301 to it. Search engines were told the canonical page is an address that redirects away, a conflicting signal.
