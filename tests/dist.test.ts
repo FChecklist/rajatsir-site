@@ -69,6 +69,26 @@ describe('pre-rendered output', () => {
     expect(src).toContain("s.state === 'available' ? 'Available' : 'For Existing Clients'")
     expect(src).not.toContain("'Booked'")
   })
+  simple('owner order 1 Dec 2026 (v1.3.0): focus on West Bengal, Odisha (Orissa), Assam, Bangladesh; IST; no invented claims', () => {
+    const html = read('index.html')
+    const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')
+    const meta = html.match(/name="description" content="([^"]*)"/)![1]!
+    expect(meta).toContain('West Bengal, Odisha (Orissa), Assam and Bangladesh')
+    expect(visible).toContain('This programme is for startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.')
+    expect(html).toContain('id="markets"')
+    expect(visible.match(/Orissa/g)!.length).toBe(1) // once on the page
+    expect(visible.match(/\(Orissa\)/g)!.length).toBe(1)
+    expect(visible).toContain('India time (IST)')
+    expect(visible).toContain('Bangladesh time is 30 minutes ahead of India time')
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!)
+    const svc = ld['@graph'].find((n: any) => n['@type'] === 'Service')
+    expect(svc.areaServed.map((a: any) => a.name)).toEqual(['West Bengal', 'Odisha', 'Assam', 'Bangladesh'])
+    expect(svc.areaServed[1].alternateName).toBe('Orissa')
+    // no Bengali, Odia or Assamese script (U+0980-09FF, U+0B00-0B7F), no office / visit / partner / language claims
+    expect(html).not.toMatch(/[ঀ-৿଀-୿]/)
+    expect(visible).not.toMatch(/\b(our|an|local) office\b|we visit|partners?\b|past students|in (Bengali|Odia|Assamese)|Bengali|Assamese/i)
+    expect(visible).not.toMatch(/bkash|bank transfer|pay (from|in) Bangladesh/i)
+  })
   simple('owner order 1 Dec 2026: 1st discussion, Rs 1972, no "free", no wait list, no old programme name, photo untouched', () => {
     const html = read('index.html')
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')

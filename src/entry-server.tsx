@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { App } from './App'
 import { NOT_FOUND, ROUTES, type Route } from './routes'
-import { SITE } from './content/site'
+import { MARKETS, SITE } from './content/site'
 
 export { ROUTES, NOT_FOUND }
 
@@ -49,6 +49,14 @@ export function headTags(route: Route): string {
             'https://twitter.com/MrRajatSir',
             'https://www.linkedin.com/in/rajatrajkamal',
           ],
+        },
+        {
+          '@type': 'Service',
+          '@id': SITE.origin + '/#programme',
+          name: 'Focussed work on Start-up Success',
+          provider: { '@id': SITE.origin + '/#rajat' },
+          audience: { '@type': 'Audience', audienceType: 'Startup founders and college students' },
+          areaServed: MARKETS.areas.map((a) => ({ '@type': a.type, name: a.name, ...('alternateName' in a ? { alternateName: a.alternateName } : {}) })),
         },
         { '@type': 'WebSite', name: SITE.brand, url: SITE.origin + '/', inLanguage: 'en-IN', publisher: { '@id': SITE.origin + '/#rajat' } },
       ],

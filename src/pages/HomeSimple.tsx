@@ -1,6 +1,6 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
-import { CONTACT } from '../content/site'
+import { CONTACT, MARKETS } from '../content/site'
 
 /**
  * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
@@ -20,6 +20,7 @@ export function HomeSimple() {
               Founders know what they want. <span>Still they are not able to. WHY?</span>
             </h1>
             <p className="lead">Rajat Sir is a Startup Coach, mentor and teacher, for startup founders and college students.</p>
+            <p className="lead">This programme is for startup founders and college students of {MARKETS.line}.</p>
             <div className="card block offer">
               <h2>Your 1st discussion</h2>
               <p className="offer-for">Review your project, deck, and where you are stuck.</p>
@@ -93,6 +94,14 @@ export function HomeSimple() {
         </div>
       </section>
 
+      <section className="section" id="markets">
+        <div className="wrap narrow">
+          <p className="eyebrow">Where we focus</p>
+          <h2>Founders and students of West Bengal, Odisha, Assam and Bangladesh</h2>
+          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome to book your 1st discussion.</p>
+        </div>
+      </section>
+
       <section className="section tint" id="thirty">
         <div className="wrap narrow">
           <p className="eyebrow">The 1st discussion</p>
@@ -158,7 +167,9 @@ export function HomeSimple() {
             <dt>Do I pay on this page?</dt>
             <dd>No. No payment is taken on this page.</dd>
             <dt>When is the call?</dt>
-            <dd>At 11:00 to 11:30 AM, India time, on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
+            <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
+            <dt>I am in Bangladesh. What time is that for me?</dt>
+            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh.</dd>
           </dl>
         </div>
       </section>

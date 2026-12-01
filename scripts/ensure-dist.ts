@@ -6,6 +6,6 @@ import { existsSync } from 'node:fs'
 
 if (!existsSync('dist/index.html') && !process.env.SKIP_ENSURE_DIST) {
   console.warn('[ensure-dist] dist/index.html is missing: running `bun run build` (needed by tests/dist.test.ts and tests/llms.test.ts)')
-  const r = Bun.spawnSync(['bun', 'run', 'build'], { stdout: 'inherit', stderr: 'inherit', env: { ...process.env, NODE_ENV: 'production' } })
+  const r = Bun.spawnSync(['bun', 'run', 'build'], { stdout: 'inherit', stderr: 'inherit', env: { ...process.env, NODE_ENV: 'production', ALLOW_TEST_SITEKEY: '1' } })
   if (r.exitCode !== 0) throw new Error('[ensure-dist] `bun run build` failed with exit code ' + r.exitCode)
 }

@@ -51,6 +51,15 @@ describe('llms.txt', () => {
     expect(txt()).not.toMatch(/\bfree\b|wait list|Raise funds successfully/i)
   })
 
+  test('v1.3.0: names the four places once with (Orissa), India time with IST, Bangladesh 30 minutes ahead, no invented claims', () => {
+    const t = txt()
+    expect(t).toContain('West Bengal, Odisha (Orissa), Assam and Bangladesh')
+    expect(t).toContain('India time (IST)')
+    expect(t).toContain('Bangladesh time is 30 minutes ahead of India time')
+    expect(t).not.toMatch(/[ঀ-৿଀-୿]/)
+    expect(t).not.toMatch(/office|partner|past students|Bengali|Assamese/i)
+  })
+
   test('says nothing new: no contact details, no private routes, no promises', () => {
     const t = txt()
     expect(t).not.toContain(CONTACT.email)

@@ -7,6 +7,17 @@ export const SITE = {
   tagline: 'Startup coaching for founders and the practical success workshop for college students.',
 }
 
+/** Owner order 1 Dec 2026: the programme is focused on these markets. Wording only: no office, visits, partners or local-language claims. */
+export const MARKETS = {
+  line: 'West Bengal, Odisha (Orissa), Assam and Bangladesh',
+  areas: [
+    { type: 'AdministrativeArea', name: 'West Bengal' },
+    { type: 'AdministrativeArea', name: 'Odisha', alternateName: 'Orissa' },
+    { type: 'AdministrativeArea', name: 'Assam' },
+    { type: 'Country', name: 'Bangladesh' },
+  ],
+} as const
+
 export const CONTACT = {
   email: 'rajatsiroffice@gmail.com',
   phoneDisplay: '(+91) 96503 97480',
