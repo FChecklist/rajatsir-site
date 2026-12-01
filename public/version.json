@@ -1,8 +1,8 @@
 {
   "site": "startup.rajatsir.com",
   "product": "Rajat Sir, Startup Coach (segment 6)",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "released": "2026-12-01",
-  "status": "not deployed",
-  "notes": "v1.3.0 focus on West Bengal, Odisha (Orissa), Assam and Bangladesh: hero line, a short section, the page description, llms.txt and structured data areaServed say the programme is for startup founders and college students of these places. Times say India time (IST), and that Bangladesh is 30 minutes ahead. The page says the booking form takes Indian mobile numbers and asks visitors from Bangladesh to write on WhatsApp or by e-mail. A production build now stops when VITE_TURNSTILE_SITEKEY is empty. Unchanged: the 1st discussion (Rs 1972), Fees: as per project, the photograph and how booking works. Earlier versions are in CHANGELOG.md."
+  "status": "released",
+  "notes": "v1.3.1 The 1st discussion booking form now accepts Bangladesh mobile numbers (+880, 880 or 01 forms) as well as Indian ones, in the browser and on the server. Indian rules are unchanged. A Bangladesh number is stored with +880 in front; an Indian one as before (10 digits). The page, the quick answer and /llms.txt say so and ask visitors from other countries to write on WhatsApp or by e-mail. Earlier versions are in CHANGELOG.md."
 }

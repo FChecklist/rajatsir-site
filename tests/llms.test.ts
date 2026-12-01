@@ -56,7 +56,7 @@ describe('llms.txt', () => {
     expect(t).toContain('West Bengal, Odisha (Orissa), Assam and Bangladesh')
     expect(t).toContain('India time (IST)')
     expect(t).toContain('Bangladesh time is 30 minutes ahead of India time')
-    expect(t).toContain('The booking form takes Indian mobile numbers.')
+    expect(t).toContain('The booking form takes Indian and Bangladesh mobile numbers.')
     expect(t).not.toMatch(/[ঀ-৿଀-୿]/)
     expect(t).not.toMatch(/office|partner|past students|Bengali|Assamese/i)
   })

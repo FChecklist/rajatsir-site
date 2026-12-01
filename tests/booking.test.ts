@@ -80,12 +80,41 @@ describe('input checks', () => {
     const e = validateBooking(normaliseBooking(body({ mobile: '12345', email: 'not-an-email', name: ' ' })), NOW)
     expect(Object.keys(e).sort()).toEqual(['email', 'mobile', 'name'])
   })
+  test('Bangladesh mobiles: +880, 880 and local 01 forms are accepted and stored as +880', () => {
+    for (const p of ['+8801712345678', '8801712345678', '01712345678', '+880 1712-345678', '(+880) 1712 345678'])
+      expect(normaliseMobile(p)).toBe('+8801712345678')
+    for (const n of ['3', '4', '5', '6', '7', '8', '9']) {
+      expect(normaliseMobile(`01${n}12345678`)).toBe(`+8801${n}12345678`)
+      expect(validateBooking(normaliseBooking(body({ mobile: `+8801${n}12345678` })), NOW)).toEqual({})
+    }
+  })
+  test('Bangladesh look-alikes and other countries are rejected', () => {
+    for (const p of [
+      '01012345678', '01112345678', '01212345678', '+8801212345678', // operator digit must be 3 to 9
+      '0171234567', '017123456789', '+880171234567', '+88017123456789', // one short, one long
+      '1712345678', '+88001712345678', '008801712345678', '+8802712345678', // no prefix, doubled 0, landline
+      '0171234567a', '+971501234567', '+14155550123', '+447911123456',
+    ]) expect([p, normaliseMobile(p)]).toEqual([p, ''])
+  })
+  test('Indian forms are unchanged, including numbers that begin 880', () => {
+    for (const p of ['9876543210', '+919876543210', '919876543210', '09876543210']) expect(normaliseMobile(p)).toBe('9876543210')
+    expect(normaliseMobile('8801712345')).toBe('8801712345')
+    expect(normaliseMobile('+91 88017 12345')).toBe('8801712345')
+    expect(normaliseMobile('5876543210')).toBe('')
+  })
   test('purpose is optional', () => {
     expect(validateBooking(normaliseBooking(body({ purpose: '' })), NOW)).toEqual({})
   })
 })
 
 describe('availability and booking handler (real SQLite, real migration)', () => {
+  test('a Bangladesh mobile is booked and stored as +880; a bad one is refused and nothing is stored', async () => {
+    const { env, sqlite } = makeEnv()
+    expect((await handleBooking(req(body({ mobile: '01212345678' })), env, NOW)).status).toBe(422)
+    expect(rows(sqlite).length).toBe(0)
+    expect((await handleBooking(req(body({ mobile: '01712-345678' })), env, NOW)).status).toBe(200)
+    expect(rows(sqlite).map((r) => r.mobile)).toEqual(['+8801712345678'])
+  })
   test('availability: 31 days x 4 slots, no personal data in the answer', async () => {
     const { env } = makeEnv()
     await handleBooking(req(body()), env, NOW)
