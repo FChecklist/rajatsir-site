@@ -3,18 +3,15 @@ import { Island } from '../components/Island'
 import { CONTACT } from '../content/site'
 
 /**
- * The one-page site (v1.1.0). The owner's own story, in his order, with spelling and grammar polished only.
+ * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
  * The earlier long home page is kept untouched in Home.tsx and is shown again by setting LEGACY_HOME = true in content/site.ts.
- * The empty anchors keep every old link (/#founders, /#colleges, /#deal, /#faq) landing on this page.
+ * Old anchors keep working: #founders #colleges #deal #faq #contact #book #about #programme are all real sections below.
+ * Nothing here is invented: the price, the three review points and "Fees: as per project" are the owner's order of 1 Dec 2026.
+ * No payment is taken on this page, so the page never says how or when the fee is paid.
  */
 export function HomeSimple() {
   return (
     <>
-      <span id="founders" />
-      <span id="colleges" />
-      <span id="deal" />
-      <span id="faq" />
-      <span id="contact" />
       <section className="hero" id="top">
         <div className="wrap hero-in">
           <div className="hero-text">
@@ -22,20 +19,27 @@ export function HomeSimple() {
             <h1>
               Founders know what they want. <span>Still they are not able to. WHY?</span>
             </h1>
-            <p className="cta">
-              <a className="btn btn-primary big" href="#book">
-                Book your 30-minute call
-              </a>
-            </p>
-            <p className="small">Free call. The current wait list is 4 weeks.</p>
+            <p className="lead">Rajat Sir is a Startup Coach, mentor and teacher, for startup founders and college students.</p>
+            <div className="card block offer">
+              <h2>Your 1st discussion</h2>
+              <p className="offer-for">Review your project, deck, and where you are stuck.</p>
+              <p className="offer-price">1st 30 minutes call - Rs 1972</p>
+              <p className="offer-fees">Fees: as per project.</p>
+              <p className="cta">
+                <a className="btn btn-primary big" href="#book">
+                  Book your 1st discussion
+                </a>
+              </p>
+              <p className="small">Book your discussion. No payment is taken on this page.</p>
+            </div>
           </div>
           <div className="hero-photo">
-            {/* The owner's photograph exactly as supplied: no crop, no edit. Its own width and height are kept. */}
+            {/* The owner's photograph exactly as supplied: no crop, no filter, no overlay, no distortion. Its own width and height are kept. */}
             <Img name="rajat" alt="Rajat Agarwal, known as Rajat Sir, Startup Coach" priority sizes="(max-width: 760px) 80vw, 440px" />
-            <div className="namecard">
+            <p className="photo-caption">
               <b>Rajat Agarwal</b>
               <span>Startup Coach</span>
-            </div>
+            </p>
           </div>
         </div>
       </section>
@@ -49,7 +53,7 @@ export function HomeSimple() {
       <section className="section tint" id="programme">
         <div className="wrap narrow">
           <p className="eyebrow">The programme</p>
-          <h2>“Raise funds successfully” is the programme designed exactly for you.</h2>
+          <h2>“Focussed work on Start-up Success” is the programme designed exactly for you.</h2>
           <p className="story">You know everything. Everyone gives advice. Still you are struggling.</p>
           <h3>Two simple choices</h3>
           <div className="choices">
@@ -64,17 +68,73 @@ export function HomeSimple() {
           </div>
           <p className="cta">
             <a className="btn btn-primary big" href="#book">
-              Book your 30-minute call
+              Book your 1st discussion
             </a>
           </p>
         </div>
       </section>
 
-      <section className="section" id="book">
+      <section className="section" id="for-you">
+        <div className="wrap narrow">
+          <p className="eyebrow">Is this for you?</p>
+          <h2>Find yourself below</h2>
+          <div className="routes">
+            <div className="card block" id="founders">
+              <h3>If you are a founder</h3>
+              <p>You know what you want. Everyone gives you advice. Still you are not able to get there.</p>
+              <p>Bring your project and your deck to the 1st discussion. Say plainly where you are stuck.</p>
+            </div>
+            <div className="card block" id="colleges">
+              <h3>If you are a student</h3>
+              <p>You have a project or an idea, and you want to move it forward, but you are stuck somewhere.</p>
+              <p>Bring it to the 1st discussion. Say plainly where you are stuck.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section tint" id="thirty">
+        <div className="wrap narrow">
+          <p className="eyebrow">The 1st discussion</p>
+          <h2>What happens in the 30 minutes</h2>
+          <ol className="steps3">
+            <li>
+              <b>Your project.</b> Rajat Sir reviews it with you.
+            </li>
+            <li>
+              <b>Your deck.</b> He reviews it with you.
+            </li>
+            <li>
+              <b>Where you are stuck.</b> You say it, and you look at it together.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section className="section" id="deal">
+        <div className="wrap narrow">
+          <p className="eyebrow">Fees</p>
+          <h2>What it costs</h2>
+          <div className="card block fees">
+            <p className="offer-price">1st 30 minutes call - Rs 1972</p>
+            <p className="offer-fees">Fees: as per project.</p>
+            <p className="small">No payment is taken on this page.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section tint" id="book">
         <div className="wrap narrow">
           <p className="eyebrow">Book</p>
-          <h2>Book your 30-minute call</h2>
-          <p className="lead">Current wait list is 4 weeks. Pick a day below.</p>
+          <h2>Book your 1st discussion</h2>
+          <ol className="steps3">
+            <li>Pick a day in the calendar below.</li>
+            <li>Write your name, mobile number and e-mail.</li>
+            <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
+          </ol>
+          <p className="lead">
+            Book your discussion. <b>No payment is taken on this page.</b>
+          </p>
           <Island name="call">
             <p className="small">Loading the calendar…</p>
           </Island>
@@ -83,6 +143,35 @@ export function HomeSimple() {
               The calendar needs JavaScript. Please message us on <a href={CONTACT.whatsappHref}>WhatsApp</a> or write to <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
             </p>
           </noscript>
+        </div>
+      </section>
+
+      <section className="section" id="faq">
+        <div className="wrap narrow">
+          <p className="eyebrow">Quick answers</p>
+          <h2>Before you book</h2>
+          <dl className="qa">
+            <dt>What do I get?</dt>
+            <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
+            <dt>What does it cost?</dt>
+            <dd>The 1st 30 minutes call is Rs 1972. Fees: as per project.</dd>
+            <dt>Do I pay on this page?</dt>
+            <dd>No. No payment is taken on this page.</dd>
+            <dt>When is the call?</dt>
+            <dd>At 11:00 to 11:30 AM, India time, on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section className="section tint" id="contact">
+        <div className="wrap narrow">
+          <p className="eyebrow">Contact</p>
+          <h2>Write to us</h2>
+          <p>
+            E-mail: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+            <br />
+            WhatsApp: <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>
+          </p>
         </div>
       </section>
     </>

@@ -39,7 +39,16 @@ describe('llms.txt', () => {
     expect(txt()).toContain('no GST added')
     // every rupee amount in the file also appears on the built pricing page
     const page = readFileSync('dist/pricing.html', 'utf8')
-    for (const m of txt().matchAll(/Rs ([\d,]+)/g)) expect(page).toContain('₹' + m[1])
+    // Rs 1972 is the 1st-discussion fee: it is on the home page, in the owner's own writing, not on the pricing page.
+    const home = readFileSync('dist/index.html', 'utf8')
+    for (const m of txt().matchAll(/Rs ([\d,]+)/g)) expect(m[1] === '1972' ? home.includes('Rs 1972') : page.includes('₹' + m[1])).toBe(true)
+  })
+
+  test('the 1st discussion fee and the no-payment line are stated; nothing says the call is free', () => {
+    expect(txt()).toContain('Rs 1972')
+    expect(txt()).toContain('Fees: as per project.')
+    expect(txt()).toContain('No payment is taken')
+    expect(txt()).not.toMatch(/\bfree\b|wait list|Raise funds successfully/i)
   })
 
   test('says nothing new: no contact details, no private routes, no promises', () => {

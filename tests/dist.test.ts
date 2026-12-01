@@ -49,7 +49,7 @@ describe('pre-rendered output', () => {
   simple('one-page home: the owner story in order, one H1, three nav links, calendar island, no agree box', () => {
     const html = read('index.html')
     expect([...html.matchAll(/<h1[ >]/g)].length).toBe(1)
-    const order = ['Founders know what they want.', 'WHY?', 'torch does not create the way', '“Raise funds successfully” is the programme designed exactly for you.', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'Book your 30-minute call', 'Current wait list is 4 weeks']
+    const order = ['Founders know what they want.', 'WHY?', 'torch does not create the way', '“Focussed work on Start-up Success” is the programme designed exactly for you.', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'If you are a founder', 'If you are a student', 'What happens in the 30 minutes', 'Fees: as per project.', 'Book your 1st discussion', 'No payment is taken on this page.']
     let at = -1
     for (const s of order) {
       const i = html.indexOf(s, at + 1)
@@ -62,6 +62,29 @@ describe('pre-rendered output', () => {
     expect(html).not.toMatch(/type="checkbox"/)
     expect(html).toContain('/img/rajat-960.webp')
     for (const id of ['programme', 'book', 'about', 'founders', 'colleges', 'faq']) expect(html).toContain('id="' + id + '"')
+  })
+
+  simple('owner order 1 Dec 2026: 1st discussion, Rs 1972, no "free", no wait list, no old programme name, photo untouched', () => {
+    const html = read('index.html')
+    const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
+    const meta = html.match(/name="description" content="([^"]*)"/)![1]!
+    for (const s of [text, meta, html]) {
+      expect(s).not.toMatch(/\bfree\b/i)
+      expect(s).not.toMatch(/wait ?list|4 weeks/i)
+      expect(s).not.toMatch(/raise funds successfully/i)
+      expect(s).not.toMatch(/Book (your|my) 30-minute call/)
+    }
+    expect(meta).toContain('Focussed work on Start-up Success')
+    expect(meta).toContain('Rs 1972')
+    for (const s of ['Book your 1st discussion', 'Book your discussion.', 'Review your project, deck, and where you are stuck', '1st 30 minutes call - Rs 1972', 'Fees: as per project.', 'No payment is taken on this page.']) expect(text).toContain(s)
+    // the owner's photograph: its own proportions (960 x 1148), no filter, no overlay on it, no rounded crop
+    const img = html.match(/<img [^>]*rajat-960\.webp[^>]*>/)![0]
+    expect(img).toContain('width="960"')
+    expect(img).toContain('height="1148"')
+    const css = readdirSync('dist/assets').filter((f) => f.endsWith('.css')).map((f) => readFileSync(join('dist/assets', f), 'utf8')).join('\n')
+    expect(css).not.toMatch(/\.hero-photo[^{]*\{[^}]*(filter|border-radius|object-fit|position:\s*absolute|clip-path|mask)/)
+    expect(css).not.toContain('.namecard')
+    expect(html).not.toMatch(/class="[^"]*namecard/)
   })
 
   test('version.json is published and matches package.json', () => {

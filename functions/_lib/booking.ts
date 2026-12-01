@@ -1,4 +1,4 @@
-// Free 30-minute call booking: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
+// 1st discussion (30-minute call) booking, no payment taken here: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
 // The rules live in src/shared/booking.ts (same code as the browser). Nothing is e-mailed or texted from here:
 // the booking is only stored, and the owner reads it from the database (see docs/CHANGELOG.md, v1.1.0).
 import type { Env } from './env'

@@ -14,7 +14,7 @@ const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
 const WEEKDAY = (d: string) => prettyDate(d).split(',')[0]
 const DAYNUM = (d: string) => String(Number(d.slice(8)))
 
-/** The free 30-minute call: pick one of the next 32 days, see the four slots, leave four details. No payment, no agree box. */
+/** The 1st discussion (30 minutes): pick one of the 31 days, see the four slots, leave four details. No payment is taken here, no agree box. */
 export function CallBooking() {
   const [days, setDays] = useState<Day[] | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -84,12 +84,12 @@ export function CallBooking() {
   if (done) {
     return (
       <div className="card block confirm" role="status" aria-live="polite">
-        <h3>Your call is booked.</h3>
+        <h3>Your 1st discussion is booked.</h3>
         <p className="lead">
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time).
         </p>
         <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave. Please keep your phone with you at that time.</p>
-        <p className="small">The call is free. There is nothing to pay.</p>
+        <p className="small">No payment is taken on this page.</p>
       </div>
     )
   }
@@ -170,7 +170,7 @@ export function CallBooking() {
         </div>
       </div>
       <div className="field">
-        <label htmlFor="cb-purpose">What do you want to raise funds for? (optional)</label>
+        <label htmlFor="cb-purpose">What is your project about? (optional)</label>
         <input {...fp('purpose', 'cb-purpose')} type="text" maxLength={200} />
       </div>
       <div className="hp" aria-hidden="true">
@@ -182,9 +182,9 @@ export function CallBooking() {
         {banner}
       </p>
       <button className="btn btn-primary big" type="submit" disabled={sending || !open}>
-        {sending ? 'Booking…' : open ? 'Book my 30-minute call' : 'Please pick an available day'}
+        {sending ? 'Booking…' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">Free call. We use these details only to reach you about this call, as in the <a href="/privacy">privacy notice</a>.</p>
+      <p className="small">No payment is taken on this page. We use these details only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>.</p>
     </form>
   )
 }
