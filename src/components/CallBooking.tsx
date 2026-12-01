@@ -86,7 +86,7 @@ export function CallBooking() {
       <div className="card block confirm" role="status" aria-live="polite">
         <h3>Your 1st discussion is booked.</h3>
         <p className="lead">
-          <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time).
+          <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
         <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave. Please keep your phone with you at that time.</p>
         <p className="small">No payment is taken on this page.</p>

@@ -1,8 +1,8 @@
 {
   "site": "startup.rajatsir.com",
   "product": "Rajat Sir, Startup Coach (segment 6)",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "released": "2026-12-01",
   "status": "not deployed",
-  "notes": "v1.2.0 redesign from the founder and student side: first screen shows who Rajat Sir is, the 1st discussion (30 minutes, Rs 1972, review of project, deck and where you are stuck), Fees: as per project, and that no payment is taken on the page. The call is no longer called free; the 4-week wait-list lines are gone; programme is now Focussed work on Start-up Success. Owner photograph shown unaltered. v1.1.3 notes: Canonical address is now https://startup.rajatsir.com (www and the bare domain redirect to it): canonical tags, og:url, sitemap, robots, llms.txt and structured data. Adds /llms.txt, a short summary for AI assistants. One-page rebuild: owner story, free 30-minute call booking (11:00 slot, 31 dates from 31 to 61 days after today, India time). Earlier home page hidden behind LEGACY_HOME, nothing deleted."
+  "notes": "v1.3.0 focus on West Bengal, Odisha (Orissa), Assam and Bangladesh: hero line, a short section, the page description, llms.txt and structured data areaServed say the programme is for startup founders and college students of these places. Times say India time (IST), and that Bangladesh is 30 minutes ahead. The page says the booking form takes Indian mobile numbers and asks visitors from Bangladesh to write on WhatsApp or by e-mail. A production build now stops when VITE_TURNSTILE_SITEKEY is empty. Unchanged: the 1st discussion (Rs 1972), Fees: as per project, the photograph and how booking works. Earlier versions are in CHANGELOG.md."
 }
