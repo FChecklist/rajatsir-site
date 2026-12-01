@@ -80,6 +80,7 @@ describe('pre-rendered output', () => {
     expect(visible.match(/\(Orissa\)/g)!.length).toBe(1)
     expect(visible).toContain('India time (IST)')
     expect(visible).toContain('Bangladesh time is 30 minutes ahead of India time')
+    expect(visible).toContain('The booking form takes Indian mobile numbers. If you are in Bangladesh, please write to us on WhatsApp or by e-mail')
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!)
     const svc = ld['@graph'].find((n: any) => n['@type'] === 'Service')
     expect(svc.areaServed.map((a: any) => a.name)).toEqual(['West Bengal', 'Odisha', 'Assam', 'Bangladesh'])

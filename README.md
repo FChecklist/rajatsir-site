@@ -7,7 +7,7 @@ One installable React 19 + TypeScript + Vite page (pre-rendered to static HTML) 
 ## Run it
 ```
 bun install
-bun run build                 # client + SSR bundle + pre-render to dist/
+bun run build:local           # local client + SSR bundle + pre-render to dist/ (deploy build: docs/DEPLOY-RUNBOOK.md)
 copy .dev.vars.example .dev.vars
 bun run db:migrate:local      # local D1 (wrangler 3 at C:\ct\tools\wrangler3)
 bun run preview               # http://127.0.0.1:8788  (static pages + real Function + local D1)
