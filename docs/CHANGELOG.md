@@ -8,7 +8,8 @@ Newest first. Dates are commit dates. What a visitor or the owner would notice, 
 **Where.** `src/pages/HomeSimple.tsx`, `src/components/CallBooking.tsx` (button, confirmation, form note, purpose label), `src/components/Layout.tsx` (header button), `src/routes.tsx` (meta description), `src/styles.css`, `public/llms.txt`, `public/version.json`, `package.json`, tests, docs. No payment code, booking rules, database, anti-abuse or retention changed. The server sends no e-mail for this booking, so there is no e-mail text to correct. Terms and privacy do not speak of this call (the privacy notice also does not list the call booking data: owner to decide).
 **Photo.** The owner's photograph is shown as supplied: the rounded top corners and the name card laid over it were removed; the name now sits under the photo.
 **Tests.** `tests/dist.test.ts` order test updated to the new wording (same strictness) plus a new owner-order test (no "free", no wait list, no old programme name, Rs 1972, photo 960x1148 with no filter/rounding/overlay CSS); `tests/llms.test.ts` checks Rs 1972 against the home page and bans "free"/"wait list".
-**Known, not changed.** The calendar labels the three slots that are never offered (11:30, 2:00, 2:30) as "Booked". The build needs `VITE_TURNSTILE_SITEKEY` set at deploy.
+**Time slots.** A slot that cannot be chosen now says "For Existing Clients" instead of "Booked" (owner, 1 Dec 2026); this includes an 11:00 slot someone has already taken.
+**Known, not changed.** The build needs `VITE_TURNSTILE_SITEKEY` set at deploy.
 
 ## Unreleased
 **What.** Test-only: `test/ledgerc.test.js` "at most every 30 minutes" now pins the clock (`setSystemTime`, 2026-11-15) and resets it in `afterEach`. Before, it failed when run in the last 30 minutes of an Indian month, because the 30-minute wait crossed the month end. No product code, no version change.

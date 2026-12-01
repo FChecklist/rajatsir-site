@@ -145,7 +145,7 @@ export function CallBooking() {
         {(day?.slots ?? SLOTS.map((s) => ({ ...s, state: 'booked' as const }))).map((s) => (
           <li key={s.key} className={s.state === 'available' ? 'slot open' : 'slot gone'}>
             {s.label}
-            <b>{s.state === 'available' ? 'Available' : 'Booked'}</b>
+            <b>{s.state === 'available' ? 'Available' : 'For Existing Clients'}</b>
           </li>
         ))}
       </ul>

@@ -64,6 +64,11 @@ describe('pre-rendered output', () => {
     for (const id of ['programme', 'book', 'about', 'founders', 'colleges', 'faq']) expect(html).toContain('id="' + id + '"')
   })
 
+  simple('owner order 1 Dec 2026: a slot that cannot be chosen says For Existing Clients, not Booked', () => {
+    const src = readFileSync(new URL('../src/components/CallBooking.tsx', import.meta.url), 'utf8')
+    expect(src).toContain("s.state === 'available' ? 'Available' : 'For Existing Clients'")
+    expect(src).not.toContain("'Booked'")
+  })
   simple('owner order 1 Dec 2026: 1st discussion, Rs 1972, no "free", no wait list, no old programme name, photo untouched', () => {
     const html = read('index.html')
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
