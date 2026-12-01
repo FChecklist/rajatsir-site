@@ -98,7 +98,7 @@ export function HomeSimple() {
         <div className="wrap narrow">
           <p className="eyebrow">Where we focus</p>
           <h2>Founders and students of West Bengal, Odisha, Assam and Bangladesh</h2>
-          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian mobile numbers. If you are in Bangladesh, please write to us on WhatsApp or by e-mail, and we will gladly help you arrange your 1st discussion.</p>
+          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write to us on WhatsApp or by e-mail, and we will gladly help you arrange your 1st discussion.</p>
         </div>
       </section>
 
@@ -169,7 +169,7 @@ export function HomeSimple() {
             <dt>When is the call?</dt>
             <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
             <dt>I am in Bangladesh. What time is that for me?</dt>
-            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian mobile numbers. If you are in Bangladesh, please write to us on WhatsApp or by e-mail, and we will gladly help you arrange your 1st discussion.</dd>
+            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write to us on WhatsApp or by e-mail, and we will gladly help you arrange your 1st discussion.</dd>
           </dl>
         </div>
       </section>
