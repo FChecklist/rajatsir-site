@@ -1,9 +1,16 @@
 // Tests for the two payment functions, with Razorpay and Resend replaced by a stand-in. Run: bun test
 import { describe, expect, test, beforeEach } from "bun:test";
 import { createHmac } from "node:crypto";
+import { existsSync } from "node:fs";
 import { onRequestPost as checkout } from "../functions/api/checkout.js";
 import { AUTH_SECRET, cookieFor } from "./auth-helper.js";
 import { onRequestPost as verify } from "../functions/api/verify.js";
+
+// Two tests below prove the e-mailed access link opens in the Proof Forge app, so they import that app's token code from the SIBLING repo ../../proof-forge.
+// They are skipped ONLY when that sibling is absent (with a printed reason); when it is present they run and can fail.
+const FORGE_ACCESS = new URL("../../proof-forge/functions/api/_access.js", import.meta.url);
+const forgeTest = existsSync(FORGE_ACCESS) ? test : test.skip;
+if (!existsSync(FORGE_ACCESS)) console.warn("[pay.test] SKIPPING 2 access-link tests: sibling repo not found at " + FORGE_ACCESS.pathname + " (clone proof-forge next to this repo to run them)");
 
 const SECRET = "test_secret_value";
 const env = { AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", ACCESS_SECRET: "shared-secret-xyz", APP_URL: "https://app.example" };
@@ -166,7 +173,7 @@ describe("access link (the key to the Proof Forge app)", () => {
       expect((await r.json()).code).toBe("consent-required");
     }
   });
-  test("a verified payment returns a link whose token the app can open, and e-mails it", async () => {
+  forgeTest("a verified payment returns a link whose token the app can open, and e-mails it", async () => {
     const { payId, res } = await paid({ qty: 2 }); const j = await res.json();
     expect(j.accessLink.startsWith("https://app.example/#access=")).toBe(true);
     const { openToken } = await import("../../proof-forge/functions/api/_access.js");
@@ -175,7 +182,7 @@ describe("access link (the key to the Proof Forge app)", () => {
     const buyer = sent.find((m) => m.to[0] === "asha@example.com"); expect(buyer.text).toContain(j.accessLink); expect(buyer.text).toContain("Rs 9,999");
     expect(buyer.subject).toContain("private Proof Forge link");
   });
-  test("a token made with a different secret is useless to the app", async () => {
+  forgeTest("a token made with a different secret is useless to the app", async () => {
     const { res } = await paid(); const j = await res.json();
     const { openToken } = await import("../../proof-forge/functions/api/_access.js");
     expect(await openToken("wrong-secret", j.accessLink.split("#access=")[1])).toBe(null);

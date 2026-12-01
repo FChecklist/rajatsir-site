@@ -1,0 +1,3 @@
+[test]
+# dist.test.ts and llms.test.ts check the real build output; build it first if it is missing.
+preload = ["./scripts/ensure-dist.ts"]
