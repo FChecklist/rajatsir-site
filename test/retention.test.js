@@ -1,6 +1,6 @@
 // Retention of the Coach website's personal data (data audit item 7). Billing data is never removed: only a booking that was started and never paid
 // (and never had a payment attempt) goes after 30 days, plus two scratch tables. Nothing happens unless it is switched on. Run: bun test
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { makeD1 } from "./d1-sqlite.js";
 import { runRetention, RETENTION } from "../functions/api/_retention.js";
@@ -24,6 +24,8 @@ beforeEach(() => {
   raw.query("INSERT INTO event_seen(rzp_event_id,seen_ms) VALUES('e_old',?)").run(NOW - 100 * DAY); raw.query("INSERT INTO event_seen(rzp_event_id,seen_ms) VALUES('e_new',?)").run(NOW - 1 * DAY);
   raw.query("INSERT INTO checkout_hit(who,hour,n) VALUES('all',?,1)").run(Math.floor((NOW - 3 * DAY) / 3600_000)); raw.query("INSERT INTO checkout_hit(who,hour,n) VALUES('all',?,1)").run(Math.floor(NOW / 3600_000));
 });
+// The route has no "now" parameter and reads the real clock, so the route test pins it to NOW; otherwise the fixed fixture ages drift past the 30-day cut-off as real time moves on.
+afterEach(() => setSystemTime());
 describe("retention", () => {
   test("the periods are stated in the Privacy Notice, with the billing sentence, and no other wording about keeping billing data", () => {
     expect(RETENTION).toEqual({ unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2 });
@@ -50,6 +52,7 @@ describe("retention", () => {
   });
   const call = (qs, key = OWNER, e = env) => retentionRoute({ request: new Request("https://x/api/owner/retention" + qs, { method: "POST", headers: { authorization: "Bearer " + key } }), env: e });
   test("the route is owner-only, counts by default, and deletes only with apply=1 AND RETENTION_LIVE=1", async () => {
+    setSystemTime(new Date(NOW));
     expect((await call("", "wrong-wrong-wrong-wrong-wrong")).status).toBe(404);
     expect(await (await call("?apply=1")).json()).toMatchObject({ ok: true, live: false, applied: false, dry_run: true });
     expect(rows("SELECT * FROM payment").length).toBe(6);
