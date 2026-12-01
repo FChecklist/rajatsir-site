@@ -1,4 +1,4 @@
-// Free 30-minute call booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
+// 1st discussion (30-minute call) booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
 import { describe, expect, test } from 'bun:test'
 import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
 import { addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'

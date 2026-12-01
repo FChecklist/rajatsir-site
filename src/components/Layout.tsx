@@ -27,7 +27,7 @@ export function SiteHeader({ path }: { path: string }) {
               ))}
             </ul>
             <a className="btn btn-primary small" href="/#book">
-              Book your call
+              Book your 1st discussion
             </a>
           </nav>
         </div>

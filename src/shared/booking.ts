@@ -1,4 +1,4 @@
-// Rules for the free 30-minute call booking. Pure functions only (no clock, no database), so the browser,
+// Rules for the 1st discussion (30-minute call) booking. Pure functions only (no clock, no database), so the browser,
 // the Cloudflare Function and the tests all use the very same code. Dates are Indian Standard Time (Asia/Kolkata).
 
 export const FIRST_OFFSET_DAYS = 31 // the wait list is 4 weeks: the first bookable date is today + 31 (India)
