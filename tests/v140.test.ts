@@ -165,15 +165,30 @@ describe('RS-10: footer', () => {
       expect(raw(f)).toContain('href="/version.json"')
     }
   })
-  test('the full street address is on /terms only (the Grievance Officer clause); every other page and llms.txt keep the city and country', () => {
+  // Owner ruling (binding, 2 Dec 2026): in any terms or legal paper, and in the footer, never write the city, the street address, the building, the postal code or the state. Only "India".
+  // The one exception is the school name in the bio sentence of src/pages/Home.tsx ("MBA from IMT Ghaziabad"), a school and not an address; that page is dormant, so no built page has it.
+  const FORBIDDEN = /Ghaziabad|Shipra|Krishna Vista|Indirapuram|B-1105|Uttar Pradesh|2010\d{2}|Sector 14|Gurugram/i
+  const IMT = 'MBA from IMT Ghaziabad'
+  test('no built page, llms.txt or legal paper carries the city, street, building, postal code or state; the IMT school name is the only exception and only in the (dormant) Home.tsx source', () => {
     for (const f of PAGES) {
-      const has = /Shipra Krishna|B-1105|Indirapuram|201014/.test(raw(f))
-      expect([f, has]).toEqual([f, f === 'terms.html'])
+      const text = raw(f).split(IMT).join('')
+      expect([f, FORBIDDEN.test(text)]).toEqual([f, false])
     }
-    expect(/Shipra Krishna|B-1105|Indirapuram|201014/.test(LLMS())).toBe(false)
-    for (const f of PAGES) expect(visible(f)).toContain('Ghaziabad, India')
+    expect(FORBIDDEN.test(LLMS())).toBe(false)
+    expect(readFileSync('src/pages/Home.tsx', 'utf8')).toContain(IMT) // kept: a school name, not an address; Home.tsx is not on any built page today
+    for (const f of readdirSync('legal')) expect([f, FORBIDDEN.test(readFileSync('legal/' + f, 'utf8'))]).toEqual([f, false])
+  })
+  test('every page footer says India (and nothing finer), and the Grievance Officer clause gives the name, the e-mail and the phone, plus India', () => {
+    for (const f of PAGES) {
+      const footer = /<footer[\s\S]*?<\/footer>/.exec(raw(f))![0].replace(/<[^>]+>/g, ' ')
+      expect([f, /sole proprietorship, India\./.test(footer.replace(/\s+/g, ' '))]).toEqual([f, true])
+      expect([f, FORBIDDEN.test(footer)]).toEqual([f, false])
+    }
     const grievance = visible('terms.html').match(/12\. Grievance Officer[\s\S]*?13\./)![0]
-    expect(grievance).toContain('Shipra Krishna Vista')
+    expect(grievance).toContain('Rajat Agarwal')
+    expect(grievance).toContain('India.')
+    expect(grievance).toContain('rajatsiroffice@gmail.com')
+    expect(grievance).toContain('+91 96503 97480')
   })
 })
 
