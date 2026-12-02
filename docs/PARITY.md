@@ -96,10 +96,10 @@ The live site is two generations of pages served side by side:
 | C3 | Address | "Main Office" box is commented out; **no postal address anywhere** | none shown | not reproducible |
 | C4 | Title and meta | `/about`, `/services`, `/contact` etc. have **empty `<title>` and empty meta description**; home has title "Student Success Workshop by Rajat Sir", description "India's most practical and effective college students success workshop.", `keywords` empty | every page gets a unique title, description, canonical, Open Graph | improved |
 | C5 | Payment text | "Join today and embark on the most important journey of your life. Its simple, its easy." / "Indian Students simple one time fees of Rs 15000 + 18% GST = Rs 17,700 only (all taxes included)." | same figures verbatim | kept |
-| C6 | UPI / PayTM | "UPI ID / Bhim / Bharat Pe / Google Pay : 9650397480@paytm", "PayTM : 9650397480" | kept, copy-button added | kept, improved |
+| C6 | UPI / PayTM | payment ids held by the owner (redacted here, 2 Dec 2026; the old site published them, the rebuilt site does not) | not on the site | removed from this record |
 | C7 | QR | `qr.png` (912x1600) | optimised WebP with width/height | kept |
 | C8 | International | "$299 only (all taxes included)", PayPal button `paypal.me/rajatsir` | kept | kept |
-| C9 | SWIFT block | bank details held by the owner (redacted here, 2 Dec 2026; the old site published them, the rebuilt site does not) | not on the site; see DECISIONS D-05 | removed from this record |
+| C9 | Bank block | bank details held by the owner (redacted here, 2 Dec 2026; the old site published them, the rebuilt site does not) | not on the site; see DECISIONS D-05 | removed from this record |
 | C10 | Contact heading | "CONTACT US / Contact Us With Your Details & Ready To Start" | same | kept |
 | C11 | Gen-B contact form | none (the page has no working form) | form added (same fields as H21) | new |
 

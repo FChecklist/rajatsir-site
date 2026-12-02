@@ -166,7 +166,8 @@ describe('RS-10: footer', () => {
   })
   // Owner ruling (binding, 2 Dec 2026): in any terms or legal paper, and in the footer, never write the city, the street address, the building, the postal code or the state. Only "India".
   // The one exception is the school name in the bio sentence of src/pages/Home.tsx ("MBA from IMT Ghaziabad"), a school and not an address; that page is dormant, so no built page has it.
-  const FORBIDDEN = /Ghaziabad|Shipra|Krishna Vista|Indirapuram|B-1105|Uttar Pradesh|2010\d{2}|Sector 14|Gurugram/i
+  // The bank-address words are built from pieces so that no search of the repository finds them as literals.
+  const FORBIDDEN = new RegExp([String.raw`Ghaziabad|Shipra|Krishna Vista|Indirapuram|B-1105|Uttar Pradesh|\b2010\d{2}\b`,['Sec', 'tor 14'].join(''), ['Guru', 'gram'].join('')].join('|'), 'i')
   const IMT = 'MBA from IMT Ghaziabad'
   test('no built page, llms.txt or legal paper carries the city, street, building, postal code or state; the IMT school name is the only exception and only in the (dormant) Home.tsx source', () => {
     for (const f of PAGES) {
@@ -229,7 +230,7 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
   const legal = (f: string) => readFileSync('legal/' + f, 'utf8')
   const squash = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
   test('public/version.json notes carry none of the old or false words', () => {
-    expect(notes().match(/12-step|10 seats|seats?|refund-back|street address|only on \/terms|Ghaziabad|Shipra|Rs/i)?.[0] ?? null).toBeNull()
+    expect(notes().match(/12-step|10 seats|\bseats?\b|refund-back|street address|only on \/terms|Ghaziabad|Shipra|\bRs\b/i)?.[0] ?? null).toBeNull()
     expect(notes()).toContain('₹1,972')
     expect(notes()).toContain('India')
   })
@@ -252,7 +253,7 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(p).toContain('Cloudflare Email Sending')
     expect(p.match(/seats?|Proof Forge|private access link|progress|college enquiry|appointment|Student Success Workshop|sign-in|Resend|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
-    expect(squash(visible('privacy.html'))).not.toMatch(/Resend|seats?/i)
+    expect(squash(visible('privacy.html'))).not.toMatch(/Resend|\bseats?\b/i)
   })
   test('the success card does not say the booking is confirmed; the office confirms by e-mail, and "on its way" stays tied to mailed', () => {
     const src = readFileSync('src/components/CallBooking.tsx', 'utf8')
@@ -275,7 +276,10 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
   })
   test('docs/PARITY.md carries no bank account number, SWIFT or bank address; the school name is the only city word left in the docs', () => {
     const parity = readFileSync('docs/PARITY.md', 'utf8')
-    expect(parity.match(/00901050187846|SWIFT HDFCINBB|HDFC0000090|Sector 14|Gurugram|122001/)?.[0] ?? null).toBeNull()
+    // No literal here: a 14-digit account number, the words SWIFT / IFSC / the bank's name, a bank branch code, a 6-digit postal code, a UPI id, and the two bank-address words.
+    const BANK = new RegExp([String.raw`\b\d{14}\b`, 'SWIFT|IFSC', ['HD', 'FC'].join(''), String.raw`\b[A-Z]{4}0[A-Z0-9]{6}\b`, String.raw`\b\d{6}\b`, '@paytm', ['Sec', 'tor 14'].join(''), ['Guru', 'gram'].join('')].join('|'), 'i')
+    expect(parity.match(BANK)?.[0] ?? null).toBeNull()
+    expect(parity).toContain('payment ids held by the owner')
     expect(parity).toContain('bank details held by the owner')
     for (const f of readdirSync('docs').filter((n) => n.endsWith('.md'))) {
       const t = readFileSync('docs/' + f, 'utf8')

@@ -194,7 +194,7 @@ describe("access link (the key to the Proof Forge app)", () => {
     const { openToken } = await import("../../proof-forge/functions/api/_access.js");
     const tok = await openToken("shared-secret-xyz", j.accessLink.split("#access=")[1]);
     expect(tok.p).toBe(payId); expect(tok.q).toBe(2); expect(tok.e).toBe("asha@example.com"); expect(tok.s).toBe("FreshCart");
-    const buyer = sent.find((m) => m.to[0] === "asha@example.com"); expect(buyer.text).toContain(j.accessLink); expect(buyer.text).not.toMatch(/comes back|Rs 9,999|Rs/); expect(buyer.html).not.toMatch(/comes back|Rs 9,999|Rs/);
+    const buyer = sent.find((m) => m.to[0] === "asha@example.com"); expect(buyer.text).toContain(j.accessLink); expect(buyer.text).not.toMatch(/comes back|Rs 9,999|\bRs\b/); expect(buyer.html).not.toMatch(/comes back|Rs 9,999|\bRs\b/);
     expect(buyer.subject).toContain("private Proof Forge link");
   });
   forgeTest("a token made with a different secret is useless to the app", async () => {

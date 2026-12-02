@@ -124,7 +124,10 @@ describe('pre-rendered output', () => {
     // Owner order 4 Nov 2026: the one approved wa.me link is allowed (its line follows the site's positioning since v1.4.0: the 1st discussion); anything else with WhatsApp is not.
     const approved = 'https://wa.me/919650397480?text=hi%2c%20i%20am%20interested%20in%20the%201st%20discussion%20with%20rajat%20sir'
     for (const m of all.matchAll(/https:\/\/wa\.me\/[^"'\s<]+/g)) expect(m[0]).toBe(approved)
-    for (const bad of ['api.whatsapp', 'hdfc', '00901050187846', '9650397480@paytm']) expect(all).not.toContain(bad)
+    // The bank name and the UPI id are built from pieces so that no search of the repository finds them as literals.
+    for (const bad of ['api.whatsapp', ['hd', 'fc'].join(''), ['9650397480', 'paytm'].join('@')]) expect(all).not.toContain(bad)
+    expect(all.match(/\b\d{14}\b/)?.[0] ?? null).toBeNull() // no 14-digit bank account number
+    expect(all.match(/\b[a-z]{4}0[a-z0-9]{6}\b/)?.[0] ?? null).toBeNull() // no bank branch (IFSC) code
   })
 
   test('no third-party libraries or trackers are referenced', () => {
