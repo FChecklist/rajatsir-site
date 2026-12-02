@@ -1,18 +1,24 @@
 // 1st discussion (30-minute call) booking, no payment taken here: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
-// The rules live in src/shared/booking.ts (same code as the browser). Nothing is e-mailed or texted from here:
-// the booking is only stored, and the owner reads it from the database (see docs/CHANGELOG.md, v1.1.0).
+// The rules live in src/shared/booking.ts (same code as the browser). The booking is stored first.
+// v1.4.0 (RS-3): after it is stored, a confirmation e-mail goes to the booker and an alert to the owner, through Cloudflare Email Sending (functions/_lib/cf-mail.ts), not Resend.
+// SWITCH: nothing is e-mailed unless the secret BOOKING_MAIL_LIVE is exactly "1" (and the two Cloudflare secrets CLOUDFLARE_EMAIL_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set). Off by default; the owner turns it on.
+// A mail problem never undoes or fails a booking. Nothing is texted from here.
 import type { Env } from './env'
 import { hashIp } from './security'
 import { hit } from './db'
 import { ensureSchema } from './schema'
+import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
+import { CONTACT } from '../../src/content/site'
 import {
   OPEN_SLOT,
   istToday,
   normaliseBooking,
   normaliseMobile,
+  prettyDate,
   slotsForDay,
   validateBooking,
   windowDates,
+  type BookingInput,
 } from '../../src/shared/booking'
 
 export const BOOKINGS_PER_IP_PER_HOUR = 3
@@ -23,6 +29,68 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
   })
+
+/** The confirmation the booker gets. Plain text; no "we"; the booking number is the same one shown on the screen. */
+export function renderBookerMail(v: BookingInput, ref: string): { subject: string; text: string } {
+  const lines = [
+    `Dear ${v.name},`,
+    '',
+    `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time (11:30 AM in Bangladesh), is received.`,
+    "Rajat Sir's office confirms your booking by e-mail.",
+    `After that, Rajat Sir will call you on ${normaliseMobile(v.mobile)}.`,
+    `Your booking number is ${ref}.`,
+    'Please keep your phone with you at that time.',
+    '',
+    'No payment has been taken.',
+    `Questions: reply to this e-mail or write on WhatsApp, ${CONTACT.phoneDisplay}.`,
+    '',
+    'Rajat Sir, Startup Coach',
+  ]
+  return { subject: 'Your 1st discussion request with Rajat Sir is received', text: lines.join('\n') }
+}
+
+/** The alert the owner gets, so the owner no longer has to read the database by hand. */
+export function renderOwnerBookingMail(v: BookingInput, ref: string): { subject: string; text: string } {
+  const lines = [
+    `New 1st discussion (booking number ${ref})`,
+    '',
+    `Day: ${prettyDate(v.date)}, 11:00 to 11:30 AM India time`,
+    `Name: ${v.name}`,
+    `Mobile: ${normaliseMobile(v.mobile)}`,
+    `E-mail: ${v.email}`,
+    `Project: ${v.purpose || '-'}`,
+  ]
+  return { subject: `New 1st discussion: ${v.date} - ${v.name}`, text: lines.join('\n') }
+}
+
+/**
+ * Sends the two booking e-mails when, and only when, the owner has switched them on. Returns true when the booker's confirmation really went out
+ * (so the page can say "a confirmation is on its way" only when it is true). Never throws.
+ */
+export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<boolean> {
+  if (env.BOOKING_MAIL_LIVE !== '1') return false
+  // Both mails are started together and each gives up after 5 seconds (cf-mail.ts), so the booking answer waits 5 seconds at most.
+  // They are awaited, not sent after the answer: the page may say "a confirmation is on its way" only if Cloudflare really accepted it, and that is known only after the send.
+  const toBooker = (async () => {
+    try {
+      const m = renderBookerMail(v, ref)
+      const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
+      return r === 'sent' || r === 'stub'
+    } catch {
+      return false
+    }
+  })()
+  const toOwner = (async () => {
+    try {
+      const m = renderOwnerBookingMail(v, ref)
+      await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
+    } catch {
+      /* the owner can still read the booking in the database */
+    }
+  })()
+  const [booker] = await Promise.all([toBooker, toOwner])
+  return booker
+}
 
 /** Availability for the whole 32-day window. Reads only dates and slot keys, never a visitor's details. */
 export async function handleAvailability(env: Env, now: Date = new Date()): Promise<Response> {
@@ -89,5 +157,7 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
     if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return json(409, { ok: false, error: 'slot_taken' })
     throw e
   }
-  return json(200, { ok: true, ref: id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT })
+  const ref = id.slice(0, 8).toUpperCase()
+  const mailed = await sendBookingMails(env, v, ref, now)
+  return json(200, { ok: true, ref, date: v.date, slot: OPEN_SLOT, mailed })
 }

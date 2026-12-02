@@ -4,23 +4,29 @@
 // reasons, with its attempts, refunds, consent rows and the Razorpay message log. This job does not touch them, and the tests prove it.
 // What it removes (stated in the Privacy Notice, legal/privacy.frag.html):
 //   - a booking that was started and never paid (status created or void) and never had any payment attempt: 30 days, then the booking and its consent rows are deleted
+//   - (v1.4.0, RS-5) a 1st-discussion booking (table call_bookings: name, mobile, e-mail, project line): 365 days after the day of the call, then the row is deleted (BOSS ruling 2 Dec 2026; the owner may change the number)
 //   - the list of already-handled Razorpay event ids (event_seen, a duplicate filter) after 90 days, and the booking-form rate counters (checkout_hit) after 2 days
-export const RETENTION = { unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2 };
+export const RETENTION = { unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2, call_booking_days: 365 };
 const DAY = 86400_000;
 const UNPAID = "status IN ('created','void') AND rzp_payment_id IS NULL AND created_ms<? AND id NOT IN (SELECT payment_id FROM payment_attempt WHERE payment_id IS NOT NULL) AND id NOT IN (SELECT payment_id FROM payment_refund WHERE payment_id IS NOT NULL)";
 
+// The call_bookings table is created by the booking function on first use (functions/_lib/schema.ts); before that first use it does not exist and there is nothing to delete.
+const noTable = async (f) => { try { return await f(); } catch (e) { if (/no such table/i.test(String(e?.message ?? e))) return 0; throw e; } };
+
 export async function runRetention(env, { apply = false, now = Date.now() } = {}) {
-  const db = env.DB, R = RETENTION, cutB = now - R.unpaid_booking_days * DAY, cutE = now - R.seen_event_days * DAY, hourC = Math.floor((now - R.counter_days * DAY) / 3600_000);
+  const db = env.DB, R = RETENTION, cutB = now - R.unpaid_booking_days * DAY, cutE = now - R.seen_event_days * DAY, hourC = Math.floor((now - R.counter_days * DAY) / 3600_000), cutCall = new Date(now - R.call_booking_days * DAY).toISOString().slice(0, 10); // slot_date is YYYY-MM-DD (India date of the call)
   const n = async (sql, ...a) => (await db.prepare(sql).bind(...a).first())?.n ?? 0, del = async (sql, ...a) => (await db.prepare(sql).bind(...a).run())?.meta?.changes ?? 0;
   if (!apply) return {
     unpaid_bookings_deleted: await n(`SELECT COUNT(*) AS n FROM payment WHERE ${UNPAID}`, cutB),
     consent_rows_deleted: await n(`SELECT COUNT(*) AS n FROM consent_record WHERE payment_id IN (SELECT id FROM payment WHERE ${UNPAID})`, cutB),
     seen_events_deleted: await n("SELECT COUNT(*) AS n FROM event_seen WHERE seen_ms<?", cutE),
     counters_deleted: await n("SELECT COUNT(*) AS n FROM checkout_hit WHERE hour<?", hourC),
+    call_bookings_deleted: await noTable(() => n("SELECT COUNT(*) AS n FROM call_bookings WHERE slot_date<?", cutCall)),
   };
   const consent_rows_deleted = await del(`DELETE FROM consent_record WHERE payment_id IN (SELECT id FROM payment WHERE ${UNPAID})`, cutB);
   return {
     unpaid_bookings_deleted: await del(`DELETE FROM payment WHERE ${UNPAID}`, cutB), consent_rows_deleted,
     seen_events_deleted: await del("DELETE FROM event_seen WHERE seen_ms<?", cutE), counters_deleted: await del("DELETE FROM checkout_hit WHERE hour<?", hourC),
+    call_bookings_deleted: await noTable(() => del("DELETE FROM call_bookings WHERE slot_date<?", cutCall)),
   };
 }

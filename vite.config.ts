@@ -19,7 +19,7 @@ export default defineConfig(({ command, mode, isSsrBuild }) => {
         id: '/',
         name: 'Rajat Sir, Startup Coach and Student Success Workshop',
         short_name: 'Rajat Sir',
-        description: 'A 12-step startup programme for founders and a practical success workshop for colleges.',
+        description: 'Startup coaching by Rajat Sir: book your 1st discussion. A practical success workshop for colleges.',
         theme_color: '#0E7C6E',
         background_color: '#FFF6E5',
         display: 'standalone',

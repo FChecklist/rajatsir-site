@@ -16,9 +16,12 @@ let env, raw, orders, payments, sent;
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   const d = makeD1(); raw = d.raw; orders = {}; payments = {}; sent = [];
-  env = { DB: d.db, AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com" };
+  env = { PAYMENT_LIVE: "1", DB: d.db, AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", PAY_SERVICE_KEY: "psk_coach", PAY_SERVICE_URL: "https://central.test" };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
+    // v1.4.0 (RS-8): orders are only ever opened through the central service (no direct Razorpay order call exists any more), so the stand-in answers its order, verify and summary calls.
+    if (u === "https://central.test/api/pay/order") { const b = JSON.parse(init.body); const id = "order_G" + Object.keys(orders).length + "abcdef"; orders[id] = { id, amount: b.amount_minor, currency: b.currency, receipt: b.payment_ref, notes: { ...b.extra_notes, product: b.product, variation: b.plan } }; return Response.json({ ok: true, orderId: id }); }
+    if (u === "https://central.test/api/pay/verify" || u === "https://central.test/api/pay/site-summary") return Response.json({ ok: true });
     if (u.endsWith("/v1/orders") && init.method === "POST") { const b = JSON.parse(init.body); const id = "order_G" + Object.keys(orders).length + "abcdef"; orders[id] = { id, ...b }; return Response.json(orders[id]); }
     let m = u.match(/\/v1\/orders\/(order_\w+)$/); if (m) return Response.json(orders[m[1]]);
     m = u.match(/\/v1\/payments\/(pay_\w+)$/); if (m) return Response.json(payments[m[1]]);

@@ -23,12 +23,16 @@ export const CONTACT = {
   phoneDisplay: '(+91) 96503 97480',
   phoneTel: '+919650397480',
   // Opens WhatsApp with a ready first line (owner order 4 Nov 2026).
-  whatsappHref: 'https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20startup%20fund%20raising',
+  // v1.4.0 (RS-7): the line follows the site's current positioning (the 1st discussion), not the old fund-raising line.
+  whatsappHref: 'https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20the%201st%20discussion%20with%20Rajat%20Sir',
 }
 
 /** The website registered with Razorpay; it takes payments and publishes the policies. */
 export const ITS = 'https://itservices-rajat-agarwal.pages.dev'
 
+/** The one price on the live site (BOSS ruling 2 Dec 2026): the 1st 30-minute discussion, then "as per project". Written with the rupee sign, never "Rs". */
+export const FIRST_DISCUSSION_INR = 1972
+/** Only the dormant LEGACY_HOME page (src/pages/Home.tsx) still reads these two; no live page shows them. */
 export const PRICE_INR = 19999
 export const MAX_STARTUPS = 5
 

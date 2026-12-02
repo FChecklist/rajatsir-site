@@ -27,7 +27,7 @@ export function ThankYou() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>Thank you</h1>
-        <p className="lead">Your message has reached Rajat Sir. We will reply by e-mail.</p>
+        <p className="lead">Your message has reached Rajat Sir. You will get a reply by e-mail.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Back to home
@@ -43,13 +43,13 @@ export function NotFound() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>That page is not here</h1>
-        <p className="lead">Please go back to the home page or see the pricing.</p>
+        <p className="lead">Please go back to the home page or book your 1st discussion.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Home
           </a>{' '}
-          <a className="btn btn-ghost" href="/pricing">
-            Pricing
+          <a className="btn btn-ghost" href="/#book">
+            Book your 1st discussion
           </a>
         </p>
       </div>

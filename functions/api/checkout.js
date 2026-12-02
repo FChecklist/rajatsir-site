@@ -17,7 +17,9 @@ const clean = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u00
 const UPI_FIRST = { display: { blocks: { upi: { name: "Pay with UPI", instruments: [{ method: "upi" }] }, other: { name: "Cards, net banking, wallets", instruments: [{ method: "card" }, { method: "netbanking" }, { method: "wallet" }] } }, sequence: ["block.upi", "block.other"], preferences: { show_default_blocks: false } } };
 
 // Central payments (2026-10-12): the order is opened through IT Services by Rajat Agarwal so it lands in the ONE Razorpay ledger as
-// razorpay / IT Services / rajat-agarwal-startup-coach / sales / startups_N. Without PAY_SERVICE_KEY, or if the central service cannot be reached, it is opened directly as before.
+// razorpay / IT Services / rajat-agarwal-startup-coach / sales / startups_N.
+// v1.4.0 (RS-8, owner rule 26 Nov 2026: no product calls Razorpay itself): there is NO direct fallback any more. Without PAY_SERVICE_KEY, or if the central service cannot be
+// reached, the buyer is told to try again shortly and the ledger row is voided; this website never opens a Razorpay order itself.
 const SITE = "rajat-agarwal-startup-coach.pages.dev";
 async function centralOrder(env, o) {
   if (!env.PAY_SERVICE_KEY) return null;
@@ -36,7 +38,10 @@ export async function onRequestPost(ctx) {
   const url = new URL(request.url);
   const origin = request.headers.get("origin");
   if (origin && origin !== url.origin) return json({ error: "Not allowed." }, 403);
-  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Online payment is being switched on. Please call +91 96503 97480 to book your seat.", off: true }, 503);
+  // Owner rule: payments are OFF until the owner says yes. The Razorpay and central-payment keys exist in production, so this switch is the only thing that keeps an order from being opened by hand.
+  // PAYMENT_LIVE must be exactly "1" (never set in production). Otherwise nothing is checked, nothing is written and no order is opened.
+  if (env.PAYMENT_LIVE !== "1") return json({ error: "Payment on this page is not open. Rajat Sir's office confirms your booking by e-mail.", off: true }, 410);
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET || !env.PAY_SERVICE_KEY) return json({ error: "Online payment is being switched on. Please call +91 96503 97480 to book your seat.", off: true }, 503);
   const raw = await request.text();
   if (raw.length > 4096) return json({ error: "Request too large." }, 413);
   let b; try { b = JSON.parse(raw); } catch { return json({ error: "Bad request." }, 400); }
@@ -63,23 +68,11 @@ export async function onRequestPost(ctx) {
   // 9 of ours, so the buyer's details come first; the title and the unit price are the two it can lose.
   const buyer = { consent: `K7|${CONSENT_VERSION}|ABC|${await bundleHash()}|${new Date().toISOString()}`, startup, startups: String(qty), name, email, mobile: "+91" + digits, brand: "Rajat Agarwal, Startup Coach" };
   const extra = { ...buyer, title: "Startup coaching programme (12 steps)", per_startup_inr: String(PRICE_INR) };
-  const notes = { product: "startup_coach", variation: plan, plan, site: SITE, stream: "sales", payment_ref: payId, txn_id: txn, ...buyer };
   const db = env.DB; let ledger = false;
   if (db) { try { await openPayment(db, { id: payId, amountMinor: total * 100, startups: qty, org: startup, name, email, phone: "+91" + digits }, now); ledger = true; } catch { /* the buyer is never stopped by the ledger */ }
     if (ledger) { try { await recordConsent(db, payId, now); } catch { /* the proof is also in the Razorpay order notes */ } } }
-  let order = await centralOrder(env, { plan, amount: total * 100, receipt, email, phone: "+91" + digits, notes: extra });
-  try {
-    if (!order) { const r = await fetch((env.RAZORPAY_BASE_URL || "https://api.razorpay.com") + "/v1/orders", {
-      method: "POST",
-      headers: { authorization: "Basic " + btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`), "content-type": "application/json" },
-      body: JSON.stringify({ amount: total * 100, currency: "INR", receipt, notes }),
-    });
-    order = await r.json();
-    if (!r.ok || !order?.id) { if (ledger) await voidPayment(db, payId, Date.now()).catch(() => {}); return json({ error: "The payment service could not start your payment. Please try again, or call +91 96503 97480." }, 502); } }
-  } catch {
-    if (ledger) await voidPayment(db, payId, Date.now()).catch(() => {});
-    return json({ error: "The payment service is not reachable right now. Please try again in a minute." }, 502);
-  }
+  const order = await centralOrder(env, { plan, amount: total * 100, receipt, email, phone: "+91" + digits, notes: extra });
+  if (!order) { if (ledger) await voidPayment(db, payId, Date.now()).catch(() => {}); return json({ error: "The payment service is not reachable right now. Please try again shortly.", code: "central-down" }, 503); }
   if (ledger) { try { await attachOrder(db, payId, order.id, Date.now()); } catch { /* verify still finds the buyer's details in the order notes */ } }
   if (db) await later(ctx, () => pushSummaries(env, Date.now())); // a change that waited inside the 30-minute window goes now
   return json({

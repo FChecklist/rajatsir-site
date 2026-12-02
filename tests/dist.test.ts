@@ -71,7 +71,7 @@ describe('pre-rendered output', () => {
   })
   simple('owner order 1 Dec 2026 (v1.3.0): focus on West Bengal, Odisha (Orissa), Assam, Bangladesh; IST; no invented claims', () => {
     const html = read('index.html')
-    const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')
+    const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
     const meta = html.match(/name="description" content="([^"]*)"/)![1]!
     expect(meta).toContain('West Bengal, Odisha (Orissa), Assam and Bangladesh')
     expect(visible).toContain('This programme is for startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.')
@@ -80,7 +80,7 @@ describe('pre-rendered output', () => {
     expect(visible.match(/\(Orissa\)/g)!.length).toBe(1)
     expect(visible).toContain('India time (IST)')
     expect(visible).toContain('Bangladesh time is 30 minutes ahead of India time')
-    expect(visible).toContain('The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write to us on WhatsApp or by e-mail')
+    expect(visible).toContain("The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir's office will gladly help you arrange your 1st discussion.")
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!)
     const svc = ld['@graph'].find((n: any) => n['@type'] === 'Service')
     expect(svc.areaServed.map((a: any) => a.name)).toEqual(['West Bengal', 'Odisha', 'Assam', 'Bangladesh'])
@@ -90,7 +90,7 @@ describe('pre-rendered output', () => {
     expect(visible).not.toMatch(/\b(our|an|local) office\b|we visit|partners?\b|past students|in (Bengali|Odia|Assamese)|Bengali|Assamese/i)
     expect(visible).not.toMatch(/bkash|bank transfer|pay (from|in) Bangladesh/i)
   })
-  simple('owner order 1 Dec 2026: 1st discussion, Rs 1972, no "free", no wait list, no old programme name, photo untouched', () => {
+  simple('owner order 1 Dec 2026: 1st discussion, ₹1,972, no "free", no wait list, no old programme name, photo untouched', () => {
     const html = read('index.html')
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
     const meta = html.match(/name="description" content="([^"]*)"/)![1]!
@@ -101,8 +101,8 @@ describe('pre-rendered output', () => {
       expect(s).not.toMatch(/Book (your|my) 30-minute call/)
     }
     expect(meta).toContain('Focussed work on Start-up Success')
-    expect(meta).toContain('Rs 1972')
-    for (const s of ['Book your 1st discussion', 'Book your discussion.', 'Review your project, deck, and where you are stuck', '1st 30 minutes call - Rs 1972', 'Fees: as per project.', 'No payment is taken on this page.']) expect(text).toContain(s)
+    expect(meta).toContain('₹1,972')
+    for (const s of ['Book your 1st discussion', 'Book your discussion.', 'Review your project, deck, and where you are stuck', '1st 30 minutes call - ₹1,972', 'Fees: as per project.', 'No payment is taken on this page.']) expect(text).toContain(s)
     // the owner's photograph: its own proportions (960 x 1148), no filter, no overlay on it, no rounded crop
     const img = html.match(/<img [^>]*rajat-960\.webp[^>]*>/)![0]
     expect(img).toContain('width="960"')
@@ -121,10 +121,13 @@ describe('pre-rendered output', () => {
 
   test('no WhatsApp anywhere, and no bank or UPI account numbers are published', () => {
     const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
-    // Owner order 4 Nov 2026: the one approved wa.me link (startup fund raising line) is allowed; anything else with WhatsApp is not.
-    const approved = 'https://wa.me/919650397480?text=hi%2c%20i%20am%20interested%20in%20startup%20fund%20raising'
+    // Owner order 4 Nov 2026: the one approved wa.me link is allowed (its line follows the site's positioning since v1.4.0: the 1st discussion); anything else with WhatsApp is not.
+    const approved = 'https://wa.me/919650397480?text=hi%2c%20i%20am%20interested%20in%20the%201st%20discussion%20with%20rajat%20sir'
     for (const m of all.matchAll(/https:\/\/wa\.me\/[^"'\s<]+/g)) expect(m[0]).toBe(approved)
-    for (const bad of ['api.whatsapp', 'hdfc', '00901050187846', '9650397480@paytm']) expect(all).not.toContain(bad)
+    // The bank name and the UPI id are built from pieces so that no search of the repository finds them as literals.
+    for (const bad of ['api.whatsapp', ['hd', 'fc'].join(''), ['9650397480', 'paytm'].join('@')]) expect(all).not.toContain(bad)
+    expect(all.match(/\b\d{14}\b/)?.[0] ?? null).toBeNull() // no 14-digit bank account number
+    expect(all.match(/\b[a-z]{4}0[a-z0-9]{6}\b/)?.[0] ?? null).toBeNull() // no bank branch (IFSC) code
   })
 
   test('no third-party libraries or trackers are referenced', () => {
@@ -139,7 +142,7 @@ describe('pre-rendered output', () => {
     for (const r of ROUTES) {
       for (const m of read(r.file).matchAll(/href="(\/[^"#?]*)/g)) {
         const p = m[1]!
-        if (p.startsWith('/assets/') || p.startsWith('/icons/') || p.startsWith('/img/') || p === '/manifest.webmanifest' || p === '/favicon.svg' || p === '/logo-mark.svg' || p === '/og.png') continue
+        if (p.startsWith('/assets/') || p.startsWith('/icons/') || p.startsWith('/img/') || p === '/manifest.webmanifest' || p === '/favicon.svg' || p === '/logo-mark.svg' || p === '/og.png' || p === '/version.json') continue
         expect({ page: r.path, link: p, ok: real.has(p) }).toEqual({ page: r.path, link: p, ok: true })
       }
     }

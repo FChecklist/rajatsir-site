@@ -5,3 +5,8 @@ IP_SALT_SECRET=local-dev-only-change-me
 AUTH_SECRET=local-dev-only-change-me-too
 # Leave RESEND_API_KEY unset locally: e-mail goes to the outbox_emails table instead.
 MAIL_MODE=stub
+# Booking e-mails (confirmation to the booker, alert to the owner) are OFF unless this is exactly 1. In production only the owner sets it.
+# BOOKING_MAIL_LIVE=1
+# and, for the booking e-mails through Cloudflare Email Sending (names only; the owner sets the values as Pages secrets, never in this file):
+# CLOUDFLARE_EMAIL_TOKEN=
+# CLOUDFLARE_ACCOUNT_ID=

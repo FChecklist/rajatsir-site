@@ -8,6 +8,9 @@ interface Day {
 interface Done {
   ref: string
   date: string
+  /** true only when the server really sent the confirmation e-mail (the mail switch is on and the send worked) */
+  mailed: boolean
+  email: string
 }
 
 const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
@@ -64,18 +67,18 @@ export function CallBooking() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; error?: string; fields?: BookingErrors }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors }
       if (r.ok && j.ok && j.ref) {
-        setDone({ ref: j.ref, date: v.date })
+        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
         await load()
       } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again after an hour.')
       else if (j.fields) setErrors(j.fields)
-      else setBanner('Something went wrong on our side. Please try again in a minute.')
+      else setBanner('Something went wrong. Please try again in a minute.')
     } catch {
-      setBanner('We could not reach the server. Please check your internet and try again.')
+      setBanner('The server could not be reached. Please check your internet and try again.')
     } finally {
       setSending(false)
     }
@@ -84,11 +87,12 @@ export function CallBooking() {
   if (done) {
     return (
       <div className="card block confirm" role="status" aria-live="polite">
-        <h3>Your 1st discussion is booked.</h3>
+        <h3>Thank you. Your booking request is received.</h3>
         <p className="lead">
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
-        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave. Please keep your phone with you at that time.</p>
+        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir&apos;s office confirms your booking by e-mail. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
         <p className="small">No payment is taken on this page.</p>
       </div>
     )
@@ -97,7 +101,7 @@ export function CallBooking() {
   if (loadError) {
     return (
       <p className="banner" role="alert">
-        We could not load the calendar. Please refresh the page, or write to us on WhatsApp from the footer.
+        The calendar could not be loaded. Please refresh the page, or write to Rajat Sir&apos;s office on WhatsApp from the footer.
       </p>
     )
   }
@@ -184,7 +188,7 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open}>
         {sending ? 'Booking…' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">No payment is taken on this page. We use these details only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>.</p>
+      <p className="small">No payment is taken on this page. These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>
   )
 }

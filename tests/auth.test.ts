@@ -218,7 +218,7 @@ describe('payment is gated on a verified e-mail', () => {
     checkout({ request: new Request('https://coach.example/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example', ...headers }, body: JSON.stringify(body) }), env } as never)
   test('no cookie, or a cookie for another address, never reaches Razorpay', async () => {
     net = mockNetwork()
-    const { env } = makeEnv({ RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's' } as never)
+    const { env } = makeEnv({ PAYMENT_LIVE: '1', RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's', PAY_SERVICE_KEY: 'psk_test' } as never) // v1.4.0 (RS-8): an order opens only through the central service, so the booking needs its key
     const r = await call(env, {})
     expect(r.status).toBe(401)
     expect(((await r.json()) as { code: string }).code).toBe('email-not-verified')
