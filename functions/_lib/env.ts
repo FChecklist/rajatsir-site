@@ -5,6 +5,9 @@ export interface Env {
   /** The send switch for the 1st-discussion booking e-mails (confirmation to the booker, alert to the owner). Only the exact value "1" turns it on; unset means no booking e-mail is sent. Set by the owner, never by code. */
   BOOKING_MAIL_LIVE?: string
   OWNER_EMAIL?: string
+  /** Cloudflare Email Sending, used for the two booking e-mails only. Names only here; the values are Pages secrets the owner sets. */
+  CLOUDFLARE_EMAIL_TOKEN?: string
+  CLOUDFLARE_ACCOUNT_ID?: string
   MAIL_FROM?: string
   RESEND_API_KEY?: string
   TURNSTILE_SECRET?: string

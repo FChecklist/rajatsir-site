@@ -176,3 +176,35 @@ describe('RS-10: footer', () => {
     expect(grievance).toContain('Shipra Krishna Vista')
   })
 })
+
+// Owner order of 25 Nov 2026 (same change in every FChecklist repository, copied from corporate-tambola PR #41, branch p1/mark-139-2026-11-25):
+// the small mark "१३९" is the first child of <body> on every page, once, 6 px bold, top centre.
+describe('the 139 mark: every built page, once, with the approved look', () => {
+  const MARK = '<div class="mark139" lang="hi" aria-hidden="true"><span>१३९</span></div>'
+  const CSS =
+    '.mark139{position:absolute;top:0;left:0;right:0;margin:0;padding:1px 0 0;text-align:center;line-height:1;pointer-events:none;user-select:none;z-index:2147483647;font-family:"Noto Sans Devanagari","Mukta","Nirmala UI","Mangal","Kohinoor Devanagari","Devanagari Sangam MN",sans-serif;font-size:6px;font-weight:700;color:#0B2A6B}\n.mark139 span{display:inline-block;border-bottom:.5px solid #7A1010;padding-bottom:.5px}'
+  const count = (s: string, needle: string) => s.split(needle).length - 1
+  const ALL = readdirSync('dist').filter((f) => f.endsWith('.html') && !f.startsWith('.'))
+  // The build minifies the inlined stylesheet (quotes dropped, colours lower-cased, last semicolon dropped): compare the rule text in that normal form.
+  const squash = (s: string) => s.replace(/\s+/g, '').replace(/["']/g, '').replace(/;}/g, '}').toLowerCase()
+  test('the list of built pages is the list this test knows (so a new page cannot slip past it)', () => {
+    expect(ALL.sort()).toEqual([...new Set(PAGES)].sort())
+    for (const f of ['index.html', '404.html', 'offline.html', 'thank-you.html']) expect(ALL).toContain(f)
+  })
+  for (const f of PAGES) {
+    test(f, () => {
+      const s = raw(f)
+      expect(count(s, 'class="mark139"')).toBe(1)
+      expect(count(s, MARK)).toBe(1)
+      const body = /<body[^>]*>/.exec(s)!
+      expect(s.slice(body.index + body[0].length).trimStart().startsWith(MARK)).toBe(true) // first child of <body> (only white space before it)
+      expect(count(squash(s), squash(CSS))).toBe(1) // inlined with the page stylesheet
+    })
+  }
+  test('the approved numbers are in the CSS: 6 px, bold, top centre, ink blue, thin red line', () => {
+    for (const t of ['#0B2A6B', '#7A1010', 'font-size:6px', 'font-weight:700', 'text-align:center', 'top:0', 'left:0', 'right:0', '.5px solid', 'pointer-events:none', 'position:absolute']) expect(CSS).toContain(t)
+  })
+  test('the mark is on the page template, so the offline copy and the 404 carry it too', () => {
+    expect(readFileSync('index.html', 'utf8')).toContain(MARK)
+  })
+})

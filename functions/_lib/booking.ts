@@ -1,13 +1,13 @@
 // 1st discussion (30-minute call) booking, no payment taken here: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
 // The rules live in src/shared/booking.ts (same code as the browser). The booking is stored first.
-// v1.4.0 (RS-3): after it is stored, a confirmation e-mail goes to the booker and an alert to the owner, through the site's existing sendMail (functions/_lib/mail.ts).
-// SWITCH: nothing is e-mailed unless the secret BOOKING_MAIL_LIVE is exactly "1" (and sendMail itself still needs RESEND_API_KEY). Off by default; the owner turns it on.
+// v1.4.0 (RS-3): after it is stored, a confirmation e-mail goes to the booker and an alert to the owner, through Cloudflare Email Sending (functions/_lib/cf-mail.ts), not Resend.
+// SWITCH: nothing is e-mailed unless the secret BOOKING_MAIL_LIVE is exactly "1" (and the two Cloudflare secrets CLOUDFLARE_EMAIL_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set). Off by default; the owner turns it on.
 // A mail problem never undoes or fails a booking. Nothing is texted from here.
 import type { Env } from './env'
 import { hashIp } from './security'
 import { hit } from './db'
 import { ensureSchema } from './schema'
-import { DEFAULT_OWNER, sendMail } from './mail'
+import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
 import { CONTACT } from '../../src/content/site'
 import {
   OPEN_SLOT,
@@ -71,14 +71,14 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
   let booker = false
   try {
     const m = renderBookerMail(v, ref)
-    const r = await sendMail(env, v.email, m.subject, m.text, env.OWNER_EMAIL ?? DEFAULT_OWNER, now)
+    const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
     booker = r === 'sent' || r === 'stub'
   } catch {
     booker = false
   }
   try {
     const m = renderOwnerBookingMail(v, ref)
-    await sendMail(env, env.OWNER_EMAIL ?? DEFAULT_OWNER, m.subject, m.text, v.email, now)
+    await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
   } catch {
     /* the owner can still read the booking in the database */
   }

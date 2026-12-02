@@ -200,6 +200,7 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
 })
 
 describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to the owner, behind the BOOKING_MAIL_LIVE switch', () => {
+  const CF = { CLOUDFLARE_EMAIL_TOKEN: 'cf-test-token', CLOUDFLARE_ACCOUNT_ID: '0123456789abcdef0123456789abcdef' }
   const outbox = (sqlite: ReturnType<typeof makeEnv>['sqlite']) =>
     sqlite.query('SELECT to_addr, subject, body FROM outbox_emails ORDER BY id').all() as { to_addr: string; subject: string; body: string }[]
 
@@ -228,7 +229,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     expect(j.mailed).toBe(true)
     const mails = outbox(sqlite)
     expect(mails.length).toBe(2)
-    const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === 'owner@example.test')!]
+    const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === 'raajat.agarwal@gmail.com')!]
     expect(toBooker.subject).toBe('Your 1st discussion with Rajat Sir is booked')
     expect(toBooker.body).toContain('Dear Asha Verma,')
     expect(toBooker.body).toContain('11:00 to 11:30 AM India time (11:30 AM in Bangladesh)')
@@ -247,13 +248,13 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     const real = globalThis.fetch
     globalThis.fetch = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch
     try {
-      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', RESEND_API_KEY: 're_test' })
+      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', ...CF })
       const r = await handleBooking(req(body()), env, NOW)
       expect(r.status).toBe(200)
       expect(((await r.json()) as { mailed: boolean }).mailed).toBe(false)
       expect(rows(sqlite).length).toBe(1)
       globalThis.fetch = (async () => { throw new Error('network down') }) as unknown as typeof fetch
-      const { env: env2, sqlite: s2 } = makeEnv({ BOOKING_MAIL_LIVE: '1', RESEND_API_KEY: 're_test' })
+      const { env: env2, sqlite: s2 } = makeEnv({ BOOKING_MAIL_LIVE: '1', ...CF })
       expect((await handleBooking(req(body()), env2, NOW)).status).toBe(200)
       expect(rows(s2).length).toBe(1)
     } finally {
@@ -277,4 +278,100 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     expect((await handleBooking(req(body({ email: 'other@x.test' }), '203.0.113.8'), env, NOW)).status).toBe(409)
     expect(outbox(sqlite).length).toBe(2)
   })
+  type Seen = { url: string; auth: string | null; body: Record<string, unknown> }
+  const spy = (answer: () => Response | Promise<Response>) => {
+    const real = globalThis.fetch
+    const seen: Seen[] = []
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      seen.push({ url: String(url), auth: new Headers(init.headers).get('authorization'), body: JSON.parse(String(init.body)) as Record<string, unknown> })
+      return answer()
+    }) as unknown as typeof fetch
+    return { seen, restore: () => { globalThis.fetch = real } }
+  }
+  const ok = () => new Response(JSON.stringify({ success: true, errors: [], result: { delivered: ['x@y.test'], queued: [], permanent_bounces: [] } }), { status: 200 })
+
+  test('Cloudflare request shape: right address, bearer token, From booking@rajatsir.com, one recipient, plain text, Reply-To the owner Gmail for the booker and the booker for the owner', async () => {
+    const s = spy(ok)
+    try {
+      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', ...CF })
+      const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { mailed: boolean; ref: string }
+      expect(j.mailed).toBe(true)
+      expect(s.seen.length).toBe(2)
+      for (const c of s.seen) {
+        expect(c.url).toBe('https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/email/sending/send')
+        expect(c.auth).toBe('Bearer cf-test-token')
+        expect(c.body.from).toEqual({ address: 'booking@rajatsir.com', name: 'Rajat Agarwal, Startup Coach' })
+        expect(Array.isArray(c.body.to) && (c.body.to as string[]).length).toBe(1)
+        expect(typeof c.body.text).toBe('string')
+        expect(c.body).not.toHaveProperty('html')
+      }
+      const toBooker = s.seen.find((c) => (c.body.to as string[])[0] === 'asha@startup.test')!
+      const toOwner = s.seen.find((c) => (c.body.to as string[])[0] === 'raajat.agarwal@gmail.com')!
+      expect(toBooker.body.reply_to).toBe('raajat.agarwal@gmail.com') // replies land in the owner's Gmail
+      expect(toBooker.body.subject).toBe('Your 1st discussion with Rajat Sir is booked')
+      expect(String(toBooker.body.text)).toContain(`Your booking number is ${j.ref}.`)
+      expect(toOwner.body.reply_to).toBe('asha@startup.test')
+      expect(outbox(sqlite)).toEqual([]) // with the Cloudflare secrets set, nothing goes to the local stub outbox
+    } finally {
+      s.restore()
+    }
+  })
+
+  test('Resend is not used for the booking mails: the RESEND key alone sends nothing', async () => {
+    const s = spy(ok)
+    try {
+      const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: undefined, RESEND_API_KEY: 're_test' })
+      expect(((await (await handleBooking(req(body()), env, NOW)).json()) as { mailed: boolean }).mailed).toBe(false)
+      expect(s.seen).toEqual([])
+    } finally {
+      s.restore()
+    }
+  })
+
+  test('switch off, or anything but the exact "1": no request is made even with both Cloudflare secrets set', async () => {
+    const s = spy(ok)
+    try {
+      for (const v of [undefined, 'true', '0', 'yes', '', ' 1']) {
+        const { env } = makeEnv({ BOOKING_MAIL_LIVE: v, ...CF })
+        expect(((await (await handleBooking(req(body()), env, NOW)).json()) as { mailed: boolean }).mailed).toBe(false)
+      }
+      expect(s.seen).toEqual([])
+    } finally {
+      s.restore()
+    }
+  })
+
+  test('Cloudflare refuses (HTTP 403, success false, or nobody delivered or queued): the booking stays stored and the page is not told a confirmation went out', async () => {
+    const answers: (() => Response)[] = [
+      () => new Response('{}', { status: 403 }),
+      () => new Response(JSON.stringify({ success: false, errors: [{ code: 10202 }] }), { status: 200 }),
+      () => new Response(JSON.stringify({ success: true, result: { delivered: [], queued: [] } }), { status: 200 }),
+    ]
+    for (const a of answers) {
+      const s = spy(a)
+      try {
+        const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', ...CF })
+        const r = await handleBooking(req(body()), env, NOW)
+        expect(r.status).toBe(200)
+        expect(((await r.json()) as { mailed: boolean }).mailed).toBe(false)
+        expect(rows(sqlite).length).toBe(1)
+      } finally {
+        s.restore()
+      }
+    }
+  })
+
+  test('an account id that is not 32 hex characters is never put into the address: no request', async () => {
+    const s = spy(ok)
+    try {
+      for (const bad of ['../x?y=1', 'acc123', '']) {
+        const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: undefined, CLOUDFLARE_EMAIL_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: bad })
+        expect(((await (await handleBooking(req(body()), env, NOW)).json()) as { mailed: boolean }).mailed).toBe(false)
+      }
+      expect(s.seen).toEqual([])
+    } finally {
+      s.restore()
+    }
+  })
+
 })
