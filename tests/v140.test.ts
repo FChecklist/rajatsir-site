@@ -121,10 +121,21 @@ describe('RS-7: home wording', () => {
     for (const f of PAGES) expect([f, visible(f).match(/\b(we|We|our|Our|us)\b/)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(/\b(we|We|our|Our|us)\b/)).toBeNull()
   })
-  test('one spelling: "focused", never "focussed", on every page, in the structured data and in llms.txt', () => {
-    for (const f of PAGES) expect([f, /focuss/i.test(raw(f))]).toEqual([f, false])
-    expect(/focuss/i.test(LLMS())).toBe(false)
-    expect(raw('index.html')).toContain('Focused work on Start-up Success')
+  test("one spelling focused in body copy; the owner's own heading Focussed work on Start-up Success stays exactly as he wrote it (BOSS ruling, 2 Dec 2026)", () => {
+    const HEADING = 'Focussed work on Start-up Success'
+    // every use of "focuss" on every page and in llms.txt is that exact heading, nothing else
+    for (const f of PAGES) {
+      const rest = raw(f).split(HEADING).join('')
+      expect([f, /focuss/i.test(rest)]).toEqual([f, false])
+    }
+    expect(LLMS().split(HEADING).join('')).not.toMatch(/focuss/i)
+    // the heading itself is on the home page (heading, meta description, structured data) and in llms.txt, and the body copy says "focused"
+    const home = raw('index.html')
+    expect(visible('index.html')).toContain('“' + HEADING + '” is the programme designed exactly for you.')
+    expect(home.match(/name="description" content="([^"]*)"/)![1]).toContain(HEADING)
+    expect(home).toContain(`"name":"${HEADING}"`)
+    expect(LLMS()).toContain(`"${HEADING}"`)
+    expect(visible('index.html')).toContain('The programme is focused on startup founders')
   })
   test('the WhatsApp prefilled line is about the 1st discussion, not fund raising', () => {
     const links = [...raw('index.html').matchAll(/https:\/\/wa\.me\/919650397480\?text=([^"'\s<]+)/g)].map((m) => decodeURIComponent(m[1]!))

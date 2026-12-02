@@ -53,7 +53,7 @@ export function headTags(route: Route): string {
         {
           '@type': 'Service',
           '@id': SITE.origin + '/#programme',
-          name: 'Focused work on Start-up Success',
+          name: 'Focussed work on Start-up Success',
           provider: { '@id': SITE.origin + '/#rajat' },
           audience: { '@type': 'Audience', audienceType: 'Startup founders and college students' },
           areaServed: MARKETS.areas.map((a) => ({ '@type': a.type, name: a.name, ...('alternateName' in a ? { alternateName: a.alternateName } : {}) })),

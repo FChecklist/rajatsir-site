@@ -55,7 +55,7 @@ export function HomeSimple() {
       <section className="section tint" id="programme">
         <div className="wrap narrow">
           <p className="eyebrow">The programme</p>
-          <h2>“Focused work on Start-up Success” is the programme designed exactly for you.</h2>
+          <h2>“Focussed work on Start-up Success” is the programme designed exactly for you.</h2>
           <p className="story">You know everything. Everyone gives advice. Still you are struggling.</p>
           <h3>Two simple choices</h3>
           <div className="choices">

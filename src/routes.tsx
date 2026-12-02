@@ -20,7 +20,7 @@ export const ROUTES: Route[] = [
     file: 'index.html',
     title: 'Rajat Sir | Startup Coach and Student Success Workshop',
     description:
-      'Startup coaching by Rajat Agarwal, known as Rajat Sir. Founders know what they want, still they are not able to. Why? Book your 1st discussion: a 30-minute call to review your project, deck, and where you are stuck (₹1,972). Focused work on Start-up Success. Fees: as per project. For startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.',
+      'Startup coaching by Rajat Agarwal, known as Rajat Sir. Founders know what they want, still they are not able to. Why? Book your 1st discussion: a 30-minute call to review your project, deck, and where you are stuck (₹1,972). Focussed work on Start-up Success. Fees: as per project. For startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.',
     element: () => (LEGACY_HOME ? <Home /> : <HomeSimple />),
   },
   {
