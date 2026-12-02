@@ -16,7 +16,7 @@ let env, raw, orders, payments, sent;
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   const d = makeD1(); raw = d.raw; orders = {}; payments = {}; sent = [];
-  env = { DB: d.db, AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", PAY_SERVICE_KEY: "psk_coach", PAY_SERVICE_URL: "https://central.test" };
+  env = { PAYMENT_LIVE: "1", DB: d.db, AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", PAY_SERVICE_KEY: "psk_coach", PAY_SERVICE_URL: "https://central.test" };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     // v1.4.0 (RS-8): orders are only ever opened through the central service (no direct Razorpay order call exists any more), so the stand-in answers its order, verify and summary calls.

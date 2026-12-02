@@ -235,8 +235,11 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     const mails = outbox(sqlite)
     expect(mails.length).toBe(2)
     const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === 'raajat.agarwal@gmail.com')!]
-    expect(toBooker.subject).toBe('Your 1st discussion with Rajat Sir is booked')
+    expect(toBooker.subject).toBe('Your 1st discussion request with Rajat Sir is received')
     expect(toBooker.body).toContain('Dear Asha Verma,')
+    expect(toBooker.body).toContain('Thank you. Your request for a 1st discussion (30 minutes) on')
+    expect(toBooker.body).toContain("Rajat Sir's office confirms your booking by e-mail.")
+    expect(toBooker.body).not.toMatch(/is booked|are booked/)
     expect(toBooker.body).toContain('11:00 to 11:30 AM India time (11:30 AM in Bangladesh)')
     expect(toBooker.body).toContain(`Your booking number is ${j.ref}.`)
     expect(toBooker.body).toContain('Rajat Sir will call you on 9876543210')
@@ -313,7 +316,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
       const toBooker = s.seen.find((c) => (c.body.to as string[])[0] === 'asha@startup.test')!
       const toOwner = s.seen.find((c) => (c.body.to as string[])[0] === 'raajat.agarwal@gmail.com')!
       expect(toBooker.body.reply_to).toBe('raajat.agarwal@gmail.com') // replies land in the owner's Gmail
-      expect(toBooker.body.subject).toBe('Your 1st discussion with Rajat Sir is booked')
+      expect(toBooker.body.subject).toBe('Your 1st discussion request with Rajat Sir is received')
       expect(String(toBooker.body.text)).toContain(`Your booking number is ${j.ref}.`)
       expect(toOwner.body.reply_to).toBe('asha@startup.test')
       expect(outbox(sqlite)).toEqual([]) // with the Cloudflare secrets set, nothing goes to the local stub outbox

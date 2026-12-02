@@ -99,7 +99,7 @@ The live site is two generations of pages served side by side:
 | C6 | UPI / PayTM | "UPI ID / Bhim / Bharat Pe / Google Pay : 9650397480@paytm", "PayTM : 9650397480" | kept, copy-button added | kept, improved |
 | C7 | QR | `qr.png` (912x1600) | optimised WebP with width/height | kept |
 | C8 | International | "$299 only (all taxes included)", PayPal button `paypal.me/rajatsir` | kept | kept |
-| C9 | SWIFT block | "Rajat Agarwal, HDFC Bank Limited, Bank Account Number - 00901050187846, SWIFT HDFCINBB, IFSC HDFC0000090, branch address Sector 14, Gurugram - 122001" | kept as published today (see DECISIONS D-05: a public bank account number is a risk the owner should consciously accept) | kept, flagged |
+| C9 | SWIFT block | bank details held by the owner (redacted here, 2 Dec 2026; the old site published them, the rebuilt site does not) | not on the site; see DECISIONS D-05 | removed from this record |
 | C10 | Contact heading | "CONTACT US / Contact Us With Your Details & Ready To Start" | same | kept |
 | C11 | Gen-B contact form | none (the page has no working form) | form added (same fields as H21) | new |
 

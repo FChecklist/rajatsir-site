@@ -35,7 +35,8 @@ export function renderBookerMail(v: BookingInput, ref: string): { subject: strin
   const lines = [
     `Dear ${v.name},`,
     '',
-    `Your 1st discussion (30 minutes) is booked for ${prettyDate(v.date)}, 11:00 to 11:30 AM India time (11:30 AM in Bangladesh).`,
+    `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time (11:30 AM in Bangladesh), is received.`,
+    "Rajat Sir's office confirms your booking by e-mail.",
     `Rajat Sir will call you on ${normaliseMobile(v.mobile)}.`,
     `Your booking number is ${ref}.`,
     'Please keep your phone with you at that time.',
@@ -45,7 +46,7 @@ export function renderBookerMail(v: BookingInput, ref: string): { subject: strin
     '',
     'Rajat Sir, Startup Coach',
   ]
-  return { subject: 'Your 1st discussion with Rajat Sir is booked', text: lines.join('\n') }
+  return { subject: 'Your 1st discussion request with Rajat Sir is received', text: lines.join('\n') }
 }
 
 /** The alert the owner gets, so the owner no longer has to read the database by hand. */

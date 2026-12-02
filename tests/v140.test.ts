@@ -273,4 +273,16 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     const src = readFileSync('functions/api/_confirm.js', 'utf8')
     expect(src).not.toMatch(/comes back|COMES BACK|Rs 9,999|"Rs "/)
   })
+  test('docs/PARITY.md carries no bank account number, SWIFT or bank address; the school name is the only city word left in the docs', () => {
+    const parity = readFileSync('docs/PARITY.md', 'utf8')
+    expect(parity.match(/00901050187846|SWIFT HDFCINBB|HDFC0000090|Sector 14|Gurugram|122001/)?.[0] ?? null).toBeNull()
+    expect(parity).toContain('bank details held by the owner')
+    for (const f of readdirSync('docs').filter((n) => n.endsWith('.md'))) {
+      const t = readFileSync('docs/' + f, 'utf8')
+      const hits = t.match(/Shipra|Indirapuram|B-1105|Uttar Pradesh|201014|Ghaziabad/g) ?? []
+      // Ghaziabad may appear only as the school name (IMT Ghaziabad) or in the changelog sentence that names that exception
+      const ok = hits.every((h) => h === 'Ghaziabad') && (t.match(/Ghaziabad/g) ?? []).length === (t.match(/IMT Ghaziabad/g) ?? []).length
+      expect([f, ok]).toEqual([f, true])
+    }
+  })
 })

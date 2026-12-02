@@ -13,7 +13,7 @@ const forgeTest = existsSync(FORGE_ACCESS) ? test : test.skip;
 if (!existsSync(FORGE_ACCESS)) console.warn("[pay.test] SKIPPING 2 access-link tests: sibling repo not found at " + FORGE_ACCESS.pathname + " (clone proof-forge next to this repo to run them)");
 
 const SECRET = "test_secret_value";
-const env = { AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", ACCESS_SECRET: "shared-secret-xyz", APP_URL: "https://app.example", PAY_SERVICE_KEY: "psk_coach", PAY_SERVICE_URL: "https://central.test" };
+const env = { PAYMENT_LIVE: "1", AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", ACCESS_SECRET: "shared-secret-xyz", APP_URL: "https://app.example", PAY_SERVICE_KEY: "psk_coach", PAY_SERVICE_URL: "https://central.test" };
 const ORIGIN = "https://coach.example";
 const req = (path, body, headers = {}) => new Request(ORIGIN + path, { method: "POST", headers: { "content-type": "application/json", cookie: cookieFor(body), origin: ORIGIN, ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const good = { name: "Asha Rao", startup: "FreshCart", email: "Asha@Example.com", phone: "+91 98765 43210", qty: 1, consent: { v: "2026-10-14", boxes: ["A", "B", "C"] }, t: 5000 };
@@ -65,7 +65,7 @@ describe("checkout", () => {
     expect(r.status).toBe(403);
   });
   test("says payment is being switched on when keys are missing", async () => {
-    const r = await checkout({ request: req("/api/checkout", good), env: {} }); restore();
+    const r = await checkout({ request: req("/api/checkout", good), env: { PAYMENT_LIVE: "1" } }); restore();
     expect(r.status).toBe(503); expect((await r.json()).off).toBe(true);
   });
   test("accepts +91 and leading-zero mobile forms", async () => {
