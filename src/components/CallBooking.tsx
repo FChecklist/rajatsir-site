@@ -87,11 +87,11 @@ export function CallBooking() {
   if (done) {
     return (
       <div className="card block confirm" role="status" aria-live="polite">
-        <h3>Your 1st discussion is booked.</h3>
+        <h3>Thank you. Your booking request is received.</h3>
         <p className="lead">
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
-        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave. Please keep your phone with you at that time.</p>
+        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir&apos;s office confirms your booking by e-mail. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
         <p className="small">No payment is taken on this page.</p>
       </div>
@@ -188,7 +188,7 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open}>
         {sending ? 'Booking…' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">No payment is taken on this page. These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>.</p>
+      <p className="small">No payment is taken on this page. These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>
   )
 }

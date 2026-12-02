@@ -69,7 +69,7 @@ describe("one set of confirmation mails per payment", () => {
     const r = await hook(captured(orderId, "pay_ONCE000002"), "evt_2"); expect(r.status).toBe(200); expect((await r.json()).mailed).toBe(true);
     expect(buyerMails()).toHaveLength(1); expect(ownerMails()).toHaveLength(1);
     const m = buyerMails()[0].body;
-    expect(m.text).toContain("https://app.example/#access="); expect(m.text).toContain("Thank you, Asha Rao"); expect(m.text).toContain("Razorpay payment ID: pay_ONCE000002"); expect(m.text).toContain("Amount paid: Rs 19,999");
+    expect(m.text).toContain("https://app.example/#access="); expect(m.text).toContain("Thank you, Asha Rao"); expect(m.text).toContain("Razorpay payment ID: pay_ONCE000002"); expect(m.text).toContain("Amount paid: ₹19,999");
     expect(ownerMails()[0].body.subject).toContain("FreshCart");
     expect(row(id).status).toBe("paid");
     const v = await (await doVerify(orderId, "pay_ONCE000002")).json();

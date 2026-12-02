@@ -68,20 +68,26 @@ export function renderOwnerBookingMail(v: BookingInput, ref: string): { subject:
  */
 export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<boolean> {
   if (env.BOOKING_MAIL_LIVE !== '1') return false
-  let booker = false
-  try {
-    const m = renderBookerMail(v, ref)
-    const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
-    booker = r === 'sent' || r === 'stub'
-  } catch {
-    booker = false
-  }
-  try {
-    const m = renderOwnerBookingMail(v, ref)
-    await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
-  } catch {
-    /* the owner can still read the booking in the database */
-  }
+  // Both mails are started together and each gives up after 5 seconds (cf-mail.ts), so the booking answer waits 5 seconds at most.
+  // They are awaited, not sent after the answer: the page may say "a confirmation is on its way" only if Cloudflare really accepted it, and that is known only after the send.
+  const toBooker = (async () => {
+    try {
+      const m = renderBookerMail(v, ref)
+      const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
+      return r === 'sent' || r === 'stub'
+    } catch {
+      return false
+    }
+  })()
+  const toOwner = (async () => {
+    try {
+      const m = renderOwnerBookingMail(v, ref)
+      await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
+    } catch {
+      /* the owner can still read the booking in the database */
+    }
+  })()
+  const [booker] = await Promise.all([toBooker, toOwner])
   return booker
 }
 

@@ -48,7 +48,7 @@ export const ROUTES: Route[] = [
     path: '/privacy',
     file: 'privacy.html',
     title: 'Privacy Notice | Rajat Sir, Startup Coach',
-    description: 'Privacy Notice for the 1st discussion booking, the college enquiry forms and e-mail sign-in: what is kept, why, for how long, who receives it, and your rights.',
+    description: 'Privacy Notice for the 1st discussion booking: what is kept, why, for how long, who receives it, and your rights.',
     element: () => <Privacy />,
   },
   {

@@ -107,7 +107,8 @@ export function normaliseBooking(raw: Record<string, unknown>): BookingInput {
   }
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+// No spaces, commas, semicolons, angle brackets, quotes, brackets or backslashes: one plain address, never a list and never a "Name <a@b>" form.
+const EMAIL = /^[^\s@,;<>()[\]"'\\]+@[^\s@,;<>()[\]"'\\]+\.[^\s@,;<>()[\]"'\\]{2,}$/
 
 export function validateBooking(v: BookingInput, now: Date): BookingErrors {
   const e: BookingErrors = {}

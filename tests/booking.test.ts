@@ -80,6 +80,11 @@ describe('input checks', () => {
     const e = validateBooking(normaliseBooking(body({ mobile: '12345', email: 'not-an-email', name: ' ' })), NOW)
     expect(Object.keys(e).sort()).toEqual(['email', 'mobile', 'name'])
   })
+  test('the e-mail must be one plain address: commas, semicolons, angle brackets, spaces, quotes and a second @ are refused; ordinary addresses pass', () => {
+    const bad = ['a@b.test,c@d.test', 'a@b.test;c@d.test', 'Asha <a@b.test>', 'a@b.test>', 'a b@c.test', 'a@b .test', '"a"@b.test', 'a@b@c.test', 'a@b.t', 'a(b)@c.test', 'a\\b@c.test']
+    for (const m of bad) expect([m, 'email' in validateBooking(normaliseBooking(body({ email: m })), NOW)]).toEqual([m, true])
+    for (const m of ['asha@startup.test', 'a.b+c@mail.example.co.in', 'o.neil@x.test', 'x_y-z@sub.domain.org']) expect([m, 'email' in validateBooking(normaliseBooking(body({ email: m })), NOW)]).toEqual([m, false])
+  })
   test('Bangladesh mobiles: +880, 880 and local 01 forms are accepted and stored as +880', () => {
     for (const p of ['+8801712345678', '8801712345678', '01712345678', '+880 1712-345678', '(+880) 1712 345678'])
       expect(normaliseMobile(p)).toBe('+8801712345678')
@@ -360,6 +365,29 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
       }
     }
   })
+
+  test('Cloudflare hangs: the booking answers within about 5 seconds (both mails together, each cut at 5 s), the booking is stored and the page is not told a confirmation went out', async () => {
+    const real = globalThis.fetch
+    let started = 0
+    globalThis.fetch = ((_url: string, init: RequestInit) => {
+      started++
+      return new Promise((_res, rej) => init.signal!.addEventListener('abort', () => rej(new Error('timed out'))))
+    }) as unknown as typeof fetch
+    try {
+      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', ...CF })
+      const t0 = Date.now()
+      const r = await handleBooking(req(body()), env, NOW)
+      const took = Date.now() - t0
+      expect(r.status).toBe(200)
+      expect(((await r.json()) as { mailed: boolean }).mailed).toBe(false)
+      expect(started).toBe(2)
+      expect(took).toBeGreaterThan(4000) // it really waited for the answer ...
+      expect(took).toBeLessThan(7000) // ... but sequential sends (10 s) or the old 10 s limit would fail this
+      expect(rows(sqlite).length).toBe(1)
+    } finally {
+      globalThis.fetch = real
+    }
+  }, 20000)
 
   test('an account id that is not 32 hex characters is never put into the address: no request', async () => {
     const s = spy(ok)

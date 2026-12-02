@@ -10,6 +10,8 @@ import type { MailResult } from './mail'
 export const BOOKING_FROM = { address: 'booking@rajatsir.com', name: 'Rajat Agarwal, Startup Coach' } as const
 /** Replies to the booker's confirmation land here, and the owner's booking alert goes here. */
 export const BOOKING_OWNER = 'raajat.agarwal@gmail.com'
+/** The booking page waits for the answer (so "on its way" is said only when true): at most 5 seconds, and the two mails go out together, so the wait is never more than 5 seconds in all. */
+export const MAIL_TIMEOUT_MS = 5_000
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').slice(0, 120)
 
@@ -22,9 +24,11 @@ export async function sendCloudflareMail(env: Env, to: string, subject: string, 
     await env.DB.prepare('INSERT INTO outbox_emails (to_addr, subject, body, created_at) VALUES (?1,?2,?3,?4)').bind(to, subj, text, now.toISOString()).run()
     return 'stub' // local only, as for every other mail on this site
   }
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), MAIL_TIMEOUT_MS) // covers the answer and its body
   try {
     const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/email/sending/send`, {
-      signal: AbortSignal.timeout(10_000),
+      signal: stop.signal,
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: BOOKING_FROM, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject: subj, text }),
@@ -36,5 +40,7 @@ export async function sendCloudflareMail(env: Env, to: string, subject: string, 
     return Array.isArray(res?.delivered) && Array.isArray(res?.queued) && res.delivered.length + res.queued.length === 0 ? 'failed' : 'sent'
   } catch {
     return 'failed'
+  } finally {
+    clearTimeout(timer)
   }
 }

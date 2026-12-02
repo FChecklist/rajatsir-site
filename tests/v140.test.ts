@@ -37,8 +37,7 @@ describe('RS-1: one price everywhere, the 1st discussion, then "as per project"'
   })
   test('no page, no meta tag and no llms.txt carries the old programme: 19,999, the 1 to 5 startup prices, 10 seats, refund-back targets, Proof Forge, private access link', () => {
     const old = /19,?999|39,?998|59,?997|79,?996|99,?995|9,?999|10 seats|Only 10|refund-back|earn the fee back|earned back|Proof Forge|private access link|Win it back/i
-    // /privacy still lists the data of the hidden (dormant) checkout and the Proof Forge tool; that wording is an open owner item, so only the price and seat words are checked there
-    for (const f of PAGES) expect([f, markup(f).match(f === 'privacy.html' ? /19,?999|39,?998|59,?997|79,?996|99,?995|9,?999|10 seats|Only 10|Win it back/i : old)?.[0] ?? null]).toEqual([f, null])
+    for (const f of PAGES) expect([f, markup(f).match(old)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(old)?.[0] ?? null).toBeNull()
   })
   test('no seats on the pages that sell the 1st discussion (home, pricing, terms, legal position) or in llms.txt', () => {
@@ -77,7 +76,7 @@ describe('RS-4: no tick-box text', () => {
   test('terms clause 13 is a plain electronic-contract statement with a link line, no acceptance step', () => {
     const t = visible('terms.html')
     expect(t).toContain('13. Electronic contract')
-    expect(t).toContain('A link to the Terms and the Privacy Notice sits under each button.')
+    expect(t).toContain('A link to the Terms and the Privacy Notice sits under the booking button.')
     expect(visible('legal-position.html')).toContain('How the Terms apply')
   })
 })
@@ -221,5 +220,57 @@ describe('the 139 mark: every built page, once, with the approved look', () => {
   })
   test('the mark is on the page template, so the offline copy and the 404 carry it too', () => {
     expect(readFileSync('index.html', 'utf8')).toContain(MARK)
+  })
+})
+
+// Audit B fixes (2 Dec 2026): the notes, the Terms link, the privacy notice and the success card say only what is true on the live site.
+describe('audit fixes: version notes, Terms link, privacy notice, success card, legal wording', () => {
+  const notes = () => (JSON.parse(raw('version.json')) as { notes: string }).notes
+  const legal = (f: string) => readFileSync('legal/' + f, 'utf8')
+  const squash = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  test('public/version.json notes carry none of the old or false words', () => {
+    expect(notes().match(/12-step|10 seats|seats?|refund-back|street address|only on \/terms|Ghaziabad|Shipra|Rs/i)?.[0] ?? null).toBeNull()
+    expect(notes()).toContain('₹1,972')
+    expect(notes()).toContain('India')
+  })
+  test('the booking button is followed by one line with a Privacy link AND a Terms link (so "a link sits under the booking button" is true), and no agree box', () => {
+    // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
+    const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
+    expect(s).toContain('Book my 1st discussion')
+    const i = s.indexOf('No payment is taken on this page. These details')
+    expect(i).toBeGreaterThan(s.indexOf('Book my 1st discussion'))
+    const line = s.slice(i, s.indexOf('</p>', i))
+    expect(line).toContain('href="/privacy"')
+    expect(line).toContain('href="/terms"')
+    expect(/type="checkbox"|I agree/.test(s)).toBe(false)
+    for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
+    for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
+  })
+  test('the privacy notice matches the live site: booking only, Cloudflare sends the booking e-mails, no seats, no hidden features', () => {
+    const p = squash(legal('privacy.frag.html'))
+    expect(p).toContain('sends your booking confirmation e-mail')
+    expect(p).toContain('Cloudflare Email Sending')
+    expect(p.match(/seats?|Proof Forge|private access link|progress|college enquiry|appointment|Student Success Workshop|sign-in|Resend|passphrase|startup name/i)?.[0] ?? null).toBeNull()
+    expect(p).toContain('365 days after the date of your discussion, then deleted')
+    expect(squash(visible('privacy.html'))).not.toMatch(/Resend|seats?/i)
+  })
+  test('the success card does not say the booking is confirmed; the office confirms by e-mail, and "on its way" stays tied to mailed', () => {
+    const src = readFileSync('src/components/CallBooking.tsx', 'utf8')
+    expect(src).not.toMatch(/1st discussion is booked/)
+    expect(src).toContain('Rajat Sir&apos;s office confirms your booking by e-mail')
+    expect(src).toMatch(/done\.mailed \? <p>A confirmation is on its way/)
+  })
+  test('the Terms summary, clause 9.2 and the legal position say the same about deletion and about credit', () => {
+    const t = squash(legal('terms.frag.html')), l = squash(legal('legal-position.frag.html'))
+    expect(t).toContain('deleted 365 days after the date of your discussion')
+    expect(t).not.toMatch(/deleted after 365 days/)
+    const credit = 'An amount you have paid and not used stays with your order as credit for 365 days.'
+    expect(t.split(credit).length - 1).toBeGreaterThanOrEqual(2) // summary and clause 8.1
+    expect(l).toContain(credit)
+    expect(l).not.toMatch(/An amount paid and not used/)
+  })
+  test('the buyer e-mail of the legacy checkout has no refund-back promise and no "Rs"', () => {
+    const src = readFileSync('functions/api/_confirm.js', 'utf8')
+    expect(src).not.toMatch(/comes back|COMES BACK|Rs 9,999|"Rs "/)
   })
 })
