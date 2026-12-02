@@ -1,8 +1,8 @@
 {
   "site": "startup.rajatsir.com",
   "product": "Rajat Sir, Startup Coach (segment 6)",
-  "version": "1.3.1",
-  "released": "2026-12-01",
-  "status": "released",
-  "notes": "v1.3.1 The 1st discussion booking form now accepts Bangladesh mobile numbers (+880, 880 or 01 forms) as well as Indian ones, in the browser and on the server. Indian rules are unchanged. A Bangladesh number is stored with +880 in front; an Indian one as before (10 digits). The page, the quick answer and /llms.txt say so and ask visitors from other countries to write on WhatsApp or by e-mail. Earlier versions are in CHANGELOG.md."
+  "version": "1.4.0",
+  "released": "2026-12-02",
+  "status": "built, awaiting audit and deploy",
+  "notes": "v1.4.0 The site now sells one thing: the 1st discussion, 30 minutes, written ₹1,972 with the rupee sign, then fees as per project. The old 12-step programme price, the 10 seats a month and the refund-back targets are gone from /pricing, /terms, /legal-position and /llms.txt, and the tick-box text is deleted. Unused paid amounts stay as credit for 365 days. Booking details are kept 365 days after the call (privacy row, and a deletion job that stays off until the owner switches it on). A booking can send a confirmation e-mail to the booker and an alert to the owner, but only when the owner sets BOOKING_MAIL_LIVE to 1 (off by default). The home page has no Rs, no we/our/us, one spelling (focused), and a new WhatsApp prefilled line. The direct Razorpay fallback in checkout is removed. Footer links are 44 px, the footer shows the version, and the full street address is only on /terms (Grievance Officer). Earlier versions are in CHANGELOG.md."
 }

@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react'
 import { CONTACT, ITS, NAV, SOCIAL } from '../content/site'
+import versionInfo from '../../public/version.json'
+
+/** "2026-12-02" -> "2 Dec 2026". Read from public/version.json so the footer can never disagree with /version.json. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const releasedOn = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : iso
+}
 
 /** Static markup: the mobile menu is toggled by a few lines of plain DOM code in main.tsx, so the header needs no framework. */
 export function SiteHeader({ path }: { path: string }) {
@@ -95,15 +103,18 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
               <p className="uft pay-t">Payments</p>
               <p>Safe online payment through Razorpay.</p>
               <a className="btn btn-primary small" href={`${ITS}/paytest/?from=COA`}>
-                Test a payment (Rs 1)
+                Test a payment (₹1)
               </a>
             </div>
           </div>
           <div className="ufl">
             <p>
-              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship in India. B-1105, Shipra Krishna Vista, Indirapuram, Ghaziabad, Uttar Pradesh, 201014, India. GST is not charged. Payments are collected by IT Services by Rajat Agarwal.
+              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship in India. Ghaziabad, India. GST is not charged. Payments are collected by IT Services by Rajat Agarwal.
             </p>
             <p>© 2026 Rajat Agarwal. All rights reserved.</p>
+            <p className="ver">
+              <a href="/version.json">Version {versionInfo.version}, released {releasedOn(versionInfo.released)}</a>
+            </p>
           </div>
         </div>
       </footer>

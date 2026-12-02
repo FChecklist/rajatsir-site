@@ -1,7 +1,7 @@
 // Tests for the two payment functions, with Razorpay and Resend replaced by a stand-in. Run: bun test
 import { describe, expect, test, beforeEach } from "bun:test";
 import { createHmac } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { onRequestPost as checkout } from "../functions/api/checkout.js";
 import { AUTH_SECRET, cookieFor } from "./auth-helper.js";
 import { onRequestPost as verify } from "../functions/api/verify.js";
@@ -13,7 +13,7 @@ const forgeTest = existsSync(FORGE_ACCESS) ? test : test.skip;
 if (!existsSync(FORGE_ACCESS)) console.warn("[pay.test] SKIPPING 2 access-link tests: sibling repo not found at " + FORGE_ACCESS.pathname + " (clone proof-forge next to this repo to run them)");
 
 const SECRET = "test_secret_value";
-const env = { AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", ACCESS_SECRET: "shared-secret-xyz", APP_URL: "https://app.example" };
+const env = { AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", ACCESS_SECRET: "shared-secret-xyz", APP_URL: "https://app.example", PAY_SERVICE_KEY: "psk_coach", PAY_SERVICE_URL: "https://central.test" };
 const ORIGIN = "https://coach.example";
 const req = (path, body, headers = {}) => new Request(ORIGIN + path, { method: "POST", headers: { "content-type": "application/json", cookie: cookieFor(body), origin: ORIGIN, ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const good = { name: "Asha Rao", startup: "FreshCart", email: "Asha@Example.com", phone: "+91 98765 43210", qty: 1, consent: { v: "2026-10-14", boxes: ["A", "B", "C"] }, t: 5000 };
@@ -25,6 +25,9 @@ beforeEach(() => {
   orders = {}; payments = {}; sent = []; calls = [];
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url); calls.push({ url: u, init });
+    // v1.4.0 (RS-8): orders are only ever opened through the central service (no direct Razorpay order call exists any more), so the stand-in answers its order, verify and summary calls.
+    if (u === "https://central.test/api/pay/order") { const b = JSON.parse(init.body); const id = "order_TEST" + Object.keys(orders).length + "abcdef"; orders[id] = { id, amount: b.amount_minor, currency: b.currency, receipt: b.payment_ref, notes: { ...b.extra_notes, product: b.product, variation: b.plan } }; return Response.json({ ok: true, orderId: id }); }
+    if (u === "https://central.test/api/pay/verify" || u === "https://central.test/api/pay/site-summary") return Response.json({ ok: true });
     if (u.endsWith("/v1/orders") && init.method === "POST") { const b = JSON.parse(init.body); const id = "order_TEST" + Object.keys(orders).length + "abcdef"; orders[id] = { id, ...b }; return Response.json(orders[id]); }
     let m = u.match(/\/v1\/orders\/(order_\w+)$/); if (m) return orders[m[1]] ? Response.json(orders[m[1]]) : new Response("{}", { status: 404 });
     m = u.match(/\/v1\/payments\/(pay_\w+)\/capture$/); if (m) { payments[m[1]].status = "captured"; return Response.json(payments[m[1]]); }
@@ -142,11 +145,23 @@ describe("central payments (orders open through IT Services by Rajat Agarwal)", 
     expect(central.orders[0].extra_notes).toMatchObject({ startup: "FreshCart", mobile: "+919876543210" });
     expect(j.razorpay.orderId).toBe("order_CEN1abcdef");
   });
-  test("if the central service is down the booking still works, opened directly with Razorpay", async () => {
-    up = false;
+  test("v1.4.0 RS-8: if the central service is down there is NO direct order with Razorpay: the buyer is asked to try again shortly", async () => {
+    up = false; const before = calls.length;
     const r = await checkout({ request: req("/api/checkout", good), env: cenv }); restore();
-    expect(r.status).toBe(200); expect(central.orders).toHaveLength(0);
-    const o = Object.values(orders)[0]; expect(o.notes).toMatchObject({ site: "rajat-agarwal-startup-coach.pages.dev", stream: "sales", plan: "startups_1" });
+    expect(r.status).toBe(503); expect((await r.json()).code).toBe("central-down");
+    expect(central.orders).toHaveLength(0); expect(Object.keys(orders)).toHaveLength(0);
+    expect(calls.slice(before).some((c) => /api\.razorpay\.com|\/v1\/orders/.test(c.url))).toBe(false); // nothing went to Razorpay itself
+  });
+  test("v1.4.0 RS-8: with no central key the booking is not opened at all (and nothing is sent to Razorpay)", async () => {
+    const before = calls.length;
+    const { PAY_SERVICE_KEY, ...nokey } = cenv;
+    const r = await checkout({ request: req("/api/checkout", good), env: nokey }); restore();
+    expect(r.status).toBe(503); expect((await r.json()).off).toBe(true);
+    expect(calls.slice(before).some((c) => /razorpay|\/v1\/orders|\/api\/pay\/order/.test(c.url))).toBe(false);
+  });
+  test("v1.4.0 RS-8: the checkout source has no direct Razorpay order call left", () => {
+    const src = readFileSync(new URL("../functions/api/checkout.js", import.meta.url), "utf8");
+    expect(src).not.toMatch(/api\.razorpay\.com|\/v1\/orders|RAZORPAY_BASE_URL/);
   });
   test("a verified payment is reported to the central ledger", async () => {
     const c = await (await checkout({ request: req("/api/checkout", good), env: cenv })).json();

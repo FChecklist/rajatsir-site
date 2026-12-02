@@ -198,3 +198,83 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect((await handleBooking(req(body(), '203.0.113.7', 'text/plain'), env, NOW)).status).toBe(415)
   })
 })
+
+describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to the owner, behind the BOOKING_MAIL_LIVE switch', () => {
+  const outbox = (sqlite: ReturnType<typeof makeEnv>['sqlite']) =>
+    sqlite.query('SELECT to_addr, subject, body FROM outbox_emails ORDER BY id').all() as { to_addr: string; subject: string; body: string }[]
+
+  test('switch off (the default): nothing is e-mailed, the booking is stored, and the page is told no confirmation was sent', async () => {
+    const { env, sqlite } = makeEnv()
+    const r = await handleBooking(req(body()), env, NOW)
+    expect(r.status).toBe(200)
+    expect(((await r.json()) as { mailed: boolean }).mailed).toBe(false)
+    expect(rows(sqlite).length).toBe(1)
+    expect(outbox(sqlite)).toEqual([])
+  })
+
+  test('only the exact value "1" turns it on: "true", "0", "yes" and "" send nothing', async () => {
+    for (const v of ['true', '0', 'yes', '', ' 1']) {
+      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: v })
+      expect(((await (await handleBooking(req(body()), env, NOW)).json()) as { mailed: boolean }).mailed).toBe(false)
+      expect(outbox(sqlite)).toEqual([])
+    }
+  })
+
+  test('switch on: one confirmation to the booker (day, time, number, Bangladesh time, no "we") and one alert to the owner, and both are re-read from the outbox', async () => {
+    const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1' })
+    const r = await handleBooking(req(body()), env, NOW)
+    const j = (await r.json()) as { ok: boolean; ref: string; mailed: boolean }
+    expect(r.status).toBe(200)
+    expect(j.mailed).toBe(true)
+    const mails = outbox(sqlite)
+    expect(mails.length).toBe(2)
+    const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === 'owner@example.test')!]
+    expect(toBooker.subject).toBe('Your 1st discussion with Rajat Sir is booked')
+    expect(toBooker.body).toContain('Dear Asha Verma,')
+    expect(toBooker.body).toContain('11:00 to 11:30 AM India time (11:30 AM in Bangladesh)')
+    expect(toBooker.body).toContain(`Your booking number is ${j.ref}.`)
+    expect(toBooker.body).toContain('Rajat Sir will call you on 9876543210')
+    expect(toBooker.body).not.toMatch(/\b(we|our|us)\b/i)
+    expect(toBooker.body).not.toMatch(/\bRs\b|\bfree\b/i)
+    expect(toOwner.subject).toBe(`New 1st discussion: ${addDays(T, 40)} - Asha Verma`)
+    expect(toOwner.body).toContain(j.ref)
+    for (const s of ['Asha Verma', '9876543210', 'asha@startup.test', 'Seed round for a farm-tech app']) expect(toOwner.body).toContain(s)
+    // the stored booking and the mail agree on the number
+    expect(rows(sqlite)[0]!.id!.slice(0, 8).toUpperCase()).toBe(j.ref)
+  })
+
+  test('a mail that fails never fails or undoes the booking, and the page is not told a confirmation went out', async () => {
+    const real = globalThis.fetch
+    globalThis.fetch = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch
+    try {
+      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', RESEND_API_KEY: 're_test' })
+      const r = await handleBooking(req(body()), env, NOW)
+      expect(r.status).toBe(200)
+      expect(((await r.json()) as { mailed: boolean }).mailed).toBe(false)
+      expect(rows(sqlite).length).toBe(1)
+      globalThis.fetch = (async () => { throw new Error('network down') }) as unknown as typeof fetch
+      const { env: env2, sqlite: s2 } = makeEnv({ BOOKING_MAIL_LIVE: '1', RESEND_API_KEY: 're_test' })
+      expect((await handleBooking(req(body()), env2, NOW)).status).toBe(200)
+      expect(rows(s2).length).toBe(1)
+    } finally {
+      globalThis.fetch = real
+    }
+  })
+
+  test('switch on but no mail key and no stub mode: nothing is sent and the page is not told it was', async () => {
+    const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: undefined })
+    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { mailed: boolean }
+    expect(j.mailed).toBe(false)
+    expect(rows(sqlite).length).toBe(1)
+  })
+
+  test('a refused booking (bad mobile) or a taken slot sends no mail', async () => {
+    const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1' })
+    expect((await handleBooking(req(body({ mobile: '12345' })), env, NOW)).status).toBe(422)
+    expect(outbox(sqlite)).toEqual([])
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    expect(outbox(sqlite).length).toBe(2)
+    expect((await handleBooking(req(body({ email: 'other@x.test' }), '203.0.113.8'), env, NOW)).status).toBe(409)
+    expect(outbox(sqlite).length).toBe(2)
+  })
+})

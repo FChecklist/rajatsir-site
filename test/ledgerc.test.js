@@ -22,7 +22,7 @@ const realFetch = globalThis.fetch;
 beforeEach(() => {
   const d = makeD1(); raw = d.raw;
   orders = {}; payments = {}; sent = []; calls = []; centralOrders = []; summaries = []; summaryStatus = 200; centralUp = true;
-  env = { DB: d.db, AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RAZORPAY_WEBHOOK_SECRET: WHSEC, OWNER_LEDGER_KEY: OWNER, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", ACCESS_SECRET: "shared-secret-xyz", APP_URL: "https://app.example" };
+  env = { DB: d.db, AUTH_SECRET, RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: SECRET, RAZORPAY_WEBHOOK_SECRET: WHSEC, OWNER_LEDGER_KEY: OWNER, RESEND_API_KEY: "re_test", OWNER_EMAIL: "owner@example.com", ACCESS_SECRET: "shared-secret-xyz", APP_URL: "https://app.example", PAY_SERVICE_KEY: "psk_coach", PAY_SERVICE_URL: "https://central.test" }; // v1.4.0 (RS-8): orders open only through the central service, so every test has its key
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url); calls.push({ url: u, init });
     if (u === "https://central.test/api/pay/order") {
@@ -62,8 +62,9 @@ describe("the id that ties A, B and C together", () => {
     expect(id).toMatch(/^sc_[0-9a-f]{16}$/); expect(txnId).toBe(`COA-${id}`);
     const p = row(id);
     expect(p).toMatchObject({ txn_id: txnId, rzp_order_id: orderId, amount_minor: 1999900, status: "created", plan: "startups_1", startups: 1, org: "FreshCart" });
-    expect(orders[orderId].notes.txn_id).toBe(txnId); expect(orders[orderId].notes.payment_ref).toBe(id); expect(orders[orderId].receipt).toBe(id);
-    expect(Object.keys(orders[orderId].notes).length).toBeLessThanOrEqual(15); // Razorpay refuses more
+    // v1.4.0 (RS-8): the order is opened by the central service, which builds the txn_id from the payment_ref this website sends and adds it to the order notes itself
+    expect(centralOrders[0].payment_ref).toBe(id); expect(txnIdOf(centralOrders[0].payment_ref)).toBe(txnId); expect(orders[orderId].receipt).toBe(id);
+    expect(Object.keys(centralOrders[0].extra_notes).length).toBeLessThanOrEqual(15); // Razorpay refuses more
   });
   test("through the central service the same payment id is sent as payment_ref (B builds the same txn_id) and the buyer's details come first", async () => {
     central();
@@ -75,7 +76,7 @@ describe("the id that ties A, B and C together", () => {
   });
   test("a payment whose order could not be opened is kept as void, never as an open payment", async () => {
     globalThis.fetch = async () => new Response(JSON.stringify({ error: {} }), { status: 400 });
-    const r = await checkout({ request: req("/api/checkout", good), env }); expect(r.status).toBe(502);
+    const r = await checkout({ request: req("/api/checkout", good), env }); expect(r.status).toBe(503); // v1.4.0 (RS-8): "try again shortly", never a direct order
     expect(raw.query("SELECT status FROM payment").all()).toEqual([{ status: "void" }]);
   });
   test("the booking works with no database at all", async () => {
@@ -248,7 +249,8 @@ describe("the month goes to the central ledger", () => {
     summaryStatus = 200; const out = await pushSummaries(env, Date.now() + SUMMARY_RETRY_MS + 1000); expect(out.pushed).toBe(2);
   });
   test("with no central key nothing is sent and nothing breaks", async () => {
-    const { orderId } = await book(); pay(orderId, "pay_PAID00001"); expect((await doVerify(orderId, "pay_PAID00001")).status).toBe(200); expect(summaries).toHaveLength(0);
+    const { orderId } = await book(); pay(orderId, "pay_PAID00001"); delete env.PAY_SERVICE_KEY; // (the booking needed the key since v1.4.0; the key is taken away before the payment is verified)
+    expect((await doVerify(orderId, "pay_PAID00001")).status).toBe(200); expect(summaries).toHaveLength(0);
   });
   test("months are Indian months: 00:30 IST on the 1st belongs to the new month", () => {
     const t = Date.UTC(2026, 9, 31, 19, 0, 0); // 2026-11-01 00:30 IST

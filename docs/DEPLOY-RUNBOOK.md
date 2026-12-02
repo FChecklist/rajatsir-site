@@ -30,7 +30,7 @@ After cutover: submit `https://www.rajatsir.com/sitemap.xml` in Google Search Co
 Open the page, press "Book your seat", type your e-mail, press "E-mail me the code". Check: the e-mail arrives (code and link), the code or the link signs you in, the pay form appears. Automated tests cannot do this on the live site because Cloudflare's real bot check does not accept automated browsers (the same flow is tested end to end locally with Cloudflare's test key). If the code e-mail does not arrive, check Resend's dashboard and that `coaching@veridian-aios.com` is still a verified sender.
 
 ## 7. Real payment test (owner only)
-Use the footer's "Test a payment (Rs 1)" and one real booking of Rs 19,999 or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.
+Use the footer's "Test a payment (₹1)" and one real booking or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.
 
 ## Rollback
 Pages project, Deployments, open the deployment that was live before the current one (the id is recorded with each release; for 1.3.1 it is 1.3.0, `199eed0b...`), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).

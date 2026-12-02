@@ -1,18 +1,24 @@
 // 1st discussion (30-minute call) booking, no payment taken here: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
-// The rules live in src/shared/booking.ts (same code as the browser). Nothing is e-mailed or texted from here:
-// the booking is only stored, and the owner reads it from the database (see docs/CHANGELOG.md, v1.1.0).
+// The rules live in src/shared/booking.ts (same code as the browser). The booking is stored first.
+// v1.4.0 (RS-3): after it is stored, a confirmation e-mail goes to the booker and an alert to the owner, through the site's existing sendMail (functions/_lib/mail.ts).
+// SWITCH: nothing is e-mailed unless the secret BOOKING_MAIL_LIVE is exactly "1" (and sendMail itself still needs RESEND_API_KEY). Off by default; the owner turns it on.
+// A mail problem never undoes or fails a booking. Nothing is texted from here.
 import type { Env } from './env'
 import { hashIp } from './security'
 import { hit } from './db'
 import { ensureSchema } from './schema'
+import { DEFAULT_OWNER, sendMail } from './mail'
+import { CONTACT } from '../../src/content/site'
 import {
   OPEN_SLOT,
   istToday,
   normaliseBooking,
   normaliseMobile,
+  prettyDate,
   slotsForDay,
   validateBooking,
   windowDates,
+  type BookingInput,
 } from '../../src/shared/booking'
 
 export const BOOKINGS_PER_IP_PER_HOUR = 3
@@ -23,6 +29,61 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
   })
+
+/** The confirmation the booker gets. Plain text; no "we"; the booking number is the same one shown on the screen. */
+export function renderBookerMail(v: BookingInput, ref: string): { subject: string; text: string } {
+  const lines = [
+    `Dear ${v.name},`,
+    '',
+    `Your 1st discussion (30 minutes) is booked for ${prettyDate(v.date)}, 11:00 to 11:30 AM India time (11:30 AM in Bangladesh).`,
+    `Rajat Sir will call you on ${normaliseMobile(v.mobile)}.`,
+    `Your booking number is ${ref}.`,
+    'Please keep your phone with you at that time.',
+    '',
+    'No payment has been taken.',
+    `Questions: reply to this e-mail or write on WhatsApp, ${CONTACT.phoneDisplay}.`,
+    '',
+    'Rajat Sir, Startup Coach',
+  ]
+  return { subject: 'Your 1st discussion with Rajat Sir is booked', text: lines.join('\n') }
+}
+
+/** The alert the owner gets, so the owner no longer has to read the database by hand. */
+export function renderOwnerBookingMail(v: BookingInput, ref: string): { subject: string; text: string } {
+  const lines = [
+    `New 1st discussion (booking number ${ref})`,
+    '',
+    `Day: ${prettyDate(v.date)}, 11:00 to 11:30 AM India time`,
+    `Name: ${v.name}`,
+    `Mobile: ${normaliseMobile(v.mobile)}`,
+    `E-mail: ${v.email}`,
+    `Project: ${v.purpose || '-'}`,
+  ]
+  return { subject: `New 1st discussion: ${v.date} - ${v.name}`, text: lines.join('\n') }
+}
+
+/**
+ * Sends the two booking e-mails when, and only when, the owner has switched them on. Returns true when the booker's confirmation really went out
+ * (so the page can say "a confirmation is on its way" only when it is true). Never throws.
+ */
+export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<boolean> {
+  if (env.BOOKING_MAIL_LIVE !== '1') return false
+  let booker = false
+  try {
+    const m = renderBookerMail(v, ref)
+    const r = await sendMail(env, v.email, m.subject, m.text, env.OWNER_EMAIL ?? DEFAULT_OWNER, now)
+    booker = r === 'sent' || r === 'stub'
+  } catch {
+    booker = false
+  }
+  try {
+    const m = renderOwnerBookingMail(v, ref)
+    await sendMail(env, env.OWNER_EMAIL ?? DEFAULT_OWNER, m.subject, m.text, v.email, now)
+  } catch {
+    /* the owner can still read the booking in the database */
+  }
+  return booker
+}
 
 /** Availability for the whole 32-day window. Reads only dates and slot keys, never a visitor's details. */
 export async function handleAvailability(env: Env, now: Date = new Date()): Promise<Response> {
@@ -89,5 +150,7 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
     if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return json(409, { ok: false, error: 'slot_taken' })
     throw e
   }
-  return json(200, { ok: true, ref: id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT })
+  const ref = id.slice(0, 8).toUpperCase()
+  const mailed = await sendBookingMails(env, v, ref, now)
+  return json(200, { ok: true, ref, date: v.date, slot: OPEN_SLOT, mailed })
 }
