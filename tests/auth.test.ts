@@ -212,19 +212,13 @@ describe('stay signed in', () => {
   })
 })
 
-describe('payment is gated on a verified e-mail', () => {
-  const body = { name: 'Asha Rao', startup: 'FreshCart', email: 'asha@example.com', phone: '+91 98765 43210', qty: 1, consent: { v: '2026-10-14', boxes: ['A', 'B', 'C'] }, t: 5000 }
-  const call = (env: object, headers: Record<string, string>) =>
-    checkout({ request: new Request('https://coach.example/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example', ...headers }, body: JSON.stringify(body) }), env } as never)
-  test('no cookie, or a cookie for another address, never reaches Razorpay', async () => {
+describe('checkout is closed (owner decision, 10 Dec 2026)', () => {
+  test('a checkout request is refused with 410 before any check, and Razorpay is never contacted', async () => {
     net = mockNetwork()
-    const { env } = makeEnv({ PAYMENT_LIVE: '1', RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's', PAY_SERVICE_KEY: 'psk_test' } as never) // v1.4.0 (RS-8): an order opens only through the central service, so the booking needs its key
-    const r = await call(env, {})
-    expect(r.status).toBe(401)
-    expect(((await r.json()) as { code: string }).code).toBe('email-not-verified')
-    const other = await handleVerifyCookie('someone@else.test')
-    expect((await call(env, { cookie: other })).status).toBe(401)
-    expect(net.calls.length).toBe(0) // Razorpay was never contacted
+    const { env } = makeEnv({ PAYMENT_LIVE: '1', RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's', PAY_SERVICE_KEY: 'psk_test' } as never)
+    const r = await checkout({ request: new Request('https://coach.example/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example' }, body: '{}' }), env } as never)
+    expect(r.status).toBe(410)
+    expect(net.calls.length).toBe(0)
   })
 })
 

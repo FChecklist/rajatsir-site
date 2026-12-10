@@ -40,7 +40,9 @@ export async function onRequestPost(ctx) {
   if (origin && origin !== url.origin) return json({ error: "Not allowed." }, 403);
   // Owner rule: payments are OFF until the owner says yes. The Razorpay and central-payment keys exist in production, so this switch is the only thing that keeps an order from being opened by hand.
   // PAYMENT_LIVE must be exactly "1" (never set in production). Otherwise nothing is checked, nothing is written and no order is opened.
-  if (env.PAYMENT_LIVE !== "1") return json({ error: "Payment on this page is not open. Rajat Sir's office confirms your booking by e-mail.", off: true }, 410);
+  // CLOSED (owner decision, 10 Dec 2026): this legacy checkout is shut for good. No order can be opened from this site; payments go only through
+  // IT Services by Rajat Agarwal. The code below is dead and kept only until it is removed in a later release.
+  return json({ error: "Payment on this page is not open. Rajat Sir's office confirms your booking by e-mail.", off: true }, 410);
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET || !env.PAY_SERVICE_KEY) return json({ error: "Online payment is being switched on. Please call +91 96503 97480 to book your seat.", off: true }, 503);
   const raw = await request.text();
   if (raw.length > 4096) return json({ error: "Request too large." }, 413);

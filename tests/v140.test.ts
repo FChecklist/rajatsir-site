@@ -95,18 +95,20 @@ describe('RS-5: booking data retention is written down', () => {
   })
 })
 
-describe('RS-6: the refund promise is replaced by kind credit wording', () => {
-  test('/terms clause 8: an amount paid and not used stays with the order as credit for 365 days', () => {
+describe('no credit promise (owner decision, 10 Dec 2026: nothing in the code backs a 365-day credit, so it is not promised)', () => {
+  test('/terms clause 8: no credit balance is held or offered; billing corrections stay', () => {
     const t = visible('terms.html')
-    expect(t).toContain('8. Cancellation and credit')
-    expect(t).toContain('An amount you have paid and not used stays with your order as credit for 365 days.')
+    expect(t).toContain('8. Cancellation and billing corrections')
+    expect(t).toContain('No credit balance is held or offered on this page.')
+    expect(t).not.toMatch(/as credit for 365 days/)
   })
   test('no performance refund, no "whole fee back", no blunt "no other refund" anywhere', () => {
     for (const f of ['pricing.html', 'terms.html', 'legal-position.html']) {
       expect([f, visible(f).match(/performance refund|earned back|whole .{0,20}back|no other refund|no refund|back at Step/i)?.[0] ?? null]).toEqual([f, null])
     }
-    expect(visible('pricing.html')).toContain('credit for 365 days')
-    expect(LLMS()).toContain('stays as credit for 365 days')
+    expect(visible('pricing.html')).not.toMatch(/credit for 365 days/)
+    expect(LLMS()).not.toMatch(/stays as credit for 365 days/)
+    expect(LLMS()).toContain('No credit balance is held.')
   })
 })
 
@@ -265,10 +267,8 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     const t = squash(legal('terms.frag.html')), l = squash(legal('legal-position.frag.html'))
     expect(t).toContain('deleted 365 days after the date of your discussion')
     expect(t).not.toMatch(/deleted after 365 days/)
-    const credit = 'An amount you have paid and not used stays with your order as credit for 365 days.'
-    expect(t.split(credit).length - 1).toBeGreaterThanOrEqual(2) // summary and clause 8.1
-    expect(l).toContain(credit)
-    expect(l).not.toMatch(/An amount paid and not used/)
+    expect(t).not.toMatch(/as credit for 365 days/) // no credit promise anywhere in the terms
+    expect(l).not.toMatch(/as credit for 365 days/)
   })
   test('the buyer e-mail of the legacy checkout has no refund-back promise and no "Rs"', () => {
     const src = readFileSync('functions/api/_confirm.js', 'utf8')
