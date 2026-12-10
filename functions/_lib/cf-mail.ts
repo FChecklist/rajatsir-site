@@ -9,7 +9,7 @@ import type { MailResult } from './mail'
 
 export const BOOKING_FROM = { address: 'booking@rajatsir.com', name: 'Rajat Agarwal, Startup Coach' } as const
 /** Replies to the booker's confirmation land here, and the owner's booking alert goes here. */
-export const BOOKING_OWNER = 'raajat.agarwal@gmail.com'
+export const BOOKING_OWNER = 'rajatsiroffice@gmail.com'
 /** The booking page waits for the answer (so "on its way" is said only when true): at most 5 seconds, and the two mails go out together, so the wait is never more than 5 seconds in all. */
 export const MAIL_TIMEOUT_MS = 5_000
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i

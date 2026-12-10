@@ -2,6 +2,8 @@
 
 Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed history is in docs/CHANGELOG.md.
 
+**Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com (was startup.rajatsir.com, still answering until DNS is moved). Booking mail (alert and the booker's Reply-To) goes to rajatsiroffice@gmail.com.
+
 ## v1.4.0 - minor release, built 2026-12-02 (status: built, awaiting audit and deploy; not deployed)
 **What.** BOSS rulings of 2 Dec 2026 applied to the site (ops-register `pending.csv` RS-1 to RS-10, compare note `state/COMPARE-RAJATSIR-2026-12-02.md` section 9).
 **RS-1 price.** /pricing, /terms, /legal-position, /llms.txt and the page titles say one thing: the 1st 30-minute discussion is written `₹1,972` (rupee sign), then "as per project". The old 12-step programme price, "only 10 seats a month", the 1 to 5 startup price table and the refund-back targets are removed.
