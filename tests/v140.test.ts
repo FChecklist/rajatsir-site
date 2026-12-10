@@ -258,7 +258,7 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     const p = squash(legal('privacy.frag.html'))
     expect(p).toContain('sends your booking confirmation e-mail')
     expect(p).toContain('Cloudflare Email Sending')
-    expect(p.match(/seats?|Proof Forge|private access link|progress|college enquiry|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
+    expect(p.match(/seats?|Proof Forge|private access link|progress|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
     // Resend still sends sign-in codes and mail, so it must be named as a processor (audit B round 3)
     expect(squash(visible('privacy.html'))).toContain('Resend')

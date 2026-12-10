@@ -15,14 +15,6 @@ export async function hit(env: Env, bucket: string, windowSeconds: number, nowMs
   return row?.hits ?? 1
 }
 
-export async function purgeOld(env: Env, now: Date): Promise<void> {
-  const cutoff = new Date(now)
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - RETENTION_MONTHS)
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM enquiries WHERE created_at < ?1').bind(cutoff.toISOString()),
-    env.DB.prepare('DELETE FROM rate_hits WHERE window_start < ?1').bind(Math.floor(now.getTime() / 1000) - 2 * 86400),
-  ])
-}
 
 export async function saveEnquiry(env: Env, id: string, v: EnquiryInput, ipHash: string, now: Date): Promise<void> {
   const ts = now.toISOString()

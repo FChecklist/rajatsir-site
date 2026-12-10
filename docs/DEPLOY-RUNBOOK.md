@@ -44,7 +44,7 @@ Use the footer's "Test a payment (₹1)" and one real booking or a refunded test
 Pages project, Deployments, open the deployment that was live before the current one (the id is recorded with each release; for 1.3.1 it is 1.3.0, `199eed0b...`), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)
-In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Enquiries older than 18 months are deleted automatically on the next submission.
+In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).
 
 ## Local run
 ```
