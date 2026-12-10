@@ -1,7 +1,7 @@
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
 // rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
 import { CONTACT, FIRST_DISCUSSION_INR, money } from '../src/content/site'
 
@@ -96,6 +96,11 @@ describe('RS-5: booking data retention is written down', () => {
 })
 
 describe('no credit promise (owner decision, 10 Dec 2026: nothing in the code backs a 365-day credit, so it is not promised)', () => {
+  test('no file the site serves or ships says a 365-day credit (public/, legal/, src/, functions/)', () => {
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f: string) => (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]))
+    const hits = ['public', 'legal', 'src', 'functions'].flatMap((d) => walk(d)).filter((f) => /\.(html|json|txt|ts|tsx|js|mjs)$/.test(f) && /credit for 365|stays with your order as credit|stays as credit/.test(readFileSync(f, 'utf8')))
+    expect(hits).toEqual([])
+  })
   test('/terms clause 8: no credit balance is held or offered; billing corrections stay', () => {
     const t = visible('terms.html')
     expect(t).toContain('8. Cancellation and billing corrections')
