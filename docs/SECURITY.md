@@ -5,7 +5,7 @@ Scope: a static one-page site plus these Functions: `POST /api/auth/start`, `POS
 ## Threats and mitigations
 | Threat | Mitigation | Proof |
 |---|---|---|
-| Fake or mistyped e-mail on a booking or enquiry | Booking, enquiry and appointment need a verified e-mail: a signed HttpOnly cookie naming exactly that address (server-checked in `checkout.js` and `enquiry.ts`) | `tests/auth.test.ts` (payment gate), `tests/enquiry.test.ts`; mutations "payment/enquiry accepts an unverified e-mail" caught |
+| Fake or mistyped e-mail on a booking or enquiry | NOT YET IN PLACE (audit B, 10 Dec 2026): booking has no verified-e-mail session and no bot check, and the booking form sends no Turnstile token. Enquiry has no verified-e-mail check either. Keep `BOOKING_MAIL_LIVE` unset until fixed. Checkout does require a verified sign-in (`functions/api/checkout.js`). |
 | Guessing the 6-digit code (1,000,000 combinations) | Policy not entropy: bound to one e-mail and one purpose, expires in 15 min, single use, 5 wrong tries lock it for 15 min, only an HMAC is stored, constant-time compare, new request replaces the old code | passcode and sign-in tests; mutations "never expires / replayed / no lockout / hash unbound" caught |
 | Sign-in link abuse | 24-byte random token, stored hashed, expires with the code, single use (also burns the code), `next` limited to three section names (no open redirect) | link tests; mutations "reusable" and "redirects anywhere" caught |
 | Mail bombing through "E-mail me the code" | Turnstile (fails closed), honeypot, 3 per e-mail, 10 per IP-hash and 300 overall per hour | start tests |

@@ -46,6 +46,10 @@ export async function handleStart(request: Request, env: Env, now: number = Date
 
   const ip = request.headers.get('CF-Connecting-IP') ?? '0.0.0.0'
   const ipHash = await hashIp(env, ip, new Date(now))
+  // Bot check first: an unverified request must not spend anyone's sign-in quota.
+  if (!(await verifyTurnstile(env, typeof b.turnstileToken === 'string' ? b.turnstileToken : '', ip))) {
+    return json(403, { ok: false, error: 'bot_check_failed' })
+  }
   const eh = (await hashSecret(env.AUTH_SECRET, 'link', 'rl', email)).slice(0, 24)
   const over =
     (await hit(env, `auth:e:${eh}`, 3600, now)) > LIMIT_START_PER_EMAIL_HOUR ||
@@ -53,9 +57,6 @@ export async function handleStart(request: Request, env: Env, now: number = Date
     (await hit(env, 'auth:all', 3600, now)) > LIMIT_START_ALL_HOUR
   if (over) return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
 
-  if (!(await verifyTurnstile(env, typeof b.turnstileToken === 'string' ? b.turnstileToken : '', ip))) {
-    return json(403, { ok: false, error: 'bot_check_failed' })
-  }
 
   const code = generateCode()
   const token = generateToken()
