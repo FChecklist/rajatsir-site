@@ -20,7 +20,7 @@ Startup founders and college students of West Bengal, Odisha (Orissa), Assam and
 
 ## Privacy, in short
 
-The privacy notice lists what is kept, why and for how long. It says personal data is not sold, no advertising is shown, and data is not used to train artificial-intelligence models. Booking details are deleted 365 days after the date of the discussion. Visitors must be 18 or older to book.
+The privacy notice lists what is kept, why and for how long. It says personal data is not sold, no advertising is shown, and data is not used to train artificial-intelligence models. Booking details are deleted 365 days after the date of the discussion, by the owner. This deletion is not yet automated. Visitors must be 18 or older to book.
 
 ## Pages
 
