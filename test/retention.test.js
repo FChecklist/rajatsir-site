@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => setSystemTime());
 describe("retention", () => {
   test("the periods are stated in the Privacy Notice, with the billing sentence, and no other wording about keeping billing data", () => {
-    expect(RETENTION).toEqual({ unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2, call_booking_days: 365 });
+    expect(RETENTION).toEqual({ unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2, call_booking_days: 365, signin_code_days: 30, login_log_days: 90 });
     const notice = readFileSync(new URL("../legal/privacy.frag.html", import.meta.url), "utf8");
     for (const t of ["30 days", "billing data is kept for audit and tax reasons", "Kept with the booking: 365 days after the date of your discussion, then deleted"]) expect(notice).toContain(t);
     // v1.4.0 (RS-5): the 1st-discussion booking row states the same number the job uses
@@ -42,7 +42,7 @@ describe("retention", () => {
   test("a dry run counts and changes nothing", async () => {
     const snap = () => JSON.stringify([rows("SELECT * FROM payment"), rows("SELECT * FROM consent_record"), rows("SELECT * FROM event_seen"), rows("SELECT * FROM checkout_hit"), rows("SELECT * FROM call_bookings")]);
     const before = snap();
-    expect(await runRetention(env, { apply: false, now: NOW })).toEqual({ unpaid_bookings_deleted: 2, consent_rows_deleted: 2, seen_events_deleted: 1, counters_deleted: 1, call_bookings_deleted: 1, enquiries_deleted: 0 });
+    expect(await runRetention(env, { apply: false, now: NOW })).toEqual({ unpaid_bookings_deleted: 2, consent_rows_deleted: 2, seen_events_deleted: 1, counters_deleted: 1, call_bookings_deleted: 1, enquiries_deleted: 0, signin_codes_deleted: 0, login_log_deleted: 0, rate_counters_deleted: 0 });
     expect(snap()).toBe(before);
   });
   test("applying removes only never-paid bookings with no attempt, and leaves every ledger row exactly as it was", async () => {
