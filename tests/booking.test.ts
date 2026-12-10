@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
 import { addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
 import { makeEnv } from './d1-shim'
+import { mintSession, COOKIE } from '../functions/_lib/session'
 
 const NOW = new Date('2026-11-28T10:00:00Z') // 15:30 in India, Saturday 28 Nov
 const T = '2026-11-28'
@@ -16,12 +17,20 @@ const body = (over: Record<string, unknown> = {}) => ({
   purpose: 'Seed round for a farm-tech app',
   ...over,
 })
-const req = (b: unknown, ip = '203.0.113.7', ct = 'application/json') =>
-  new Request('https://startup.rajatsir.test/api/booking', {
+// A verified-e-mail session for each address the tests book with (makeEnv's AUTH_SECRET is 'test-auth').
+const SESSIONS: Record<string, string> = {
+  'asha@startup.test': await mintSession('test-auth', 'asha@startup.test', Date.now()),
+  'other@x.test': await mintSession('test-auth', 'other@x.test', Date.now()),
+}
+const req = (b: unknown, ip = '203.0.113.7', ct = 'application/json', cookie?: string) => {
+  const email = typeof b === 'object' && b !== null ? String((b as { email?: string }).email ?? body().email).trim().toLowerCase() : ''
+  const sess = cookie ?? (SESSIONS[email] ? `${COOKIE}=${SESSIONS[email]}` : undefined)
+  return new Request('https://startup.rajatsir.test/api/booking', {
     method: 'POST',
-    headers: { 'content-type': ct, 'CF-Connecting-IP': ip },
+    headers: { 'content-type': ct, 'CF-Connecting-IP': ip, ...(sess ? { cookie: sess } : {}) },
     body: typeof b === 'string' ? b : JSON.stringify(b),
   })
+}
 const rows = (db: ReturnType<typeof makeEnv>['sqlite']) => db.query('SELECT * FROM call_bookings').all() as Record<string, string>[]
 
 describe('date window (India time)', () => {
@@ -406,4 +415,25 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     }
   })
 
+})
+
+describe('verified e-mail gate (audit B blocker)', () => {
+  test('no verified session: refused with email-not-verified, nothing saved, no mail', async () => {
+    const { env, sqlite } = makeEnv()
+    const r = await handleBooking(req(body(), '198.51.100.90', 'application/json', ''), env, NOW)
+    expect(r.status).toBe(401)
+    expect(((await r.json()) as { error: string }).error).toBe('email-not-verified')
+    expect(rows(sqlite).length).toBe(0)
+  })
+  test('a session for a different address does not allow this booking', async () => {
+    const { env, sqlite } = makeEnv()
+    const r = await handleBooking(req(body({ email: 'asha@startup.test' }), '198.51.100.91', 'application/json', `${COOKIE}=${SESSIONS['other@x.test']}`), env, NOW)
+    expect(r.status).toBe(401)
+    expect(rows(sqlite).length).toBe(0)
+  })
+  test('the matching verified session books normally', async () => {
+    const { env, sqlite } = makeEnv()
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    expect(rows(sqlite).length).toBe(1)
+  })
 })
