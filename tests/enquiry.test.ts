@@ -159,9 +159,17 @@ describe('contact form handler', () => {
     expect((sqlite.query('SELECT email_status s FROM enquiries').get() as { s: string }).s).toBe('not_configured')
   })
 
-  test('retention: rows older than 18 months are purged on the next submission', async () => {
+  test('retention: nothing is deleted unless the owner switch RETENTION_LIVE is 1', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
+    sqlite.query(`INSERT INTO enquiries (id,kind,name,email,phone,consent_at,ip_hash,created_at) VALUES ('old','contact','Old','o@x.test','1234567890','x','h','2025-03-01T00:00:00.000Z')`).run()
+    await handleEnquiry(post(GOOD), env, NOW)
+    expect((sqlite.query('SELECT id FROM enquiries').all() as { id: string }[]).map((r) => r.id)).toContain('old')
+  })
+
+  test('retention: rows older than 18 months are purged on the next submission', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv({ RETENTION_LIVE: '1' } as Record<string, string>)
     sqlite.query(`INSERT INTO enquiries (id,kind,name,email,phone,consent_at,ip_hash,created_at) VALUES ('old','contact','Old','o@x.test','1234567890','x','h','2025-03-01T00:00:00.000Z')`).run()
     sqlite.query(`INSERT INTO enquiries (id,kind,name,email,phone,consent_at,ip_hash,created_at) VALUES ('recent','contact','Recent','r@x.test','1234567890','x','h','2026-06-01T00:00:00.000Z')`).run()
     await handleEnquiry(post(GOOD), env, NOW)

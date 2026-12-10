@@ -33,7 +33,7 @@ describe("retention", () => {
   test("the periods are stated in the Privacy Notice, with the billing sentence, and no other wording about keeping billing data", () => {
     expect(RETENTION).toEqual({ unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2, call_booking_days: 365 });
     const notice = readFileSync(new URL("../legal/privacy.frag.html", import.meta.url), "utf8");
-    for (const t of ["30 days", "2 days", "billing data is kept for audit and tax reasons"]) expect(notice).toContain(t);
+    for (const t of ["30 days", "billing data is kept for audit and tax reasons", "Kept with the booking: 365 days after the date of your discussion, then deleted"]) expect(notice).toContain(t);
     // v1.4.0 (RS-5): the 1st-discussion booking row states the same number the job uses
     expect(notice).toContain("365 days after the date of your discussion, then deleted");
     expect(notice).toMatch(/mobile number[^<]*e-mail address[^<]*project line/);

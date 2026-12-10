@@ -60,6 +60,7 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   await saveEnquiry(env, id, v, ipHash, now)
   const status = await sendOwnerMail(env, v, id, now)
   await setEmailStatus(env, id, status)
-  await purgeOld(env, now)
+  // Deleting old enquiries is an owner decision: it runs only when the owner's retention switch is on, never on an ordinary visitor's request.
+  if (env.RETENTION_LIVE === '1') await purgeOld(env, now)
   return json(200, { ok: true, ref: id.slice(0, 8) })
 }
