@@ -6,7 +6,7 @@ The visitor-facing text is on the site at `/privacy` (source: `legal/privacy.fra
 |---|---|
 | Booking data (1st discussion) | Name, verified e-mail, mobile, the day and time chosen, the project line if given, and the booking number. No consent boxes and no payment on this form. Kept 365 days after the day of the discussion, then deleted by the owner's retention job (the job is run by the owner; it is not scheduled yet). |
 | Sign-in data | The e-mail address; HMAC of the 6-digit code and link token (never the digits); 15-minute life; a log line per issue/attempt/success keyed by a one-way e-mail code, no digits. |
-| College enquiry / appointment | Name, verified e-mail, phone, institute, role, optional date/time/message, consent time, salted IP hash. **Deleted automatically after 18 months.** |
+| College enquiry / appointment | Name, verified e-mail, phone, institute, role, optional date/time/message, consent time, salted IP hash. **Deleted 18 months after it was sent, by the owner's retention job (not yet scheduled).** |
 | IP address | Never stored. Daily-rotating salted HMAC (rate limits). |
 | Consent | Unticked boxes; checked in the browser and on the server (422 without it). |
 | Cookies | One essential signed sign-in cookie, set only after the visitor verifies an e-mail, up to 400 days, renewed on use, removed by "Use another e-mail". No advertising or analytics cookies. Razorpay and Turnstile may set technical cookies. |

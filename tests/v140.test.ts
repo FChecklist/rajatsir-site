@@ -258,9 +258,11 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     const p = squash(legal('privacy.frag.html'))
     expect(p).toContain('sends your booking confirmation e-mail')
     expect(p).toContain('Cloudflare Email Sending')
-    expect(p.match(/seats?|Proof Forge|private access link|progress|college enquiry|appointment|Student Success Workshop|sign-in|Resend|passphrase|startup name/i)?.[0] ?? null).toBeNull()
+    expect(p.match(/seats?|Proof Forge|private access link|progress|college enquiry|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
-    expect(squash(visible('privacy.html'))).not.toMatch(/Resend|\bseats?\b/i)
+    // Resend still sends sign-in codes and mail, so it must be named as a processor (audit B round 3)
+    expect(squash(visible('privacy.html'))).toContain('Resend')
+    expect(squash(visible('privacy.html'))).not.toMatch(/\bseats?\b/i)
   })
   test('the success card does not say the booking is confirmed; the office confirms by e-mail, and "on its way" stays tied to mailed', () => {
     const src = readFileSync('src/components/CallBooking.tsx', 'utf8')

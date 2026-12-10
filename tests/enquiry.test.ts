@@ -1,3 +1,4 @@
+import { runRetention } from '../functions/api/_retention.js'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { handleEnquiry, LIMIT_PER_IP_PER_HOUR } from '../functions/_lib/enquiry'
@@ -167,15 +168,18 @@ describe('contact form handler', () => {
     expect((sqlite.query('SELECT id FROM enquiries').all() as { id: string }[]).map((r) => r.id)).toContain('old')
   })
 
-  test('retention: rows older than 18 months are purged on the next submission', async () => {
+  test('retention: a visitor submission never deletes old enquiries; only the owner job does, and only when applied', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv({ RETENTION_LIVE: '1' } as Record<string, string>)
     sqlite.query(`INSERT INTO enquiries (id,kind,name,email,phone,consent_at,ip_hash,created_at) VALUES ('old','contact','Old','o@x.test','1234567890','x','h','2025-03-01T00:00:00.000Z')`).run()
-    sqlite.query(`INSERT INTO enquiries (id,kind,name,email,phone,consent_at,ip_hash,created_at) VALUES ('recent','contact','Recent','r@x.test','1234567890','x','h','2026-06-01T00:00:00.000Z')`).run()
     await handleEnquiry(post(GOOD), env, NOW)
-    const ids = (sqlite.query('SELECT id FROM enquiries').all() as { id: string }[]).map((r) => r.id)
-    expect(ids).not.toContain('old')
-    expect(ids).toContain('recent')
+    const idsNow = () => (sqlite.query('SELECT id FROM enquiries').all() as { id: string }[]).map((r) => r.id)
+    expect(idsNow()).toContain('old') // the visitor path does not purge
+    const dry = await runRetention(env, { apply: false, now: NOW.getTime() })
+    expect(dry.enquiries_deleted).toBe(1)
+    expect(idsNow()).toContain('old') // a dry run changes nothing
+    await runRetention(env, { apply: true, now: NOW.getTime() })
+    expect(idsNow()).not.toContain('old')
   })
 
   test('IP hash is stable within a day and rotates the next day', async () => {

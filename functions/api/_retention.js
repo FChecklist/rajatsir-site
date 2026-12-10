@@ -14,6 +14,8 @@ const UNPAID = "status IN ('created','void') AND rzp_payment_id IS NULL AND crea
 const noTable = async (f) => { try { return await f(); } catch (e) { if (/no such table/i.test(String(e?.message ?? e))) return 0; throw e; } };
 
 export async function runRetention(env, { apply = false, now = Date.now() } = {}) {
+  // College enquiries: 18 months after they were sent (the same cut-off the old automatic purge used). Only this owner job deletes them.
+  const enqCut = new Date(now); enqCut.setUTCMonth(enqCut.getUTCMonth() - 18); const cutEnq = enqCut.toISOString();
   const db = env.DB, R = RETENTION, cutB = now - R.unpaid_booking_days * DAY, cutE = now - R.seen_event_days * DAY, hourC = Math.floor((now - R.counter_days * DAY) / 3600_000), cutCall = new Date(now - R.call_booking_days * DAY).toISOString().slice(0, 10); // slot_date is YYYY-MM-DD (India date of the call)
   const n = async (sql, ...a) => (await db.prepare(sql).bind(...a).first())?.n ?? 0, del = async (sql, ...a) => (await db.prepare(sql).bind(...a).run())?.meta?.changes ?? 0;
   if (!apply) return {
@@ -22,11 +24,13 @@ export async function runRetention(env, { apply = false, now = Date.now() } = {}
     seen_events_deleted: await n("SELECT COUNT(*) AS n FROM event_seen WHERE seen_ms<?", cutE),
     counters_deleted: await n("SELECT COUNT(*) AS n FROM checkout_hit WHERE hour<?", hourC),
     call_bookings_deleted: await noTable(() => n("SELECT COUNT(*) AS n FROM call_bookings WHERE slot_date<?", cutCall)),
+    enquiries_deleted: await noTable(() => n("SELECT COUNT(*) AS n FROM enquiries WHERE created_at<?", cutEnq)),
   };
   const consent_rows_deleted = await del(`DELETE FROM consent_record WHERE payment_id IN (SELECT id FROM payment WHERE ${UNPAID})`, cutB);
   return {
     unpaid_bookings_deleted: await del(`DELETE FROM payment WHERE ${UNPAID}`, cutB), consent_rows_deleted,
     seen_events_deleted: await del("DELETE FROM event_seen WHERE seen_ms<?", cutE), counters_deleted: await del("DELETE FROM checkout_hit WHERE hour<?", hourC),
     call_bookings_deleted: await noTable(() => del("DELETE FROM call_bookings WHERE slot_date<?", cutCall)),
+    enquiries_deleted: await noTable(() => del("DELETE FROM enquiries WHERE created_at<?", cutEnq)),
   };
 }

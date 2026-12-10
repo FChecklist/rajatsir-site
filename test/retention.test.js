@@ -42,7 +42,7 @@ describe("retention", () => {
   test("a dry run counts and changes nothing", async () => {
     const snap = () => JSON.stringify([rows("SELECT * FROM payment"), rows("SELECT * FROM consent_record"), rows("SELECT * FROM event_seen"), rows("SELECT * FROM checkout_hit"), rows("SELECT * FROM call_bookings")]);
     const before = snap();
-    expect(await runRetention(env, { apply: false, now: NOW })).toEqual({ unpaid_bookings_deleted: 2, consent_rows_deleted: 2, seen_events_deleted: 1, counters_deleted: 1, call_bookings_deleted: 1 });
+    expect(await runRetention(env, { apply: false, now: NOW })).toEqual({ unpaid_bookings_deleted: 2, consent_rows_deleted: 2, seen_events_deleted: 1, counters_deleted: 1, call_bookings_deleted: 1, enquiries_deleted: 0 });
     expect(snap()).toBe(before);
   });
   test("applying removes only never-paid bookings with no attempt, and leaves every ledger row exactly as it was", async () => {

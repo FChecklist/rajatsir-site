@@ -24,5 +24,5 @@ describe('sitekey guard', () => {
     const r = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', 'dist-guard-check'], { env, encoding: 'utf8' })
     expect(r.status).not.toBe(0)
     expect((r.stdout ?? '') + (r.stderr ?? '')).toContain('sitekey guard')
-  })
+  }, 120000) // a real vite build takes longer than the 5s default
 })
