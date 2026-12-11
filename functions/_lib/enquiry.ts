@@ -2,7 +2,7 @@ import type { Env } from './env'
 import { normalise, validateEnquiry } from '../../src/shared/enquiry'
 import { hashIp } from './security'
 import { sessionMatches } from './session'
-import { hit, purgeOld, saveEnquiry, setEmailStatus } from './db'
+import { hit, saveEnquiry, setEmailStatus } from './db'
 import { sendOwnerMail } from './mail'
 import { ensureSchema } from './schema'
 
@@ -60,6 +60,5 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   await saveEnquiry(env, id, v, ipHash, now)
   const status = await sendOwnerMail(env, v, id, now)
   await setEmailStatus(env, id, status)
-  await purgeOld(env, now)
   return json(200, { ok: true, ref: id.slice(0, 8) })
 }

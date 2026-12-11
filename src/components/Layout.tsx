@@ -100,11 +100,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
                 <li><a href={`${ITS}/about/`}>About</a></li>
                 <li><a href={`${ITS}/contact/`}>Contact and grievance</a></li>
               </ul>
-              <p className="uft pay-t">Payments</p>
-              <p>Safe online payment through Razorpay.</p>
-              <a className="btn btn-primary small" href={`${ITS}/paytest/?from=COA`}>
-                Test a payment (₹1)
-              </a>
+
             </div>
           </div>
           <div className="ufl">

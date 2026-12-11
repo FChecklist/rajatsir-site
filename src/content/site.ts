@@ -3,7 +3,7 @@ export const SITE = {
   name: 'Rajat Sir',
   brand: 'Rajat Agarwal, Startup Coach',
   title: 'Rajat Sir | Startup Coach and Student Success Workshop',
-  origin: 'https://startup.rajatsir.com',
+  origin: 'https://startupcoach.rajatsir.com',
   tagline: 'Startup coaching for founders and the practical success workshop for college students.',
 }
 

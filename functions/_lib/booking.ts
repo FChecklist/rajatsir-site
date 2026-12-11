@@ -5,6 +5,7 @@
 // A mail problem never undoes or fails a booking. Nothing is texted from here.
 import type { Env } from './env'
 import { hashIp } from './security'
+import { sessionMatches } from './session'
 import { hit } from './db'
 import { ensureSchema } from './schema'
 import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
@@ -127,6 +128,11 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   const v = normaliseBooking(raw)
   const errors = validateBooking(v, now)
   if (Object.keys(errors).length) return json(422, { ok: false, error: 'validation', fields: errors })
+  // Only an e-mail address verified in this browser (6-digit code or sign-in link, after the bot check) may book.
+  // This stops anyone sending confirmation or alert mail to a stranger's address, and stops the daily booking quota being used up by bots.
+  if (!(await sessionMatches(env.AUTH_SECRET, request, v.email, now.getTime()))) {
+    return json(401, { ok: false, error: 'email-not-verified' })
+  }
 
   const ip = request.headers.get('CF-Connecting-IP') ?? '0.0.0.0'
   let ipHash: string

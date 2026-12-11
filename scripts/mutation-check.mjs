@@ -9,7 +9,7 @@ const MUTATIONS = [
   ['raw IP stored instead of hash', 'functions/_lib/enquiry.ts', 'ipHash = await hashIp(env, ip, now)', 'ipHash = ip'],
   ['honeypot ignored', 'functions/_lib/enquiry.ts', "if (typeof raw.website === 'string' && raw.website.trim() !== '') return json(200, { ok: true })", ''],
   ['consent not required', 'src/shared/enquiry.ts', 'if (!v.consent) e.consent', 'if (false) e.consent'],
-  ['retention purge removed', 'functions/_lib/enquiry.ts', 'await purgeOld(env, now)', ''],
+  ['owner retention job deletes on a dry run', 'functions/api/_retention.js', 'if (!apply) return {', 'if (false) return {'],
   ['subject newlines not stripped', 'functions/_lib/mail.ts', "const oneLine = (s: string) => s.replace(/[\\r\\n]+/g, ' ').slice(0, 120)", 'const oneLine = (s: string) => s'],
   ['mail sent as HTML', 'functions/_lib/mail.ts', 'subject: subj,', 'subject: subj, html: text,'],
   ['past appointment dates accepted', 'src/shared/enquiry.ts', 'else if (d.getTime() < t)', 'else if (false)'],

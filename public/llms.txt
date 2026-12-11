@@ -16,16 +16,16 @@ Startup founders and college students of West Bengal, Odisha (Orissa), Assam and
 ## Price
 
 - The 1st discussion (30 minutes) costs ₹1,972. Fees after that are as per project, agreed before you pay.
-- An amount paid and not used stays as credit for 365 days.
+- No credit balance is held. A wrong or double charge is returned (Terms clause 8.2).
 
 ## Privacy, in short
 
-The privacy notice lists what is kept, why and for how long. It says personal data is not sold, no advertising is shown, and data is not used to train artificial-intelligence models. Booking details are deleted 365 days after the date of the discussion. Visitors must be 18 or older to book.
+The privacy notice lists what is kept, why and for how long. It says personal data is not sold, no advertising is shown, and data is not used to train artificial-intelligence models. Booking details are deleted 365 days after the date of the discussion, by the owner. This deletion is not yet automated. Visitors must be 18 or older to book.
 
 ## Pages
 
-- [Home, the story and booking](https://startup.rajatsir.com/)
-- [Pricing](https://startup.rajatsir.com/pricing)
-- [Terms and Conditions](https://startup.rajatsir.com/terms)
-- [Legal Position Statement](https://startup.rajatsir.com/legal-position)
-- [Privacy Notice](https://startup.rajatsir.com/privacy)
+- [Home, the story and booking](https://startupcoach.rajatsir.com/)
+- [Pricing](https://startupcoach.rajatsir.com/pricing)
+- [Terms and Conditions](https://startupcoach.rajatsir.com/terms)
+- [Legal Position Statement](https://startupcoach.rajatsir.com/legal-position)
+- [Privacy Notice](https://startupcoach.rajatsir.com/privacy)

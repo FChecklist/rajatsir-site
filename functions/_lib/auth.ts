@@ -10,6 +10,7 @@ import { ensureSchema } from './schema'
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/
 export const LIMIT_START_PER_EMAIL_HOUR = 3
 export const LIMIT_START_PER_IP_HOUR = 10
+export const LIMIT_START_PER_EMAIL_DAY = 10 // audit B round 5: no more than 10 sign-in mails a day to one address, however many Turnstile tokens are solved
 export const LIMIT_START_ALL_HOUR = 300
 const NEXT = new Set(['book', 'contact', 'top'])
 
@@ -46,16 +47,18 @@ export async function handleStart(request: Request, env: Env, now: number = Date
 
   const ip = request.headers.get('CF-Connecting-IP') ?? '0.0.0.0'
   const ipHash = await hashIp(env, ip, new Date(now))
+  // Bot check first: an unverified request must not spend anyone's sign-in quota.
+  if (!(await verifyTurnstile(env, typeof b.turnstileToken === 'string' ? b.turnstileToken : '', ip))) {
+    return json(403, { ok: false, error: 'bot_check_failed' })
+  }
   const eh = (await hashSecret(env.AUTH_SECRET, 'link', 'rl', email)).slice(0, 24)
   const over =
     (await hit(env, `auth:e:${eh}`, 3600, now)) > LIMIT_START_PER_EMAIL_HOUR ||
+    (await hit(env, `auth:d:${eh}`, 86400, now)) > LIMIT_START_PER_EMAIL_DAY ||
     (await hit(env, `auth:i:${ipHash}`, 3600, now)) > LIMIT_START_PER_IP_HOUR ||
     (await hit(env, 'auth:all', 3600, now)) > LIMIT_START_ALL_HOUR
   if (over) return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
 
-  if (!(await verifyTurnstile(env, typeof b.turnstileToken === 'string' ? b.turnstileToken : '', ip))) {
-    return json(403, { ok: false, error: 'bot_check_failed' })
-  }
 
   const code = generateCode()
   const token = generateToken()
@@ -106,12 +109,15 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
   const wrong = json(401, { ok: false, error: 'wrong_code' })
   if (!row || row.used_ms || row.expires_ms < now) return wrong
   if (row.locked_until_ms > now) return json(429, { ok: false, error: 'locked' })
+  // Count the attempt first, atomically, so parallel guesses cannot all slip past the limit (audit B round 5).
+  const counted = await env.DB.prepare('UPDATE email_login SET tries = tries + 1 WHERE email=?1 RETURNING tries').bind(email).first<{ tries: number }>()
+  const attempts = counted?.tries ?? row.tries + 1
+  if (attempts > MAX_TRIES) return json(429, { ok: false, error: 'locked' })
   const supplied = isCodeShape(b.code) ? b.code : '000000x'
   const ok = safeEqual(await hashSecret(env.AUTH_SECRET, 'code', email, supplied), row.code_hash) && isCodeShape(b.code)
   if (!ok) {
-    const tries = row.tries + 1
-    const lock = tries >= MAX_TRIES ? now + LOCK_MS : 0
-    await env.DB.prepare('UPDATE email_login SET tries=?1, locked_until_ms=?2 WHERE email=?3').bind(tries, lock, email).run()
+    const lock = attempts >= MAX_TRIES ? now + LOCK_MS : 0
+    if (lock) await env.DB.prepare('UPDATE email_login SET locked_until_ms=?1 WHERE email=?2').bind(lock, email).run()
     await log(env, now, email, lock ? 'locked' : 'wrong')
     return lock ? json(429, { ok: false, error: 'locked' }) : wrong
   }

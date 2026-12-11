@@ -16,12 +16,12 @@ Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` are onl
 4. Live checks: pages, redirects, headers, `/api/auth/start` with a bad bot token = 403, `/api/checkout` without a verified e-mail = 401, owner ledger without key = 404, all five in-page anchors land under the header (`docs/evidence/live-http-check.txt`, `live-check.mjs.txt`).
 
 ## 4b. Steps for v1.4.0 (owner or BOSS, before and at deploy; none of this is done yet)
-1. **Booking e-mail sender.** In the Cloudflare dashboard (Email, Email Sending) onboard `rajatsir.com` for sending and add the DNS records it asks for. The sender is `booking@rajatsir.com`. Replies go to `raajat.agarwal@gmail.com` through the Reply-To header.
+1. **Booking e-mail sender.** In the Cloudflare dashboard (Email, Email Sending) onboard `rajatsir.com` for sending and add the DNS records it asks for. The sender is `booking@rajatsir.com`. Replies go to `rajatsiroffice@gmail.com` through the Reply-To header.
 2. **Pages secrets** on project `rajat-agarwal-startup-coach` (names only here, values never in git): `CLOUDFLARE_EMAIL_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. **The switch.** Set `BOOKING_MAIL_LIVE` to exactly `1` only at deploy time. Any other value, or unset, means no booking e-mail is sent and the page does not say a confirmation is on its way.
-4. **After deploy:** make one real test booking and check that the booker gets the confirmation, `raajat.agarwal@gmail.com` gets the alert, and a reply to the booker's mail reaches that Gmail.
+4. **After deploy:** make one real test booking and check that the booker gets the confirmation, `rajatsiroffice@gmail.com` gets the alert, and a reply to the booker's mail reaches that Gmail.
 5. **Retention job (owner runs it).** The 365-day promise in the Terms and the Privacy Notice (booking details deleted 365 days after the date of the discussion) is kept only if the job runs. The owner calls `POST /api/owner/retention` with the header `Authorization: Bearer <OWNER_LEDGER_KEY>`; without `?apply=1` it only counts, and it deletes only when the call has `?apply=1` **and** the secret `RETENTION_LIVE` is `1`. It is **not scheduled yet**: schedule it (for example weekly) before the 365-day promise is relied on, and until then run it by hand at least monthly.
-6. **`PAYMENT_LIVE`: never set until the owner says yes.** The old online payment entry (`/api/checkout`) answers 410 unless `PAYMENT_LIVE` is exactly `1`. Leave it unset in production. The Razorpay and central-payment keys are present there, so this switch is the only thing that keeps an order from being opened by hand.
+6. **Checkout is closed (owner decision, 10 Dec 2026).** `/api/checkout` answers 410 whatever `PAYMENT_LIVE` is set to, so no order can be opened from this site. `PAYMENT_LIVE` no longer has any effect. Payments go only through IT Services by Rajat Agarwal.
 
 ## 5. DNS cutover (owner, when ready)
 rajatsir.com's DNS is at BigRock; the zone is not in the Cloudflare account. Pick one:
@@ -44,7 +44,7 @@ Use the footer's "Test a payment (₹1)" and one real booking or a refunded test
 Pages project, Deployments, open the deployment that was live before the current one (the id is recorded with each release; for 1.3.1 it is 1.3.0, `199eed0b...`), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)
-In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Enquiries older than 18 months are deleted automatically on the next submission.
+In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).
 
 ## Local run
 ```

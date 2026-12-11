@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
+import { useVerifiedEmail } from '../lib/session'
+import { VerifyEmail } from './VerifyEmail'
 
 interface Day {
   date: string
@@ -26,6 +28,8 @@ export function CallBooking() {
   const [banner, setBanner] = useState('')
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
+  // The e-mail must be verified in this browser before a booking is sent (the server checks the same cookie).
+  const { email: verified, setEmail: setVerified } = useVerifiedEmail()
 
   async function load() {
     try {
@@ -60,6 +64,10 @@ export function CallBooking() {
       setBanner('Please fix the highlighted boxes.')
       return
     }
+    if (!verified) {
+      setBanner('Please verify your e-mail first (step 3).')
+      return
+    }
     setSending(true)
     try {
       const r = await fetch('/api/booking', {
@@ -74,6 +82,9 @@ export function CallBooking() {
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
         await load()
+      } else if (j.error === 'email-not-verified') {
+        setVerified(null)
+        setBanner('Please verify the e-mail address you are booking with (step 3), then press the button again.')
       } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again after an hour.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
@@ -155,6 +166,7 @@ export function CallBooking() {
       </ul>
       {errors.date || errors.slot ? <p className="field-error">{errors.date ?? errors.slot}</p> : null}
 
+      {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" />}
       <h3>3. Your details</h3>
       <div className="form-grid">
         <div className="field">
@@ -185,8 +197,8 @@ export function CallBooking() {
       <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">
         {banner}
       </p>
-      <button className="btn btn-primary big" type="submit" disabled={sending || !open}>
-        {sending ? 'Booking…' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
+      <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
+        {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
       <p className="small">No payment is taken on this page. These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>

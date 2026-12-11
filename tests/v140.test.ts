@@ -1,7 +1,7 @@
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
 // rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
 import { CONTACT, FIRST_DISCUSSION_INR, money } from '../src/content/site'
 
@@ -95,18 +95,25 @@ describe('RS-5: booking data retention is written down', () => {
   })
 })
 
-describe('RS-6: the refund promise is replaced by kind credit wording', () => {
-  test('/terms clause 8: an amount paid and not used stays with the order as credit for 365 days', () => {
+describe('no credit promise (owner decision, 10 Dec 2026: nothing in the code backs a 365-day credit, so it is not promised)', () => {
+  test('no file the site serves or ships says a 365-day credit (public/, legal/, src/, functions/)', () => {
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f: string) => (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]))
+    const hits = ['public', 'legal', 'src', 'functions'].flatMap((d) => walk(d)).filter((f) => /\.(html|json|txt|ts|tsx|js|mjs)$/.test(f) && /credit for 365|stays with your order as credit|stays as credit/.test(readFileSync(f, 'utf8')))
+    expect(hits).toEqual([])
+  })
+  test('/terms clause 8: no credit balance is held or offered; billing corrections stay', () => {
     const t = visible('terms.html')
-    expect(t).toContain('8. Cancellation and credit')
-    expect(t).toContain('An amount you have paid and not used stays with your order as credit for 365 days.')
+    expect(t).toContain('8. Cancellation and billing corrections')
+    expect(t).toContain('No credit balance is held or offered on this page.')
+    expect(t).not.toMatch(/as credit for 365 days/)
   })
   test('no performance refund, no "whole fee back", no blunt "no other refund" anywhere', () => {
     for (const f of ['pricing.html', 'terms.html', 'legal-position.html']) {
       expect([f, visible(f).match(/performance refund|earned back|whole .{0,20}back|no other refund|no refund|back at Step/i)?.[0] ?? null]).toEqual([f, null])
     }
-    expect(visible('pricing.html')).toContain('credit for 365 days')
-    expect(LLMS()).toContain('stays as credit for 365 days')
+    expect(visible('pricing.html')).not.toMatch(/credit for 365 days/)
+    expect(LLMS()).not.toMatch(/stays as credit for 365 days/)
+    expect(LLMS()).toContain('No credit balance is held.')
   })
 })
 
@@ -251,9 +258,11 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     const p = squash(legal('privacy.frag.html'))
     expect(p).toContain('sends your booking confirmation e-mail')
     expect(p).toContain('Cloudflare Email Sending')
-    expect(p.match(/seats?|Proof Forge|private access link|progress|college enquiry|appointment|Student Success Workshop|sign-in|Resend|passphrase|startup name/i)?.[0] ?? null).toBeNull()
+    expect(p.match(/seats?|Proof Forge|private access link|progress|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
-    expect(squash(visible('privacy.html'))).not.toMatch(/Resend|\bseats?\b/i)
+    // Resend still sends sign-in codes and mail, so it must be named as a processor (audit B round 3)
+    expect(squash(visible('privacy.html'))).toContain('Resend')
+    expect(squash(visible('privacy.html'))).not.toMatch(/\bseats?\b/i)
   })
   test('the success card does not say the booking is confirmed; the office confirms by e-mail, and "on its way" stays tied to mailed', () => {
     const src = readFileSync('src/components/CallBooking.tsx', 'utf8')
@@ -265,10 +274,8 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     const t = squash(legal('terms.frag.html')), l = squash(legal('legal-position.frag.html'))
     expect(t).toContain('deleted 365 days after the date of your discussion')
     expect(t).not.toMatch(/deleted after 365 days/)
-    const credit = 'An amount you have paid and not used stays with your order as credit for 365 days.'
-    expect(t.split(credit).length - 1).toBeGreaterThanOrEqual(2) // summary and clause 8.1
-    expect(l).toContain(credit)
-    expect(l).not.toMatch(/An amount paid and not used/)
+    expect(t).not.toMatch(/as credit for 365 days/) // no credit promise anywhere in the terms
+    expect(l).not.toMatch(/as credit for 365 days/)
   })
   test('the buyer e-mail of the legacy checkout has no refund-back promise and no "Rs"', () => {
     const src = readFileSync('functions/api/_confirm.js', 'utf8')

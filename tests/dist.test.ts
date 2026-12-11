@@ -116,7 +116,7 @@ describe('pre-rendered output', () => {
   test('version.json is published and matches package.json', () => {
     const v = JSON.parse(read('version.json'))
     expect(v.version).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version)
-    expect(v.site).toBe('startup.rajatsir.com')
+    expect(v.site).toBe('startupcoach.rajatsir.com')
   })
 
   test('no WhatsApp anywhere, and no bank or UPI account numbers are published', () => {
@@ -160,10 +160,10 @@ describe('pre-rendered output', () => {
     }
   })
 
-  // v1.1.3: www and the apex answer 301 to startup.rajatsir.com, so the single site origin is startup.rajatsir.com.
+  // v1.1.3: www and the apex answer 301 to startupcoach.rajatsir.com, so the single site origin is startupcoach.rajatsir.com.
   // Literal strings on purpose: a test that read SITE.origin would follow a wrong value.
   describe('single site origin', () => {
-    const ORIGIN = 'https://startup.rajatsir.com'
+    const ORIGIN = 'https://startupcoach.rajatsir.com'
     const walk = (d: string): string[] =>
       readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
 
@@ -199,9 +199,9 @@ describe('pre-rendered output', () => {
 
   test('sitemap lists indexable pages only; robots points at it', () => {
     const sm = read('sitemap.xml')
-    expect(sm).toContain('https://startup.rajatsir.com/pricing')
+    expect(sm).toContain('https://startupcoach.rajatsir.com/pricing')
     expect(sm).not.toContain('thank-you')
-    expect(read('robots.txt')).toContain('Sitemap: https://startup.rajatsir.com/sitemap.xml')
+    expect(read('robots.txt')).toContain('Sitemap: https://startupcoach.rajatsir.com/sitemap.xml')
   })
 
   test('PWA: manifest with maskable icon, service worker, icons present', () => {
