@@ -1,7 +1,7 @@
 # Deploy runbook
 
 
-Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startupcoach.rajatsir.com` (owner decision 10 Dec 2026); keep www and apex in the allow-lists below anyway.
+Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startupcoach.rajatsir.com` (owner decision 10 Dec 2026); keep www and apex in any allow-list (the pay-frame allow-list is in the IT Services repo, not checked here).
 
 ## Where things are
 - Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the next deploy: deployment `b7ce5d11-a11d-4841-832c-acd3f3427ca5` (live, 1.4.0; checked read-only in Cloudflare Pages).**
@@ -30,6 +30,8 @@ Use the footer's "Test a payment (₹1)" and one real booking or a refunded test
 
 ## 5. DNS cutover (owner step, not verified in this release)
 Owner only. The DNS zone and its host are not checked in this release. This release does not change DNS.
+
+**Do these in the same sitting, or payments from rajatsir.com will not open:** add `https://www.rajatsir.com` and `https://rajatsir.com` to the IT Services pay-frame allow-list (`ALLOWED` in `payframe/pay.js` and `frame-ancestors` in `_headers`, both in the IT Services repo; not checked here). The site's own frame source is `https://itservices-rajat-agarwal.pages.dev` (public/_headers in this repo).
 
 ## Rollback
 Pages project, Deployments, open deployment `b7ce5d11` (the 1.4.0 site live before this release; same code, only the status text differs), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
