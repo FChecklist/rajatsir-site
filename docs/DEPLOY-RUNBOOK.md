@@ -1,7 +1,7 @@
 # Deploy runbook
 
 
-Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` are only a 301 redirect to `https://startup.rajatsir.com`, which is the site's single origin (canonical, sitemap, robots, llms.txt); keep www and apex in the allow-lists below anyway.
+Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startupcoach.rajatsir.com` (owner decision 10 Dec 2026); keep www and apex in the allow-lists below anyway.
 
 ## Where things are
 - Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the next deploy: deployment `b7ce5d11-a11d-4841-832c-acd3f3427ca5` (live, 1.4.0; checked read-only in Cloudflare Pages).**
@@ -29,10 +29,10 @@ Open the page, press "Book your seat", type your e-mail, press "E-mail me the co
 Use the footer's "Test a payment (₹1)" and one real booking or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.
 
 ## 5. DNS cutover (owner step, not verified in this release)
-Owner only. The DNS zone and its host are not checked in this release. Steps and their order are written in the IT Services and coach runbooks; do not change DNS from this release.
+Owner only. The DNS zone and its host are not checked in this release. This release does not change DNS.
 
 ## Rollback
-Pages project, Deployments, open the deployment that was live before this release (`b7ce5d11`, the 1.4.0 site live now; rolling back to it undoes this release), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
+Pages project, Deployments, open deployment `b7ce5d11` (the 1.4.0 site live before this release; same code, only the status text differs), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)
 In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).
