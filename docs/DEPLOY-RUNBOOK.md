@@ -5,7 +5,7 @@ Status 24 Oct 2026: **steps 1 to 4 below are DONE** (the site is live on its pag
 Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` are only a 301 redirect to `https://startup.rajatsir.com`, which is the site's single origin (canonical, sitemap, robots, llms.txt); keep www and apex in the allow-lists below anyway.
 
 ## Where things are
-- Live project: Cloudflare Pages `rajat-agarwal-startup-coach` (production = https://rajat-agarwal-startup-coach.pages.dev). Deployment `ec5f990a` is the merged site. **Rollback target: deployment `5efe8d96-f85a-4cd1-bb92-5a5178b26f06` (the Coach site before the merge).**
+- Live project: Cloudflare Pages `rajat-agarwal-startup-coach` (production = https://rajat-agarwal-startup-coach.pages.dev). Deployment `ec5f990a` is the merged site. **Rollback target for the next deploy: deployment `b7ce5d11-a11d-4841-832c-acd3f3427ca5` (live now, 1.4.0, commit 067ecc4, checked read-only in Cloudflare Pages). Previous version 1.3.1 = `c2464dde-344e-470f-82b7-553b83b584f2`. The older note naming `5efe8d96` is superseded and unverified.**
 - Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The new tables (`enquiries`, `rate_hits`, `outbox_emails`, `email_login`, `email_login_log`) are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). `migrations/0004` and `0005` are the same statements; `tests/schema.test.ts` fails if the two ever differ.
 - Proof Forge: its own project `proof-forge` (https://proof-forge.pages.dev, live, HTTP 200). The confirmation e-mail's access link points there via `APP_URL` (default). Not changed by this work.
 
