@@ -3,7 +3,7 @@
 Newest first. Dates are commit dates. What a visitor or the owner would notice, in plain words. Commit ids are from `git log`.
 
 
-## v1.4.0 - minor release, built 2026-12-02 (status: live on startupcoach.rajatsir.com, deployed 2026-12-10, Pages deployment b7ce5d11 (live); previous version 1.3.1 = c2464dde; rollback target for the next deploy = b7ce5d11). Checked read-only 11 Dec 2026: startupcoach.rajatsir.com/version.json answers 200 with version 1.4.0; its status text is still the older "awaiting audit" until this release is deployed.
+## v1.4.0 - minor release (Pages deployment b7ce5d11 live, checked read-only 11 Dec 2026; rollback target for the next deploy: b7ce5d11)
 **What.** BOSS rulings of 2 Dec 2026 applied to the site (ops-register `pending.csv` RS-1 to RS-10, compare note `state/COMPARE-RAJATSIR-2026-12-02.md` section 9).
 **RS-1 price.** /pricing, /terms, /legal-position, /llms.txt and the page titles say one thing: the 1st 30-minute discussion is written `₹1,972` (rupee sign), then "as per project". The old 12-step programme price, "only 10 seats a month", the 1 to 5 startup price table and the refund-back targets are removed.
 **RS-2 payment.** No payment code added. The pages say no payment is taken on the booking form and that Rajat Sir's office confirms the booking by e-mail. Not done: a pay link (the IT Services pay frame must list `https://startup.rajatsir.com` first: FChecklist/itservices-site PR #5, not merged, not deployed).
