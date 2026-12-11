@@ -28,8 +28,11 @@ Open the page, press "Book your seat", type your e-mail, press "E-mail me the co
 ## 7. Real payment test (owner only)
 Use the footer's "Test a payment (₹1)" and one real booking or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.
 
+## 5. DNS cutover (owner step, not verified in this release)
+Owner only. The DNS zone and its host are not checked in this release. Steps and their order are written in the IT Services and coach runbooks; do not change DNS from this release.
+
 ## Rollback
-Pages project, Deployments, open the deployment that was live before this release (`b7ce5d11`), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
+Pages project, Deployments, open the deployment that was live before this release (`b7ce5d11`, the 1.4.0 site live now; rolling back to it undoes this release), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)
 In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).
