@@ -35,7 +35,7 @@ The DNS host and zone for rajatsir.com are not checked in this release (owner to
 **Do these two things in the same sitting, or payments from rajatsir.com will not open:**
 1. IT Services site (`C:\ct\itservices-site`, `build.py`): add `https://www.rajatsir.com`, `https://rajatsir.com` and the live origin `https://startupcoach.rajatsir.com` to the pay-frame allow-list (`ALLOWED` in `payframe/pay.js` and `frame-ancestors` in `_headers`), rebuild and deploy that site. Until then booking works on the pages.dev address only.
 2. Proof Forge: if `app.rajatsir.com` should be its address, set `APP_URL=https://app.rajatsir.com` on the coach project (secret/var) so the access link uses it.
-After cutover: submit `https://www.rajatsir.com/sitemap.xml` in Google Search Console; keep the current DNS host hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
+After cutover: submit `https://startupcoach.rajatsir.com/sitemap.xml` in Google Search Console (the site's canonical origin); keep the current DNS host hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
 
 ## Rollback
 Pages project, Deployments, open deployment `b7ce5d11` (the 1.4.0 site live before this release; same code, only the status text differs), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
