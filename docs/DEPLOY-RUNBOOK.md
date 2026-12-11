@@ -15,7 +15,7 @@ Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` are onl
 3. `VITE_TURNSTILE_SITEKEY=<site key> bun run build`, all tests green, then `wrangler pages deploy dist --project-name rajat-agarwal-startup-coach --branch main`.
 4. Live checks: pages, redirects, headers, `/api/auth/start` with a bad bot token = 403, `/api/checkout` without a verified e-mail = 401, owner ledger without key = 404, all five in-page anchors land under the header (`docs/evidence/live-http-check.txt`, `live-check.mjs.txt`).
 
-## 4b. Steps for v1.4.0 (owner or BOSS, before and at deploy; the status of each step is written on its own line)
+## 4b. Steps for v1.4.0 (owner or BOSS, before and at deploy; this list does not record which steps are done)
 1. **Booking e-mail sender.** In the Cloudflare dashboard (Email, Email Sending) onboard `rajatsir.com` for sending and add the DNS records it asks for. The sender is `booking@rajatsir.com`. Replies go to `rajatsiroffice@gmail.com` through the Reply-To header.
 2. **Pages secrets** on project `rajat-agarwal-startup-coach` (names only here, values never in git): `CLOUDFLARE_EMAIL_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. **The switch.** Set `BOOKING_MAIL_LIVE` to exactly `1` only at deploy time. Any other value, or unset, means no booking e-mail is sent and the page does not say a confirmation is on its way.
