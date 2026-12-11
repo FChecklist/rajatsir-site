@@ -41,7 +41,7 @@ Open the page, press "Book your seat", type your e-mail, press "E-mail me the co
 Use the footer's "Test a payment (₹1)" and one real booking or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.
 
 ## Rollback
-Pages project, Deployments, open the deployment that was live before the current one (the id is recorded with each release; the id from an older note, `199eed0b...`, is NOT verified; use the checked ids in the rollback line above), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
+Pages project, Deployments, open the deployment that was live before this release (for the next deploy that is `b7ce5d11`, the 1.4.0 site live now; it is the rollback target, not the site being released) (the id is recorded with each release; the id from an older note, `199eed0b...`, is NOT verified; use the checked ids in the rollback line above), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)
 In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).
