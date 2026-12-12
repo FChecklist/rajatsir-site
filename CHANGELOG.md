@@ -4,6 +4,11 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.4.2 - patch release (released 12 Dec 2026; deploy recorded in ops-register releases.csv; rollback target: 97ca550b)
+**What.** (1) The sign-in code check (`/api/auth/verify`) is limited to 30 tries per internet address per hour (`functions/_lib/auth.ts`, constant `LIMIT_VERIFY_PER_IP_HOUR`). Before this, only the per-e-mail limit applied (ops-register checklist point 74, gap S19). (2) Unused files removed: `functions/api/_confirm.js` (old payment confirmation mail) and `functions/api/_consent.js` (only it used it). (3) A note in `functions/api/_ledgerc.js` lists the payment helpers that no route calls since 1.4.1; they are scheduled for removal later. (4) The wording test now checks the live booking mail text (`tests/v140.test.ts`).
+**Tests.** `tests/auth.test.ts`: the 31st code check from one address in an hour gets 429; another address is not affected.
+**Rollback.** Pages deployment 97ca550b (1.4.1, current production). Do not roll back to 4ec6c6f2.
+
 ## v1.4.1 - patch release (released 12 Dec 2026; deploy recorded in ops-register releases.csv; rollback target: ca7eb05f)
 **What.** (1) The two older payment routes, `/api/verify` and `/api/webhook`, now answer 410 for every POST, the same as `/api/checkout` (payments are off for release 1; code kept in git history at e9a0fa1). (2) The version line in `public/version.json` names the real live deployment (it still named b7ce5d11). (3) Tests: `tests/payment-switch.test.ts` checks both routes answer 410 and write no payment row.
 **Why.** Owner: payments are off for release 1, so no live payment route may stay open (coordinator order 12 Dec, ops-register `pending.csv` RS-12, RS-13).

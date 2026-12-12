@@ -277,8 +277,8 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(t).not.toMatch(/as credit for 365 days/) // no credit promise anywhere in the terms
     expect(l).not.toMatch(/as credit for 365 days/)
   })
-  test('the buyer e-mail of the legacy checkout has no refund-back promise and no "Rs"', () => {
-    const src = readFileSync('functions/api/_confirm.js', 'utf8')
+  test('the live booking e-mails (booker and owner) have no refund-back promise and no "Rs" (checked on the live code; the legacy checkout mail file was removed in 1.4.2)', () => {
+    const src = readFileSync('functions/_lib/booking.ts', 'utf8')
     expect(src).not.toMatch(/comes back|COMES BACK|Rs 9,999|"Rs "/)
   })
   test('docs/PARITY.md carries no bank account number, SWIFT or bank address; the school name is the only city word left in the docs', () => {
