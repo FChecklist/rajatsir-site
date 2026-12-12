@@ -4,7 +4,7 @@
 Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startupcoach.rajatsir.com` (owner decision 10 Dec 2026); keep www and apex in any allow-list (the pay-frame allow-list is in the IT Services repo, not checked here).
 
 ## Where things are
-- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the next deploy: deployment `b7ce5d11-a11d-4841-832c-acd3f3427ca5` (live, 1.4.0; checked read-only in Cloudflare Pages).**
+- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the next deploy: deployment `ca7eb05f` (production since 12 Dec 2026, 1.4.0 from commit e9a0fa1, Pages Functions working; checked with `wrangler pages deployment list`). Do not roll back to `4ec6c6f2` (no Pages Functions).**
 - Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The new tables (`enquiries`, `rate_hits`, `outbox_emails`, `email_login`, `email_login_log`) are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). `migrations/0004` and `0005` are the same statements; `tests/schema.test.ts` fails if the two ever differ.
 - Proof Forge: its own project `proof-forge` (https://proof-forge.pages.dev, live, HTTP 200). The confirmation e-mail's access link points there via `APP_URL` (default). Not changed by this work.
 
@@ -38,7 +38,7 @@ The DNS host and zone for rajatsir.com are not checked in this release (owner to
 After cutover: submit `https://startupcoach.rajatsir.com/sitemap.xml` in Google Search Console (the site's canonical origin); keep the current DNS host hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
 
 ## Rollback
-Pages project, Deployments, open deployment `b7ce5d11` (the 1.4.0 site live before this release; same code, only the status text differs), "Rollback to this deployment". Secrets and the database are unaffected (the new tables are harmless to the old site).
+Pages project, Deployments, open deployment `ca7eb05f` (the 1.4.0 site live since 12 Dec 2026), "Rollback to this deployment". The older `b7ce5d11` (commit 067ecc4) is the 11 Dec live site. Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)
 In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).

@@ -4,7 +4,13 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
-## v1.4.0 - minor release (Pages deployment b7ce5d11 live, checked read-only 11 Dec 2026; rollback target for the next deploy: b7ce5d11)
+## v1.4.1 - patch release (released 12 Dec 2026; deploy recorded in ops-register releases.csv; rollback target: ca7eb05f)
+**What.** (1) The two older payment routes, `/api/verify` and `/api/webhook`, now answer 410 for every POST, the same as `/api/checkout` (payments are off for release 1; code kept in git history at e9a0fa1). (2) The version line in `public/version.json` names the real live deployment (it still named b7ce5d11). (3) Tests: `tests/payment-switch.test.ts` checks both routes answer 410 and write no payment row.
+**Why.** Owner: payments are off for release 1, so no live payment route may stay open (coordinator order 12 Dec, ops-register `pending.csv` RS-12, RS-13).
+**Checks.** Personal-data and secret scan of the commit: see docs/quality and the release record in ops-register `releases.csv`. Tests and build: CI workflow on the patch branch.
+**Rollback.** Pages deployment ca7eb05f (1.4.0 from e9a0fa1, functions working). Do not roll back to 4ec6c6f2 (it has no Pages Functions and breaks the booking calendar).
+
+## v1.4.0 - minor release (Pages deployment ca7eb05f live from commit e9a0fa1 since 12 Dec 2026; before that b7ce5d11, live 11 Dec 2026)
 **What.** BOSS rulings of 2 Dec 2026 applied to the site (ops-register `pending.csv` RS-1 to RS-10, compare note `state/COMPARE-RAJATSIR-2026-12-02.md` section 9).
 **RS-1 price.** /pricing, /terms, /legal-position, /llms.txt and the page titles say one thing: the 1st 30-minute discussion is written `₹1,972` (rupee sign), then "as per project". The old 12-step programme price, "only 10 seats a month", the 1 to 5 startup price table and the refund-back targets are removed.
 **RS-2 payment.** No payment code added. The pages say no payment is taken on the booking form and that Rajat Sir's office confirms the booking by e-mail. Not done: a pay link (the IT Services pay frame must list `https://startupcoach.rajatsir.com` first (the origin in code: src/content/site.ts:6): FChecklist/itservices-site PR #5, not merged, not deployed).
