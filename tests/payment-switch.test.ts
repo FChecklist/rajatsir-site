@@ -19,3 +19,23 @@ describe('legacy checkout is closed', () => {
     })
   }
 })
+
+// Patch 1.4.1 (12 Dec 2026): the two older payment routes are closed too. No payment route stays open for release 1.
+import { onRequestPost as verify } from '../functions/api/verify.js'
+import { onRequestPost as webhook } from '../functions/api/webhook.js'
+
+const postTo = (fn: (c: unknown) => Promise<Response> | Response, path: string, env: unknown) =>
+  fn({ request: new Request('https://coach.example' + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example', 'x-razorpay-signature': 'anything' }, body: '{"event":"payment.captured"}' }), env } as never)
+
+describe('legacy payment routes are closed (1.4.1)', () => {
+  for (const [name, fn, path] of [['verify', verify, '/api/verify'], ['webhook', webhook, '/api/webhook']] as const) {
+    for (const v of [undefined, '1']) {
+      test(`${name} with PAYMENT_LIVE=${JSON.stringify(v)} answers 410 and writes nothing`, async () => {
+        const { env, sqlite } = makeEnv({ ...KEYS, RAZORPAY_WEBHOOK_SECRET: 'whsec', ...(v === undefined ? {} : { PAYMENT_LIVE: v }) } as never)
+        const res = await postTo(fn as never, path, env)
+        expect(res.status).toBe(410)
+        expect((sqlite.query("SELECT name FROM sqlite_master WHERE type='table' AND name='payments'").all() as unknown[]).length).toBe(0)
+      })
+    }
+  }
+})
