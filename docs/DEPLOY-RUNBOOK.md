@@ -4,7 +4,7 @@
 Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startupcoach.rajatsir.com` (owner decision 10 Dec 2026); keep www and apex in any allow-list (the pay-frame allow-list is in the IT Services repo, not checked here).
 
 ## Where things are
-- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the next deploy: deployment `ca7eb05f` (production since 12 Dec 2026, 1.4.0 from commit e9a0fa1, Pages Functions working; checked with `wrangler pages deployment list`). Do not roll back to `4ec6c6f2` (no Pages Functions).**
+- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the next deploy: deployment `97ca550b` (version 1.4.1, production since 12 Dec 2026, Pages Functions working; checked with `wrangler pages deployment list`). Earlier: `ca7eb05f` (1.4.0 from commit e9a0fa1). Do not roll back to `4ec6c6f2` (no Pages Functions).**
 - Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The new tables (`enquiries`, `rate_hits`, `outbox_emails`, `email_login`, `email_login_log`) are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). `migrations/0004` and `0005` are the same statements; `tests/schema.test.ts` fails if the two ever differ.
 - Proof Forge: its own project `proof-forge` (https://proof-forge.pages.dev, live, HTTP 200). The confirmation e-mail's access link points there via `APP_URL` (default). Not changed by this work.
 

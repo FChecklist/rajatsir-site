@@ -34,6 +34,8 @@ Heavy runs follow `C:\ct\HEAVY_JOB_PROTOCOL.md`: take `C:/ct/heavy.lock`, only w
 | `public/_redirects`, `public/_headers` | Old URL map and security headers |
 | `scripts/make-images.mjs` | Original images to AVIF/WebP (output committed in `public/img`) |
 | `scripts/prerender.mjs` | Static HTML generation |
-| `docs/` | PARITY, CHECKLIST, PERF, SECURITY, PRIVACY, DEPLOY-RUNBOOK, DECISIONS |
+| `docs/` | PARITY, CHECKLIST, PERF, SECURITY, PRIVACY, DEPLOY-RUNBOOK, DECISIONS, SUPPORT (draft), USER_GUIDE (draft) |
+| `docs/technical/` | COMPONENT_REGISTER, COMPONENT_WIRING_MAP, FILE_PATH_REGISTER, SCREEN_REGISTER |
+| `docs/quality/` | REQUIREMENT_TRACEABILITY_MATRIX, SCAN-1.4.1 |
 
 The legacy mirror (`C:\ct\legacy-mirror`) is read-only source material and is not in this repo.

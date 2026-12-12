@@ -4,7 +4,7 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
-## v1.4.2 - patch release (12 Dec 2026; follows 1.4.1, deployed at 97ca550b; the deploy record is kept in ops-register releases.csv)
+## v1.4.2 - patch release (12 Dec 2026, in this repository; follows 1.4.1, which was deployed at Pages deployment 97ca550b; the deploy record is kept in ops-register releases.csv)
 **What.** (1) The sign-in code check (`/api/auth/verify`) is limited to 30 tries per internet address per hour (`functions/_lib/auth.ts`, constant `LIMIT_VERIFY_PER_IP_HOUR`). Before this, only the per-e-mail limit applied (ops-register checklist point 74, gap S19). (2) Unused file removed: `functions/api/_confirm.js` (old payment confirmation mail). `functions/api/_consent.js` is kept: the booking form imports its consent text. (3) A note in `functions/api/_ledgerc.js` lists the payment helpers that no route calls since 1.4.1; they are scheduled for removal later. (4) The wording test now checks the live booking mail text (`tests/v140.test.ts`).
 **Tests.** `tests/auth.test.ts`: the 31st code check from one address in an hour gets 429; another address is not affected.
 **Rollback.** Pages deployment 97ca550b (version 1.4.1, the production deployment before this patch). Do not roll back to 4ec6c6f2.
