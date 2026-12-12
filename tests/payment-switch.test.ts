@@ -4,10 +4,15 @@ import { makeEnv } from './d1-shim'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
 
 
-// Counts rows in the real payment table (the ledger migration names it `payment`). 0 when the table is absent or empty.
+// Counts rows in every payment-ledger table that exists (names from migrations/0001_ledger_c.sql). 0 when none has a row.
+const LEDGER_TABLES = ['payment', 'payment_attempt', 'payment_refund', 'webhook_log', 'event_seen']
 const paymentRows = (sqlite: { query: (q: string) => { all: () => unknown[]; get: () => unknown } }) => {
-  const t = sqlite.query("SELECT name FROM sqlite_master WHERE type='table' AND name='payment'").all()
-  return t.length ? (sqlite.query('SELECT COUNT(*) AS n FROM payment').get() as { n: number }).n : 0
+  let total = 0
+  for (const t of LEDGER_TABLES) {
+    if (sqlite.query(`SELECT name FROM sqlite_master WHERE type='table' AND name='${t}'`).all().length)
+      total += (sqlite.query(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n
+  }
+  return total
 }
 
 const KEYS = { RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's', PAY_SERVICE_KEY: 'psk_test' }
