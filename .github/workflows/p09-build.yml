@@ -1,4 +1,4 @@
-# P09 RajatSir build check (v1.4.0 at e9a0fa1). Builds the production site with the public
+# P09 RajatSir build check (patch 1.4.1). Builds the production site with the public
 # Turnstile site key, runs the tests against that build, and uploads dist/ as an artifact.
 # The Turnstile site key is public (it is in the live form code), so it is not a secret.
 # The build does not print it. Deploy is done by hand from the artifact, not by this workflow.
@@ -42,5 +42,5 @@ jobs:
           git config user.email github-actions@users.noreply.github.com
           git checkout -q -b dist-141
           git add -A
-          git commit -q -m "dist build of e9a0fa1 with the public site key (CI run ${GITHUB_RUN_ID})"
+          git commit -q -m "dist build of ${GITHUB_SHA} with the public site key (CI run ${GITHUB_RUN_ID})"
           git push -q -f "https://x-access-token:${GH_TOKEN_PUSH}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/build/p09-dist-141

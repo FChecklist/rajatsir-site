@@ -3,6 +3,13 @@ import { describe, expect, test } from 'bun:test'
 import { makeEnv } from './d1-shim'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
 
+
+// Counts rows in the real payment table (the ledger migration names it `payment`). 0 when the table is absent or empty.
+const paymentRows = (sqlite: { query: (q: string) => { all: () => unknown[]; get: () => unknown } }) => {
+  const t = sqlite.query("SELECT name FROM sqlite_master WHERE type='table' AND name='payment'").all()
+  return t.length ? (sqlite.query('SELECT COUNT(*) AS n FROM payment').get() as { n: number }).n : 0
+}
+
 const KEYS = { RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's', PAY_SERVICE_KEY: 'psk_test' }
 const call = (env: unknown) =>
   checkout({
@@ -15,7 +22,7 @@ describe('legacy checkout is closed', () => {
     test(`PAYMENT_LIVE=${JSON.stringify(v)} still gets 410`, async () => {
       const { env, sqlite } = makeEnv({ ...KEYS, ...(v === undefined ? {} : { PAYMENT_LIVE: v }) } as never)
       expect((await call(env)).status).toBe(410)
-      expect((sqlite.query("SELECT name FROM sqlite_master WHERE type='table' AND name='payments'").all() as unknown[]).length).toBe(0)
+      expect(paymentRows(sqlite)).toBe(0)
     })
   }
 })
@@ -34,7 +41,7 @@ describe('legacy payment routes are closed (1.4.1)', () => {
         const { env, sqlite } = makeEnv({ ...KEYS, RAZORPAY_WEBHOOK_SECRET: 'whsec', ...(v === undefined ? {} : { PAYMENT_LIVE: v }) } as never)
         const res = await postTo(fn as never, path, env)
         expect(res.status).toBe(410)
-        expect((sqlite.query("SELECT name FROM sqlite_master WHERE type='table' AND name='payments'").all() as unknown[]).length).toBe(0)
+        expect(paymentRows(sqlite)).toBe(0)
       })
     }
   }
