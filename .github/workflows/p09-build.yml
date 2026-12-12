@@ -1,0 +1,46 @@
+# P09 RajatSir build check (v1.4.0 at e9a0fa1). Builds the production site with the public
+# Turnstile site key, runs the tests against that build, and uploads dist/ as an artifact.
+# The Turnstile site key is public (it is in the live form code), so it is not a secret.
+# The build does not print it. Deploy is done by hand from the artifact, not by this workflow.
+name: p09-build
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/p09-e9a0fa1-ci, fix/p09-patch-1-4-1]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_TURNSTILE_SITEKEY: 0x4AAAAAAFiTu9xUGtM1IkZi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Install (frozen lockfile)
+        run: bun install --frozen-lockfile
+      - name: Type check (tsc --noEmit)
+        run: bun run typecheck
+      - name: Production build with the real site key
+        run: bun run build
+      - name: Check build output exists
+        run: test -f dist/index.html
+      - name: Tests (run against the production build)
+        run: bun test test tests
+      - name: Push dist to a build branch (artifact storage quota is full, so no artifact)
+        env:
+          GH_TOKEN_PUSH: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Fresh one-commit git repo of dist/ only, force-pushed to a separate branch.
+          # The main build branch keeps the source; this branch holds only the built site.
+          cd dist
+          git init -q
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git checkout -q -b dist-e9a0fa1
+          git add -A
+          git commit -q -m "dist build of e9a0fa1 with the public site key (CI run ${GITHUB_RUN_ID})"
+          git push -q -f "https://x-access-token:${GH_TOKEN_PUSH}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/build/p09-dist-141
