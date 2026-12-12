@@ -240,7 +240,7 @@ describe('S19 (1.4.2): code checks are limited per IP', () => {
     expect(thirtieth).not.toBe(429) // the 30th check is still allowed
     expect(last).toBe(429)
   })
-  test('another IP is not affected by the first IP reaching its limit', async () => {
+  test('another IP is not affected by the first IP reaching its limit (a global counter would fail this)', async () => {
     const { env } = makeEnv()
     for (let i = 0; i < 31; i++) await handleVerify(post({ email: `g${i}@startup.test`, code: '000000' }, '198.51.100.8', { cookie: '' }, '/api/auth/verify'), env, T0)
     const r = await handleVerify(post({ email: 'other@startup.test', code: '000000' }, '198.51.100.9', { cookie: '' }, '/api/auth/verify'), env, T0)
