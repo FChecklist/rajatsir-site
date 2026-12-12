@@ -79,7 +79,7 @@ export async function markPaid(db, paymentId, ent, central, now) {
   return before?.status === "created";
 }
 
-// ---------------------------------------------------------------- confirmation e-mails: exactly once per payment (migration 0002; see _confirm.js)
+// ---------------------------------------------------------------- confirmation e-mails: exactly once per payment (migration 0002; see the removed confirmation module)
 const MAIL_COLS = new Set(["mailed_ms", "owner_mailed_ms"]);
 /** Claims the right to send one of the payment's mails. Atomic: of any number of concurrent callers exactly one gets true. */
 export async function claimMail(db, paymentId, col, now) {
