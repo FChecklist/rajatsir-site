@@ -28,8 +28,8 @@ describe('legacy checkout is closed', () => {
 })
 
 // Patch 1.4.1 (12 Dec 2026): the two older payment routes are closed too. No payment route stays open for release 1.
-import { onRequestPost as verify } from '../functions/api/verify.js'
-import { onRequestPost as webhook } from '../functions/api/webhook.js'
+import { onRequestPost as verify, onRequest as verifyAny } from '../functions/api/verify.js'
+import { onRequestPost as webhook, onRequest as webhookAny } from '../functions/api/webhook.js'
 
 const postTo = (fn: (c: unknown) => Promise<Response> | Response, path: string, env: unknown) =>
   fn({ request: new Request('https://coach.example' + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example', 'x-razorpay-signature': 'anything' }, body: '{"event":"payment.captured"}' }), env } as never)
@@ -44,5 +44,14 @@ describe('legacy payment routes are closed (1.4.1)', () => {
         expect(paymentRows(sqlite)).toBe(0)
       })
     }
+  }
+})
+
+describe('legacy payment routes answer 404 to GET (1.4.1)', () => {
+  for (const [name, fn] of [['verify', verifyAny], ['webhook', webhookAny]] as const) {
+    test(`${name} GET is 404`, async () => {
+      const res = await (fn as never as { (c: unknown): Promise<Response> | Response })({ request: new Request('https://coach.example/api/' + name, { method: 'GET' }), env: {} } as never)
+      expect(res.status).toBe(404)
+    })
   }
 })
