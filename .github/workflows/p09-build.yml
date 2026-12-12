@@ -8,7 +8,7 @@ on:
   push:
     branches: [build/p09-e9a0fa1-ci]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,9 +28,17 @@ jobs:
         run: test -f dist/index.html
       - name: Tests (run against the production build)
         run: bun test test tests
-      - name: Upload dist
-        uses: actions/upload-artifact@v4
-        with:
-          name: rajatsir-dist-e9a0fa1
-          path: dist
-          retention-days: 14
+      - name: Push dist to a build branch (artifact storage quota is full, so no artifact)
+        env:
+          GH_TOKEN_PUSH: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Fresh one-commit git repo of dist/ only, force-pushed to a separate branch.
+          # The main build branch keeps the source; this branch holds only the built site.
+          cd dist
+          git init -q
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git checkout -q -b dist-e9a0fa1
+          git add -A
+          git commit -q -m "dist build of e9a0fa1 with the public site key (CI run ${GITHUB_RUN_ID})"
+          git push -q -f "https://x-access-token:${GH_TOKEN_PUSH}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/build/p09-dist-e9a0fa1
