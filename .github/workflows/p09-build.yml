@@ -22,6 +22,8 @@ jobs:
           bun-version: 1.4.4
       - name: Install (frozen lockfile)
         run: bun install --frozen-lockfile
+      - name: Type check (tsc --noEmit)
+        run: bun run typecheck
       - name: Production build with the real site key
         run: bun run build
       - name: Check build output exists
