@@ -1,6 +1,6 @@
-# Knowledge: startup.rajatsir.com one-page rebuild (v1.4.0, patch 1.4.1)
+# Knowledge: startup.rajatsir.com one-page rebuild (v1.4.0 and later patches)
 
-Current version: **1.4.1** (patch, released 12 Dec 2026, on the 1.4.0 site). Live 1.4.0 deployment: ca7eb05f (from commit e9a0fa1, 12 Dec 2026). Rollback target for the next deploy: ca7eb05f (do not use 4ec6c6f2: no Pages Functions).
+Versions: the version in this repository is public/version.json. The deploy record (which version is live, and when) is kept in ops-register releases.csv. Rollback target for the 1.4.2 deploy: 97ca550b (version 1.4.1, the deployment before 1.4.2). Do not use 4ec6c6f2 (no Pages Functions).
 
 **What it is.** One page: owner story, then the 1st discussion (30-minute call, ₹1,972, no payment taken on the page, fees after that "as per project"). Repo `FChecklist/rajatsir-site` (React 19, pre-rendered, Cloudflare Pages + Functions + D1 `rajat-startup-coach-ledger`, Pages project `rajat-agarwal-startup-coach`). The older `FChecklist/startup-coach-site` repo is the first (October) coach site and is not the one built here.
 
