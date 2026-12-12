@@ -24,7 +24,6 @@ No payment is taken on this page. Rajat Sir's office confirms the booking by e-m
 
 - The page says the calendar could not be loaded: refresh the page. Or write to the office using the contact in the footer.
 - The page says the slot is taken: pick another slot.
-- The page says too many requests: wait one hour and try again.
+- The page says too many requests: wait one hour and try again (limit: 3 bookings per internet address per hour).
 - You do not get the code: check spam, wait 2 minutes, press "E-mail me the code" again.
 
-Your typed details are not lost when a booking fails with an error message.
