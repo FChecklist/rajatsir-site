@@ -226,3 +226,21 @@ async function handleVerifyCookie(email: string) {
   const { mintSession } = await import('../functions/_lib/session')
   return 'rs_session=' + (await mintSession('test-auth', email, Date.now()))
 }
+
+describe('S19 (1.4.2): code checks are limited per IP', () => {
+  test('the 31st code check from one IP in an hour gets 429 (30 per hour allowed)', async () => {
+    const { env } = makeEnv()
+    let last = 0
+    for (let i = 0; i < 31; i++) {
+      const r = await handleVerify(post({ email: `guess${i}@startup.test`, code: '000000' }, '198.51.100.7', { cookie: '' }, '/api/auth/verify'), env, T0)
+      last = r.status
+    }
+    expect(last).toBe(429)
+  })
+  test('another IP is not affected by the first IP reaching its limit', async () => {
+    const { env } = makeEnv()
+    for (let i = 0; i < 31; i++) await handleVerify(post({ email: `g${i}@startup.test`, code: '000000' }, '198.51.100.8', { cookie: '' }, '/api/auth/verify'), env, T0)
+    const r = await handleVerify(post({ email: 'other@startup.test', code: '000000' }, '198.51.100.9', { cookie: '' }, '/api/auth/verify'), env, T0)
+    expect(r.status).toBe(401)
+  })
+})
