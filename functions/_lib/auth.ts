@@ -12,6 +12,8 @@ export const LIMIT_START_PER_EMAIL_HOUR = 3
 export const LIMIT_START_PER_IP_HOUR = 10
 export const LIMIT_START_PER_EMAIL_DAY = 10 // audit B round 5: no more than 10 sign-in mails a day to one address, however many Turnstile tokens are solved
 export const LIMIT_START_ALL_HOUR = 300
+// S19 (1.4.2): code checks per IP per hour. Each code gives 5 tries, so this caps guesses from one address across many e-mails.
+export const LIMIT_VERIFY_PER_IP_HOUR = 30
 const NEXT = new Set(['book', 'contact', 'top'])
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -99,10 +101,13 @@ async function signIn(env: Env, request: Request, email: string, now: number, ex
 
 /** POST /api/auth/verify { email, code } */
 export async function handleVerify(request: Request, env: Env, now: number = Date.now()): Promise<Response> {
-  if (!env.AUTH_SECRET) return json(500, { ok: false, error: 'misconfigured' })
+  if (!env.AUTH_SECRET || !env.IP_SALT_SECRET) return json(500, { ok: false, error: 'misconfigured' })
   await ensureSchema(env)
   const b = await readJson(request)
   if (!b) return json(400, { ok: false, error: 'bad_request' })
+  // S19: count every code check per IP before looking at the e-mail, so one address cannot try many e-mails.
+  const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
+  if ((await hit(env, `auth:v:${ipHash}`, 3600, now)) > LIMIT_VERIFY_PER_IP_HOUR) return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   const email = normEmail(b.email)
   const row = email ? await env.DB.prepare('SELECT * FROM email_login WHERE email=?1').bind(email).first<Row>() : null
   // Same answer whether or not a code exists for this address.

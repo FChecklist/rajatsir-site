@@ -3,6 +3,18 @@ import { describe, expect, test } from 'bun:test'
 import { makeEnv } from './d1-shim'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
 
+
+// Counts rows in every payment-ledger table that exists (names from migrations/0001_ledger_c.sql). 0 when none has a row.
+const LEDGER_TABLES = ['payment', 'payment_attempt', 'payment_refund', 'webhook_log', 'event_seen']
+const paymentRows = (sqlite: { query: (q: string) => { all: () => unknown[]; get: () => unknown } }) => {
+  let total = 0
+  for (const t of LEDGER_TABLES) {
+    if (sqlite.query(`SELECT name FROM sqlite_master WHERE type='table' AND name='${t}'`).all().length)
+      total += (sqlite.query(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n
+  }
+  return total
+}
+
 const KEYS = { RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's', PAY_SERVICE_KEY: 'psk_test' }
 const call = (env: unknown) =>
   checkout({
@@ -15,7 +27,36 @@ describe('legacy checkout is closed', () => {
     test(`PAYMENT_LIVE=${JSON.stringify(v)} still gets 410`, async () => {
       const { env, sqlite } = makeEnv({ ...KEYS, ...(v === undefined ? {} : { PAYMENT_LIVE: v }) } as never)
       expect((await call(env)).status).toBe(410)
-      expect((sqlite.query("SELECT name FROM sqlite_master WHERE type='table' AND name='payments'").all() as unknown[]).length).toBe(0)
+      expect(paymentRows(sqlite)).toBe(0)
+    })
+  }
+})
+
+// Patch 1.4.1 (12 Dec 2026): the two older payment routes are closed too. No payment route stays open for release 1.
+import { onRequestPost as verify, onRequest as verifyAny } from '../functions/api/verify.js'
+import { onRequestPost as webhook, onRequest as webhookAny } from '../functions/api/webhook.js'
+
+const postTo = (fn: (c: unknown) => Promise<Response> | Response, path: string, env: unknown) =>
+  fn({ request: new Request('https://coach.example' + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example', 'x-razorpay-signature': 'anything' }, body: '{"event":"payment.captured"}' }), env } as never)
+
+describe('legacy payment routes are closed (1.4.1)', () => {
+  for (const [name, fn, path] of [['verify', verify, '/api/verify'], ['webhook', webhook, '/api/webhook']] as const) {
+    for (const v of [undefined, '1']) {
+      test(`${name} with PAYMENT_LIVE=${JSON.stringify(v)} answers 410 and writes nothing`, async () => {
+        const { env, sqlite } = makeEnv({ ...KEYS, RAZORPAY_WEBHOOK_SECRET: 'whsec', ...(v === undefined ? {} : { PAYMENT_LIVE: v }) } as never)
+        const res = await postTo(fn as never, path, env)
+        expect(res.status).toBe(410)
+        expect(paymentRows(sqlite)).toBe(0)
+      })
+    }
+  }
+})
+
+describe('legacy payment routes answer 404 to GET (1.4.1)', () => {
+  for (const [name, fn] of [['verify', verifyAny], ['webhook', webhookAny]] as const) {
+    test(`${name} GET is 404`, async () => {
+      const res = await (fn as never as { (c: unknown): Promise<Response> | Response })({ request: new Request('https://coach.example/api/' + name, { method: 'GET' }), env: {} } as never)
+      expect(res.status).toBe(404)
     })
   }
 })

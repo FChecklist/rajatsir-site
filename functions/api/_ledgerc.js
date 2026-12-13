@@ -1,3 +1,6 @@
+// 1.4.2 note (12 Dec 2026): only pushSummaries (used by the owner-only route functions/api/owner/ledger.js) is called by a live route.
+// The payment write helpers further down (openPayment, markPaid, recordAttempt, logWebhook, recordRefund, markEventSeen) are not called by any route since 1.4.1.
+// They are kept for now and are scheduled for removal in a later patch, after the owner ledger route is reviewed.
 // LEDGER C of the Startup Coach website: its own payment ledger, connected to Razorpay (A) and to the central ledger B (IT Services by Rajat Agarwal).
 // Rule since 2026-10-13: every payment, expense, revenue and commission is tracked at A, B and C with the same ids, nothing twice, nothing unclear.
 // Same design as the five games' ledgerc.ts (spec: PAYMENT_LEDGER_ABC_SPEC_2026-10-13.md sections 2, 3, 5), written for this site's plain Pages Functions.
@@ -76,7 +79,7 @@ export async function markPaid(db, paymentId, ent, central, now) {
   return before?.status === "created";
 }
 
-// ---------------------------------------------------------------- confirmation e-mails: exactly once per payment (migration 0002; see _confirm.js)
+// ---------------------------------------------------------------- confirmation e-mails: exactly once per payment (migration 0002; see the removed confirmation module)
 const MAIL_COLS = new Set(["mailed_ms", "owner_mailed_ms"]);
 /** Claims the right to send one of the payment's mails. Atomic: of any number of concurrent callers exactly one gets true. */
 export async function claimMail(db, paymentId, col, now) {

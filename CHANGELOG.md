@@ -2,12 +2,23 @@
 
 Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed history is in docs/CHANGELOG.md.
 
-**Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com (was startup.rajatsir.com, still answering until DNS is moved). Booking mail (alert and the booker's Reply-To) goes to rajatsiroffice@gmail.com.
+**Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
-## v1.4.0 - minor release, built 2026-12-02 (status: built, awaiting audit and deploy; not deployed)
+## v1.4.2 - patch release (12 Dec 2026, in this repository; follows 1.4.1, which was deployed at Pages deployment 97ca550b; the deploy record is kept in ops-register releases.csv)
+**What.** (1) The sign-in code check (`/api/auth/verify`) is limited to 30 tries per internet address per hour (`functions/_lib/auth.ts`, constant `LIMIT_VERIFY_PER_IP_HOUR`). Before this, only the per-e-mail limit applied (ops-register checklist point 74, gap S19). (2) Unused file removed: `functions/api/_confirm.js` (old payment confirmation mail). `functions/api/_consent.js` is kept: the booking form imports its consent text. (3) A note in `functions/api/_ledgerc.js` lists the payment helpers that no route calls since 1.4.1; they are scheduled for removal later. (4) The wording test now checks the live booking mail text (`tests/v140.test.ts`).
+**Tests.** `tests/auth.test.ts`: the 31st code check from one address in an hour gets 429; another address is not affected.
+**Rollback.** Pages deployment 97ca550b (version 1.4.1, the production deployment before this patch). Do not roll back to 4ec6c6f2.
+
+## v1.4.1 - patch release (released 12 Dec 2026; deploy recorded in ops-register releases.csv; rollback target: ca7eb05f)
+**What.** (1) The two older payment routes, `/api/verify` and `/api/webhook`, now answer 410 for every POST, the same as `/api/checkout` (payments are off for release 1; code kept in git history at e9a0fa1). (2) The version line in `public/version.json` names the real live deployment (it still named b7ce5d11). (3) Tests: `tests/payment-switch.test.ts` checks both routes answer 410 and write no payment row.
+**Why.** Owner: payments are off for release 1, so no live payment route may stay open (coordinator order 12 Dec, ops-register `pending.csv` RS-12, RS-13).
+**Checks.** Personal-data and secret scan of the commit: see docs/quality and the release record in ops-register `releases.csv`. Tests and build: CI workflow on the patch branch.
+**Rollback.** Pages deployment ca7eb05f (1.4.0 from e9a0fa1, functions working). Do not roll back to 4ec6c6f2 (it has no Pages Functions and breaks the booking calendar).
+
+## v1.4.0 - minor release (Pages deployment ca7eb05f live from commit e9a0fa1 since 12 Dec 2026; before that b7ce5d11, live 11 Dec 2026)
 **What.** BOSS rulings of 2 Dec 2026 applied to the site (ops-register `pending.csv` RS-1 to RS-10, compare note `state/COMPARE-RAJATSIR-2026-12-02.md` section 9).
 **RS-1 price.** /pricing, /terms, /legal-position, /llms.txt and the page titles say one thing: the 1st 30-minute discussion is written `₹1,972` (rupee sign), then "as per project". The old 12-step programme price, "only 10 seats a month", the 1 to 5 startup price table and the refund-back targets are removed.
-**RS-2 payment.** No payment code added. The pages say no payment is taken on the booking form and that Rajat Sir's office confirms the booking by e-mail. Not done: a pay link (the IT Services pay frame must list `https://startup.rajatsir.com` first: FChecklist/itservices-site PR #5, not merged, not deployed).
+**RS-2 payment.** No payment code added. The pages say no payment is taken on the booking form and that Rajat Sir's office confirms the booking by e-mail. Not done: a pay link (the IT Services pay frame must list `https://startupcoach.rajatsir.com` first (the origin in code: src/content/site.ts:6): FChecklist/itservices-site PR #5, not merged, not deployed).
 **RS-3 e-mail.** A booking can send a confirmation to the booker and an alert to the owner, through Cloudflare Email Sending (`functions/_lib/cf-mail.ts`, not Resend; the owner's default mail provider). From `booking@rajatsir.com`; the booker's mail carries Reply-To `rajatsiroffice@gmail.com` (replies land in the owner's Gmail), the owner alert goes to `rajatsiroffice@gmail.com` with Reply-To the booker. The Pages secrets are read by name only: `CLOUDFLARE_EMAIL_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. OFF by default: only the secret `BOOKING_MAIL_LIVE` set to exactly `1` turns it on. A mail problem never fails a booking. The page shows "A confirmation is on its way" only when one was really sent.
 
 **139 mark (owner order, 25 Nov 2026).** The owner's small mark `१३९` (6 px, bold, top centre) is the first child of `<body>` on every built page, copied from corporate-tambola PR #41 (same markup and CSS); `index.html` holds the markup (so every page and the offline copy carry it) and `src/styles.css` the CSS. `tests/v140.test.ts` checks every built page.
