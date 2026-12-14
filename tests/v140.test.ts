@@ -19,7 +19,6 @@ const visible = (file: string) =>
 const markup = (file: string) => raw(file).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
 const PAGES = ROUTES.map((r) => r.file).concat('404.html')
 const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
-const PRICE = money(FIRST_DISCUSSION_INR)
 
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
   const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹/i
