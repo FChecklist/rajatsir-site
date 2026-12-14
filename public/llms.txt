@@ -8,15 +8,10 @@ Startup founders and college students of West Bengal, Odisha (Orissa), Assam and
 
 ## Booking the 1st discussion
 
-- The 1st 30 minutes call costs ₹1,972. Fees: as per project.
-- No payment is taken on the booking page. Rajat Sir's office confirms the booking by e-mail.
 - Times are in India time (IST). Bangladesh time is 30 minutes ahead of India time. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir's office will gladly help you arrange your 1st discussion. The first bookable day is 31 days from today, and the calendar shows 31 days, up to 61 days from today. The call is at 11:00 to 11:30 AM.
 - The booking form asks for a name, mobile number and e-mail, plus an optional line about the project.
 
-## Price
 
-- The 1st discussion (30 minutes) costs ₹1,972. Fees after that are as per project, agreed before you pay.
-- No credit balance is held. A wrong or double charge is returned (Terms clause 8.2).
 
 ## Privacy, in short
 
@@ -25,7 +20,6 @@ The privacy notice lists what is kept, why and for how long. It says personal da
 ## Pages
 
 - [Home, the story and booking](https://startupcoach.rajatsir.com/)
-- [Pricing](https://startupcoach.rajatsir.com/pricing)
 - [Terms and Conditions](https://startupcoach.rajatsir.com/terms)
 - [Legal Position Statement](https://startupcoach.rajatsir.com/legal-position)
 - [Privacy Notice](https://startupcoach.rajatsir.com/privacy)
