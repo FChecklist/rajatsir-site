@@ -30,8 +30,8 @@ describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payme
     expect(existsSync('dist/pricing.html')).toBe(false)
     expect(LLMS()).not.toContain('/pricing')
   })
-  test('the booking form still tells the visitor that Rajat Sir\'s office confirms the booking by e-mail', () => {
-    expect(visible('index.html')).toContain("Rajat Sir's office confirms your booking by e-mail")
+  test('the booking form still tells the visitor that Rajat Sir calls them at the time they choose (no e-mail promise while the mail switch is off)', () => {
+    expect(visible('index.html')).toContain("Rajat Sir calls you on the mobile number you give")
   })
 })
 
@@ -230,10 +230,10 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(squash(visible('privacy.html'))).toContain('Resend')
     expect(squash(visible('privacy.html'))).not.toMatch(/\bseats?\b/i)
   })
-  test('the success card does not say the booking is confirmed; the office confirms by e-mail, and "on its way" stays tied to mailed', () => {
+  test('the success card does not say the booking is confirmed by e-mail; "on its way" stays tied to mailed', () => {
     const src = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(src).not.toMatch(/1st discussion is booked/)
-    expect(src).toContain('Rajat Sir&apos;s office confirms your booking by e-mail')
+    expect(src).toContain('Rajat Sir will call you on the mobile number you gave')
     expect(src).toMatch(/done\.mailed \? <p>A confirmation is on its way/)
   })
   test('the Terms summary, section 7 and the legal position say the same about deletion and about credit', () => {

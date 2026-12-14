@@ -102,7 +102,7 @@ export function CallBooking() {
         <p className="lead">
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
-        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir&apos;s office confirms your booking by e-mail. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
       </div>
     )

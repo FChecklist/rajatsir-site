@@ -87,27 +87,6 @@ test('sign-in LINK works too, and the browser stays signed in after a reload', a
   expect(sql(`SELECT used_ms FROM email_login WHERE email='pw.link@example.com'`)[0]!.used_ms).toBeGreaterThan(0)
 })
 
-test('booking: pay form appears only after e-mail verification; without Razorpay keys it fails politely', async ({ page }) => {
-  await page.goto('/#book')
-  await expect(page.locator('#pay')).toBeHidden()
-  await askForCode(page, 'pw.buyer@example.com', '#book')
-  const code = lastMail('pw.buyer@example.com').subject.match(/(\d{6})/)![1]!
-  await page.locator('#book').getByLabel('6-digit code').fill(code)
-  await page.locator('#book').getByRole('button', { name: 'Verify', exact: true }).click()
-  await expect(page.locator('#pay')).toBeVisible()
-  await page.locator('#f-name').fill('Asha Rao')
-  await page.locator('#f-startup').fill('FreshCart')
-  await page.locator('#f-phone').fill('9876543210')
-  await page.locator('#f-qty').selectOption('2')
-  await expect(page.locator('#go')).toContainText('₹39,998')
-  await page.locator('#go').click() // no consent yet: guided message, not a payment
-  await expect(page.getByText('Please tick the three boxes')).toBeVisible()
-  for (const id of ['consent_a', 'consent_b', 'consent_c']) await page.locator('#' + id).check()
-  await page.waitForTimeout(2600) // the form must have been open for a believable time
-  await page.locator('#go').click()
-  await expect(page.getByText('Online payment is not open just yet')).toBeVisible({ timeout: 20_000 })
-})
-
 test('axe finds no serious or critical accessibility violations on the key pages', async ({ page }) => {
   for (const path of ['/', '/privacy', '/terms']) {
     await page.goto(path)

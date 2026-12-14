@@ -1,3 +1,4 @@
+// LEGACY since 1.4.1: this ledger belongs to the closed payment path. Only pushSummaries (owner-only route) is live; the rest is kept for the record.
 // 1.4.2 note (12 Dec 2026): only pushSummaries (used by the owner-only route functions/api/owner/ledger.js) is called by a live route.
 // The payment write helpers further down (openPayment, markPaid, recordAttempt, logWebhook, recordRefund, markEventSeen) are not called by any route since 1.4.1.
 // They are kept for now and are scheduled for removal in a later patch, after the owner ledger route is reviewed.

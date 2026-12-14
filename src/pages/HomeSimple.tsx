@@ -129,7 +129,7 @@ export function HomeSimple() {
             <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
           </ol>
           <p className="lead">
-            Book your discussion. Rajat Sir&apos;s office confirms your booking by e-mail.
+            Book your discussion. Rajat Sir calls you on the mobile number you give, at the time you choose.
           </p>
           <Island name="call">
             <p className="small">Loading the calendar…</p>

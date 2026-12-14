@@ -1,3 +1,4 @@
+// (The /api/checkout route is closed since 1.4.1 and answers 410; this limiter is not called by a live route.)
 // Bot check and rate limit for POST /api/checkout (data audit item 25, 14 Oct 2026). Anyone can reach that address, and every call that passes writes a third person's
 // e-mail and mobile number into the ledger and opens a Razorpay order, so it is limited three ways, all kept in the database (checkout_hit):
 //   per visitor  (a keyed hash of the address, never the address itself)   per e-mail address   and   all visitors together.
