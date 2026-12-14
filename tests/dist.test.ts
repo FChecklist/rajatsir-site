@@ -217,6 +217,20 @@ describe('pre-rendered output', () => {
 // 14 Dec 2026 (PR 20 audit): the no-office rule must also hold for text that is only in the source (error banners and
 // other messages that never appear in the pre-rendered index.html), so the component and page sources are scanned too.
 describe('source component text', () => {
+  test('no "office" wording in functions/ (mail, route and error text; the owner e-mail address is allowed)', () => {
+    const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : /\.(ts|js)$/.test(n) ? [join(d, n)] : []))
+    for (const f of walk('functions')) {
+      const text = readFileSync(f, 'utf8').replace(/rajatsiroffice@gmail\.com/gi, '').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
+      expect([f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([f, null])
+    }
+  })
+  test('footer has no "A product of" line; privacy notice has no unenforced age sentence and states the monthly summary push and the rate-limit counters', () => {
+    expect(readFileSync('src/components/Layout.tsx', 'utf8')).not.toContain('A product of')
+    const p = readFileSync('dist/privacy.html', 'utf8')
+    expect(p).not.toContain('18 or older')
+    expect(p).toContain('IT Services central ledger')
+    expect(p).toContain('Rate-limit counters')
+  })
   test('no "office" wording in src/components or src/pages (the owner e-mail address is allowed)', () => {
     for (const dir of ['src/components', 'src/pages']) {
       for (const f of readdirSync(dir).filter((n) => n.endsWith('.tsx'))) {

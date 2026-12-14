@@ -59,7 +59,6 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <div>
               <p className="ufb">Rajat Sir, Startup Coach</p>
               <p>Startup coaching by Rajat Sir.</p>
-              <p>A product of IT Services by Rajat Agarwal.</p>
               <p>
                 <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
                 <br />

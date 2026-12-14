@@ -21,10 +21,14 @@ const PAGES = ROUTES.map((r) => r.file).concat('404.html')
 const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
 
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
-  const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b/i
+  const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b|Payment is due|\bPrice:? ?[\d,]+|\bFee:? ?[\d,]+|\bcosts? [\d,]+|Pay to book|\bINR ?[\d,]+|[\d,]+ ?INR\b/i
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
     for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
+  })
+  test('the PAY pattern catches the plain-text price and fee phrasings (audit M2)', () => {
+    for (const s of ['Payment is due', 'Price: 1972 INR', 'Fee: 1972', 'costs 1972 INR', 'Pay to book', 'INR 1972']) expect([s, PAY.test(s)]).toEqual([s, true])
+    expect(PAY.test('Book your 1st discussion, 30 minutes, 11:00 India time')).toBe(false)
   })
   test('the /pricing page is gone from the build and from llms.txt', () => {
     expect(existsSync('dist/pricing.html')).toBe(false)
