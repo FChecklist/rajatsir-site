@@ -30,11 +30,6 @@ export const CONTACT = {
 /** The website registered with Razorpay; it takes payments and publishes the policies. */
 export const ITS = 'https://itservices-rajat-agarwal.pages.dev'
 
-/** The one price on the live site (BOSS ruling 2 Dec 2026): the 1st 30-minute discussion, then "as per project". Written with the rupee sign, never "Rs". */
-export const FIRST_DISCUSSION_INR = 1972
-/** Only the dormant LEGACY_HOME page (src/pages/Home.tsx) still reads these two; no live page shows them. */
-export const PRICE_INR = 19999
-export const MAX_STARTUPS = 5
 
 export const SOCIAL = [
   { label: 'Facebook', href: 'https://www.facebook.com/Mr.RajatSir/' },
@@ -43,16 +38,11 @@ export const SOCIAL = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rajatrajkamal' },
 ] as const
 
-/** v1.1.0 one-page rebuild. Set true to show the earlier long home page again (src/pages/Home.tsx is untouched). */
-export const LEGACY_HOME = false
-
-export const NAV = LEGACY_HOME
-  ? ([
-      { href: '/#founders', label: 'For founders' },
-      { href: '/#colleges', label: 'For colleges' },
-      { href: '/#about', label: 'About' },
-      { href: '/pricing', label: 'Pricing' },
-    ] as const)
+export const NAV = [
+  { href: '/', label: 'Home' },
+  { href: '/#programme', label: 'Programme' },
+  { href: '/#book', label: 'Book' },
+] as const
   : ([
       { href: '/', label: 'Home' },
       { href: '/#programme', label: 'Programme' },
