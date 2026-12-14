@@ -217,8 +217,18 @@ describe('pre-rendered output', () => {
 // 14 Dec 2026 (PR 20 audit): the no-office rule must also hold for text that is only in the source (error banners and
 // other messages that never appear in the pre-rendered index.html), so the component and page sources are scanned too.
 describe('source component text', () => {
+  const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : /\.(ts|js)$/.test(n) ? [join(d, n)] : []))
+  test('the functions/ office scan covers the real files (it fails if the scan is removed or stops reaching passcode.ts)', () => {
+    const files = walk('functions').map((f) => f.replace(/\\/g, '/'))
+    expect(files).toContain('functions/_lib/passcode.ts')
+    expect(files).toContain('functions/_lib/booking.ts')
+    expect(files.length).toBeGreaterThan(15)
+  })
+  test('public/llms.txt and the built llms.txt have no "18 or older" sentence', () => {
+    expect(readFileSync('public/llms.txt', 'utf8')).not.toMatch(/18 or older/i)
+    expect(read('llms.txt')).not.toMatch(/18 or older/i)
+  })
   test('no "office" wording in functions/ (mail, route and error text; the owner e-mail address is allowed)', () => {
-    const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : /\.(ts|js)$/.test(n) ? [join(d, n)] : []))
     for (const f of walk('functions')) {
       const text = readFileSync(f, 'utf8').replace(/rajatsiroffice@gmail\.com/gi, '').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
       expect([f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([f, null])
@@ -229,6 +239,9 @@ describe('source component text', () => {
     const p = readFileSync('dist/privacy.html', 'utf8')
     expect(p).not.toContain('18 or older')
     expect(p).toContain('IT Services central ledger')
+    expect(p).toContain('renewed at most once a day')
+    expect(p).toContain('hashed connection address')
+    expect(p).not.toContain('renewed on each visit')
     expect(p).toContain('Rate-limit counters')
   })
   test('no "office" wording in src/components or src/pages (the owner e-mail address is allowed)', () => {

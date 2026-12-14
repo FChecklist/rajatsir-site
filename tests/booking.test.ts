@@ -252,7 +252,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     expect(toBooker.body).toContain('11:00 to 11:30 AM India time (11:30 AM in Bangladesh)')
     expect(toBooker.body).toContain(`Your booking number is ${j.ref}.`)
     expect(toBooker.body).not.toContain('After that')
-    expect(toBooker.body).not.toMatch(/office|confirms? (your|the) booking/i) // audit M1: no office, no promise of a later confirmation
+    expect(toBooker.body).not.toMatch(/office|confirm(s|ed|ation)?\s+(of\s+)?(your|the)\s+booking|booking\s+(is|was)\s+confirmed/i) // audit M1: no office, no promise of a later confirmation
     expect([...toBooker.body.matchAll(/Rajat Sir will call you/g)].length).toBe(1)
     expect(toBooker.body).not.toMatch(/\b(we|our|us)\b/i)
     expect(toBooker.body).not.toMatch(/\bRs\b|\bfree\b/i)

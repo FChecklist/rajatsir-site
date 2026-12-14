@@ -8,13 +8,14 @@ import { CONTACT } from '../src/content/site'
 const raw = (file: string) => readFileSync('dist/' + file, 'utf8')
 const decode = (s: string) => s.replace(/&#x27;|&apos;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"')
 /** What a visitor reads: no scripts, styles or comments, no tags. */
-const visible = (file: string) =>
+const visibleHtml = (html: string) =>
   decode(
-    raw(file)
+    html
       .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '')
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' '),
   )
+const visible = (file: string) => visibleHtml(raw(file))
 /** The page as served, without inline styles and scripts (the structured data stays). */
 const markup = (file: string) => raw(file).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
 const PAGES = ROUTES.map((r) => r.file).concat('404.html')
@@ -25,6 +26,10 @@ describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payme
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
     for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
+  })
+  test('the page-level scan (same strip and PAY pattern) catches a plain price injected into a built page', () => {
+    for (const bad of ['<p>Price: 1972 INR</p>', '<p>Fee: 1972</p>', '<div>Pay to book</div>', '<p>Payment is due</p>'])
+      expect([bad, PAY.test(visibleHtml(raw('index.html').replace('</main>', bad + '</main>')))]).toEqual([bad, true])
   })
   test('the PAY pattern catches the plain-text price and fee phrasings (audit M2)', () => {
     for (const s of ['Payment is due', 'Price: 1972 INR', 'Fee: 1972', 'costs 1972 INR', 'Pay to book', 'INR 1972']) expect([s, PAY.test(s)]).toEqual([s, true])

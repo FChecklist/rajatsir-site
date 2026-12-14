@@ -33,8 +33,8 @@
 //   6. Failed: C counts attempts that failed (by failure time); an attempt that failed and then captured (same Razorpay payment id) is a sale, not a failure.
 //
 // SENDING THE MONTH TO B: after any payment change the figures of this month and last month go to POST /api/pay/site-summary, at most once every 30 minutes
-// (a failed try is repeated after 5 minutes). A change that arrives inside the 30 minutes is kept (ledger_state.dirty) and sent by the next request of any kind
-// (a visitor starting to pay, a Razorpay message, the owner opening the ledger): a static site has no clock of its own.
+// (a failed try is repeated after 5 minutes). A change that arrives inside the 30 minutes is kept (ledger_state.dirty) and sent only when the owner next opens
+// the owner ledger route (GET /api/owner/ledger; the closed payment routes no longer trigger it, since 1.4.1), and only if the central key is set: a static site has no clock of its own.
 
 export const SITE_CODE = "COA";
 export const SITE_HOST = "rajat-agarwal-startup-coach.pages.dev";
