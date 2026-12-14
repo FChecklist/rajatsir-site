@@ -213,3 +213,20 @@ describe('pre-rendered output', () => {
     expect(walk('dist').filter((f) => statSync(f).size > 400 * 1024)).toEqual([])
   })
 })
+
+// 14 Dec 2026 (PR 20 audit): the no-office rule must also hold for text that is only in the source (error banners and
+// other messages that never appear in the pre-rendered index.html), so the component and page sources are scanned too.
+describe('source component text', () => {
+  test('no "office" wording in src/components or src/pages (the owner e-mail address is allowed)', () => {
+    for (const dir of ['src/components', 'src/pages']) {
+      for (const f of readdirSync(dir).filter((n) => n.endsWith('.tsx'))) {
+        const text = readFileSync(join(dir, f), 'utf8').replace(/rajatsiroffice@gmail\.com/gi, '')
+        expect([dir + '/' + f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([dir + '/' + f, null])
+      }
+    }
+  })
+  test('the redirect anchors #about, #founders and #contact exist on the one-page home', () => {
+    const src = readFileSync('src/pages/HomeSimple.tsx', 'utf8')
+    for (const id of ['about', 'founders', 'contact']) expect(src).toContain(`id="${id}"`)
+  })
+})

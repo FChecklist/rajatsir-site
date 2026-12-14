@@ -111,7 +111,7 @@ export function CallBooking() {
   if (loadError) {
     return (
       <p className="banner" role="alert">
-        The calendar could not be loaded. Please refresh the page, or write to Rajat Sir&apos;s office on WhatsApp from the footer.
+        The calendar could not be loaded. Please refresh the page, or write to Rajat Sir on WhatsApp from the footer.
       </p>
     )
   }

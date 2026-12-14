@@ -9,8 +9,8 @@ Routes are in `src/routes.tsx`. Every page uses the same layout (`src/components
 | Screen ID | Screen name | URL or route | Who can see it | Purpose | Components used | Inputs | Outputs and actions | Business rule IDs | Test IDs | Viewport check |
 |---|---|---|---|---|---|---|---|---|---|---|
 | SCR-001 | Home (with programme, booking area, enquiry) | `/` and `/#book` | Everyone | Explain the 1st discussion and let a visitor book it | C12, C13, C14, C15 | none on load | links; booking area (see SCR-002) | UNKNOWN | tests/v140.test.ts, tests/llms.test.ts | UNKNOWN (mobile check owner item B-14) |
-| SCR-002 | Booking area (calendar, verify e-mail, details) | `/#book` (island `booking` and `call`) | Everyone sees it; booking needs a verified e-mail | Choose a slot and send the request | C03, C12, C14, C15 | day, slot, name, mobile, e-mail, purpose, e-mail code | verify step (Turnstile); booking answer | UNKNOWN | tests/booking.test.ts, tests/auth.test.ts | UNKNOWN |
-| SCR-003 | Pricing | `/pricing` | Everyone | Show the one price (first discussion) | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
+| SCR-002 | Booking area (calendar, verify e-mail, details) | `/#book` (island `call`) | Everyone sees it; booking needs a verified e-mail | Choose a slot and send the request | C03, C12, C14, C15 | day, slot, name, mobile, e-mail, purpose, e-mail code | verify step (Turnstile); booking answer | UNKNOWN | tests/booking.test.ts, tests/auth.test.ts | UNKNOWN |
+| SCR-003 | Pricing (REMOVED 14 Dec 2026: no product, no price; `/pricing` answers 404) | - | - | - | - | - | - | - | tests/v140.test.ts | - |
 | SCR-004 | Terms | `/terms` | Everyone | Terms of the 1st discussion | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
 | SCR-005 | Legal position | `/legal-position` | Everyone | Legal position text | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
 | SCR-006 | Privacy notice | `/privacy` | Everyone | Privacy notice | C07, C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
@@ -27,9 +27,9 @@ Routes are in `src/routes.tsx`. Every page uses the same layout (`src/components
 | Required fields show an error message when empty | UNKNOWN (server returns field errors 422; not checked on screen) | functions/_lib/booking.ts; owner item B-14 |
 | Role-limited screen refuses a user without the role | PASS in code (booking answers 401 without a verified e-mail), UNKNOWN live | functions/_lib/booking.ts; tests/booking.test.ts |
 | Works on mobile width and desktop width | UNKNOWN (desktop checked in browser 12 Dec 2026; mobile is owner item B-14) | browser check |
-| Every button or link goes to a real route | PASS for the links in the live home page (`/terms`, `/privacy`, `/pricing`, `/legal-position` return 200) | curl, 12 Dec 2026 |
+| Every button or link goes to a real route | PASS for the links in the live home page (`/terms`, `/privacy`, `/legal-position` return 200 at the 12 Dec check; `/pricing` was removed on 14 Dec 2026 and answers 404) | curl, 12 Dec 2026 |
 
 ## Notes
 
-- SCR-002: calendar loads (32 days); verify step loads Turnstile after a click; nothing was submitted (12 Dec 2026, see CURRENT_STATUS in ops-register).
+- SCR-002: calendar loads (31 days); verify step loads Turnstile after a click; nothing was submitted (12 Dec 2026, see CURRENT_STATUS in ops-register).
 - SCR-001: home page footer shows "Version 1.4.1, released 12 Dec 2026" (12 Dec 2026).

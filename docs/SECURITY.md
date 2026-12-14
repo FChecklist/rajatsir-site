@@ -13,7 +13,7 @@ Scope: a static one-page site plus these Functions: `POST /api/auth/start`, `POS
 | Raw IP exposure | Never stored or logged: daily-rotating salted HMAC only (rate limits and audit) | tests: IP hash stable in a day, rotates next day, raw IP absent from every column |
 | Mail header injection / HTML in mail | Subject has newlines stripped; all mail is plain text | tests; mutations caught |
 | Payment tampering | Closed since 1.4.1: no payment route answers except 410, so nothing is charged | tests/payment-switch.test.ts |
-| Clickjacking, sniffing, third-party script | `_headers`: CSP (scripts only from this site + Cloudflare Turnstile; the only frame allowed is the IT Services pay frame), `X-Frame-Options: DENY`, `nosniff`, strict referrer, restrictive Permissions-Policy. Inline CSS allowed by exact hash, no `unsafe-inline` | `tests/dist.test.ts` forbids trackers/libraries; CSP built by `scripts/prerender.mjs` |
+| Clickjacking, sniffing, third-party script | `_headers`: CSP (scripts only from this site + Cloudflare Turnstile, and the Turnstile frame is the only frame allowed), `X-Frame-Options: DENY`, `nosniff`, strict referrer, restrictive Permissions-Policy. Inline CSS allowed by exact hash, no `unsafe-inline` | `tests/dist.test.ts` forbids trackers/libraries; CSP built by `scripts/prerender.mjs` |
 | Pressing a form before its code has loaded | A submit guard stops a native submit (which would put details in the address bar) until the form is live | e2e |
 | Secret leakage | No secrets in git. Production secrets via `wrangler pages secret put`. `.dev.vars` is git-ignored | `.gitignore`, runbook |
 

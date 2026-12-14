@@ -13,3 +13,9 @@ The visitor-facing text is on the site at `/privacy` (source: `legal/privacy.fra
 | Access / correction / export / delete | On request to rajatsiroffice@gmail.com; operator steps in `docs/DEPLOY-RUNBOOK.md`. |
 | Processors | Cloudflare (hosting, D1, Turnstile), Cloudflare Email Sending (booking e-mails; off until the owner switches it on) and Resend (sign-in codes and payment mail, until moved), Google (the owner's mailbox). |
 | Tracking | None. Google Analytics from the old site is not loaded. |
+
+## Owner decision pending (B-31): payer records from before 10 Dec 2026
+
+NOT PUBLISHED and not in any served page. It needs the owner's approval under B-31 (ops-register). The owner's count query on the production payment table has not been run by this build. Proposed sentence, to be shown after the processors list in the privacy notice only if the owner approves it:
+
+> "If you paid for a discussion through an earlier version of this site (before 10 December 2026), the payment record (your name, e-mail address, mobile number, amount, status and date) is kept by Rajat Agarwal as billing records for accounts and tax, for as long as the law requires, and is not used for anything else."

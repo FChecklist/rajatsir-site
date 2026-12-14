@@ -24,7 +24,7 @@
 | `.github/workflows/p09-build.yml` | config | C20 | CI: install, typecheck, build with public site key, tests, dist push |
 | `src/routes.tsx` | source | C13 | page routes |
 | `src/App.tsx`, `src/main.tsx`, `src/entry-server.tsx` | source | C13 | app entry (browser and prerender) |
-| `src/islands.tsx` | source | C12 | maps island names to components (booking, call, enquiry) |
+| `src/islands.tsx` | source | C12 | maps island names to components (call, enquiry; the old booking island is removed) |
 | `src/components/CallBooking.tsx` | source | C12, C14 | calendar and slot choice |
 | `src/components/VerifyEmail.tsx` | source | C03, C15 | e-mail code step (Turnstile, sign-in) |
 | `src/components/EnquiryForm.tsx`, `src/components/EnquiryTabs.tsx` | source | C14 | enquiry form |

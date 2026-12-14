@@ -14,7 +14,6 @@ const MUTATIONS = [
   ['mail sent as HTML', 'functions/_lib/mail.ts', 'subject: subj,', 'subject: subj, html: text,'],
   ['past appointment dates accepted', 'src/shared/enquiry.ts', 'else if (d.getTime() < t)', 'else if (false)'],
   ['enquiry accepts an unverified e-mail', 'functions/_lib/enquiry.ts', 'if (!(await sessionMatches(env.AUTH_SECRET, request, v.email, now.getTime())))', 'if (false)'],
-  ['payment accepts an unverified e-mail', 'functions/api/checkout.js', 'if (!(await sessionMatches(env.AUTH_SECRET, request, email)))', 'if (false)'],
   ['sign-in code never expires', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now) return wrong', 'if (!row || row.used_ms) return wrong'],
   ['sign-in code can be replayed', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now) return wrong', 'if (!row || row.expires_ms < now) return wrong'],
   ['no lockout after 5 wrong tries', 'functions/_lib/auth.ts', 'const lock = tries >= MAX_TRIES ? now + LOCK_MS : 0', 'const lock = 0'],
