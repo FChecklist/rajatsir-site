@@ -36,11 +36,9 @@ describe('llms.txt', () => {
     expect(txt()).not.toMatch(/19,?999|39,?998|59,?997|79,?996|99,?995|9,?999|\bseats?\b|Proof Forge|earned back|earn the fee back/i)
   })
 
-  test('the 1st discussion fee and the no-payment line are stated; nothing says the call is free', () => {
-    expect(txt()).toContain('₹1,972')
-    expect(txt()).toContain('Fees: as per project.')
-    expect(txt()).toContain('No payment is taken')
-    expect(txt()).not.toMatch(/\bfree\b|wait list|Raise funds successfully/i)
+  test('14 Dec 2026: llms.txt states no fee and no payment line (no product, no price)', () => {
+    expect(txt()).not.toContain('Fees: as per project.')
+    expect(txt()).not.toContain('No payment is taken')
   })
 
   test('v1.3.0: names the four places once with (Orissa), India time with IST, Bangladesh 30 minutes ahead, no invented claims', () => {

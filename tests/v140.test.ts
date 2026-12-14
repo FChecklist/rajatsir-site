@@ -79,7 +79,7 @@ describe('no credit promise (owner decision, 10 Dec 2026: nothing in the code ba
       expect([f, visible(f).match(/performance refund|earned back|whole .{0,20}back|no other refund|no refund|back at Step/i)?.[0] ?? null]).toEqual([f, null])
     }
     expect(LLMS()).not.toMatch(/stays as credit for 365 days/)
-    expect(LLMS()).toContain('No credit balance is held.')
+    expect(LLMS()).not.toContain('No credit balance is held.')
   })
 })
 
@@ -156,7 +156,7 @@ describe('RS-10: footer', () => {
       expect([f, /sole proprietorship, India\./.test(footer.replace(/\s+/g, ' '))]).toEqual([f, true])
       expect([f, FORBIDDEN.test(footer)]).toEqual([f, false])
     }
-    const grievance = visible('terms.html').match(/12\. Grievance Officer[\s\S]*?13\./)![0]
+    const grievance = visible('terms.html').match(/10\. Grievance Officer[\s\S]*?11\./)![0]
     expect(grievance).toContain('Rajat Agarwal')
     expect(grievance).toContain('India.')
     expect(grievance).toContain('rajatsiroffice@gmail.com')
