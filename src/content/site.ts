@@ -43,10 +43,5 @@ export const NAV = [
   { href: '/#programme', label: 'Programme' },
   { href: '/#book', label: 'Book' },
 ] as const
-  : ([
-      { href: '/', label: 'Home' },
-      { href: '/#programme', label: 'Programme' },
-      { href: '/#book', label: 'Book' },
-    ] as const)
 
 export const money = (n: number) => '₹' + n.toLocaleString('en-IN')

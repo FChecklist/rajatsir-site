@@ -118,12 +118,6 @@ export function HomeSimple() {
         </div>
       </section>
 
-      <section className="section" id="deal">
-        <div className="wrap narrow">
-          <p className="eyebrow">Fees</p>
-          </div>
-        </div>
-      </section>
 
       <section className="section tint" id="book">
         <div className="wrap narrow">
