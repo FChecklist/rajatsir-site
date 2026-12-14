@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
-import { FIRST_DISCUSSION_INR, money, SITE, CONTACT } from '../src/content/site'
+import { SITE, CONTACT } from '../src/content/site'
 
 const txt = () => readFileSync('dist/llms.txt', 'utf8')
 
@@ -28,20 +28,8 @@ describe('llms.txt', () => {
     }
   })
 
-  test('prices match the source content: one price, the 1st discussion, written with the rupee sign (v1.4.0, RS-1)', () => {
-    expect(txt()).toContain(money(FIRST_DISCUSSION_INR))
-    expect(txt()).toContain('Fees after that are as per project')
-    expect(txt()).not.toMatch(/\bRs\.? ?\d/)
-    // every rupee amount in the file also appears on the built home page and on the built pricing page
-    const page = readFileSync('dist/pricing.html', 'utf8')
-    const home = readFileSync('dist/index.html', 'utf8')
-    const amounts = [...txt().matchAll(/₹([\d,]+)/g)].map((m) => m[1])
-    expect(amounts.length).toBeGreaterThan(0)
-    for (const a of amounts) {
-      expect(a).toBe('1,972')
-      expect(page).toContain('₹' + a)
-      expect(home).toContain('₹' + a)
-    }
+  test('14 Dec 2026: llms.txt has no price, no fee and no rupee amount (no product, no price on the site)', () => {
+    expect(txt().match(/₹|\bRs\.? ?\d|\bGST\b|Razorpay/i)?.[0] ?? null).toBeNull()
   })
 
   test('the old programme is gone from llms.txt: no 19,999, no seats, no refund-back targets, no Proof Forge', () => {

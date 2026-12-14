@@ -4,10 +4,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { ROUTES } from '../src/routes'
-import { LEGACY_HOME, SITE } from '../src/content/site'
+import { SITE } from '../src/content/site'
 
-// The earlier long home page is hidden behind LEGACY_HOME (v1.1.0). Its content checks run only when it is switched back on.
-const legacyTest = LEGACY_HOME ? test : test.skip
 
 const read = (f: string) => readFileSync(join('dist', f), 'utf8')
 
@@ -30,22 +28,7 @@ describe('pre-rendered output', () => {
     for (const r of ROUTES) expect([...read(r.file).matchAll(/<link[^>]+rel="manifest"/g)].length).toBe(1)
   })
 
-  legacyTest('home page carries the facts of both original sites', () => {
-    const html = read('index.html')
-    for (const s of ['Student Success Workshop by Rajat Sir', '150', 'Raise ₹1 Crore in Funding', 'Airtel, Tata, and Ola', 'Faculty-Staff', '₹19,999', '12 practical steps', 'Only 10 seats a month', 'Pay ₹19,999 securely', 'IT Services by Rajat Agarwal']) expect(html).toContain(s)
-    expect(html).toContain('rajatsiroffice@gmail.com')
-    expect(html).toContain('https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20startup%20fund%20raising')
-    expect(html).not.toContain('tel:+919650397480')
-  })
-
-  legacyTest('the booking form is there with its three consent boxes, and e-mail verification comes first', () => {
-    const html = read('index.html')
-    for (const id of ['consent_a', 'consent_b', 'consent_c']) expect(html).toContain('id="' + id + '"')
-    expect(html).toContain('First, verify your e-mail')
-    expect(html).toContain('6-digit code')
-  })
-
-  const simple = LEGACY_HOME ? test.skip : test
+  const simple = test
   simple('one-page home: the owner story in order, one H1, three nav links, calendar island, no agree box', () => {
     const html = read('index.html')
     expect([...html.matchAll(/<h1[ >]/g)].length).toBe(1)
@@ -90,7 +73,7 @@ describe('pre-rendered output', () => {
     expect(visible).not.toMatch(/\b(our|an|local) office\b|we visit|partners?\b|past students|in (Bengali|Odia|Assamese)|Bengali|Assamese/i)
     expect(visible).not.toMatch(/bkash|bank transfer|pay (from|in) Bangladesh/i)
   })
-  simple('owner order 1 Dec 2026: 1st discussion, ₹1,972, no "free", no wait list, no old programme name, photo untouched', () => {
+  simple('owner order 1 Dec 2026 (14 Dec: no price on the site): no "free", no wait list, no old programme name, photo untouched', () => {
     const html = read('index.html')
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
     const meta = html.match(/name="description" content="([^"]*)"/)![1]!
@@ -199,7 +182,7 @@ describe('pre-rendered output', () => {
 
   test('sitemap lists indexable pages only; robots points at it', () => {
     const sm = read('sitemap.xml')
-    expect(sm).toContain('https://startupcoach.rajatsir.com/pricing')
+    expect(sm).not.toContain('https://startupcoach.rajatsir.com/pricing')
     expect(sm).not.toContain('thank-you')
     expect(read('robots.txt')).toContain('Sitemap: https://startupcoach.rajatsir.com/sitemap.xml')
   })
