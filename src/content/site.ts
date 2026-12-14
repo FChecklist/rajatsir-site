@@ -27,7 +27,7 @@ export const CONTACT = {
   whatsappHref: 'https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20the%201st%20discussion%20with%20Rajat%20Sir',
 }
 
-/** The website registered with Razorpay; it takes payments and publishes the policies. */
+/** IT Services by Rajat Agarwal: the business the site is run with; its own policies are linked from the footer. */
 export const ITS = 'https://itservices-rajat-agarwal.pages.dev'
 
 
@@ -44,4 +44,3 @@ export const NAV = [
   { href: '/#book', label: 'Book' },
 ] as const
 
-export const money = (n: number) => '₹' + n.toLocaleString('en-IN')

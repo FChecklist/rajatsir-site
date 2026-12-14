@@ -3,5 +3,5 @@
 // The earlier code (verification with the payment provider's signature, ledger writes, confirmation e-mails) is kept in git history at e9a0fa1.
 const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 export const onRequestPost = (_context) =>
-  json({ error: "Payment on this page is not open. Rajat Sir's office confirms your booking by e-mail.", off: true }, 410);
+  json({ error: "This address is closed. Rajat Sir's office confirms bookings by e-mail.", off: true }, 410);
 export const onRequest = () => json({ error: "Not found." }, 404);

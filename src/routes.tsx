@@ -25,7 +25,7 @@ export const ROUTES: Route[] = [
     path: '/terms',
     file: 'terms.html',
     title: 'Terms and Conditions | Rajat Sir, Startup Coach',
-    description: 'Terms and Conditions for booking a 1st discussion with Rajat Sir, Startup Coach: the call, the fee, the handling of a wrong or double charge, privacy and law.',
+    description: 'Terms and Conditions for booking a 1st discussion with Rajat Sir, Startup Coach: the call, the privacy notice and the law.',
     element: () => <Terms />,
   },
   {

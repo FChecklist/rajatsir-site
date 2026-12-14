@@ -133,9 +133,6 @@ code { background: #ffeccc; padding: .1em .4em; border-radius: 6px; word-break: 
 .grp h3 { margin-bottom: .3em; }
 .light { color: #e6f6f2; }
 .fish { font: 600 1.4rem/1.35 var(--head); color: #fff; border-top: 1px solid rgba(255, 255, 255, .3); padding-top: 16px; }
-.price .amt { font: 700 4.5rem/1 var(--head); color: #ffe08a; margin: 0; }
-.price .amt span { font-size: 2.4rem; margin-right: 4px; }
-.price .per { margin-top: 0; }
 .incl { list-style: none; padding: 0; } .incl li { padding: 8px 0 8px 26px; border-top: 1px solid rgba(255, 255, 255, .3); position: relative; }
 .incl li::before { content: '✓'; position: absolute; left: 4px; color: #ffe08a; font-weight: 700; }
 .points { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0; margin: 24px 0; }
@@ -157,9 +154,8 @@ details[open] summary { color: var(--teal-dark); }
 .legaldoc h1 { font-size: 2.2rem; } .legaldoc h2 { font-size: 1.4rem; margin-top: 1.6em; }
 .legaldoc .btn { margin: 6px 8px 6px 0; }
 .legaldoc .tw table { min-width: 0; }
-.pricebox { background: var(--teal); color: #fff; border-radius: 20px; padding: 26px 24px; margin: 20px 0; }
-.pricebox .amt { font: 700 4rem/1 var(--head); color: #ffe08a; margin: 0; } .pricebox .amt span { font-size: 2.2rem; }
-.pricebox ul { list-style: none; padding: 0; } .pricebox li { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .35); }
+
+
 .btn.ghost { border-color: var(--teal); color: var(--teal-dark); background: transparent; }
 
 /* Forms */
@@ -270,14 +266,11 @@ picture { display: block; }
 .offer .cta { margin: 14px 0 8px; }
 .offer .cta .btn { width: 100%; text-align: center; }
 .offer-for { font-size: 1.15rem; }
-.offer-price { font: 700 1.4rem/1.25 var(--head); color: var(--teal-dark); }
-.offer-fees { font-weight: 500; }
 .routes { display: grid; gap: 14px; grid-template-columns: 1fr; }
 .routes .card h3 { color: var(--teal-dark); }
 .routes .card p:last-child { margin-bottom: 0; }
 .steps3 { padding-left: 1.4em; font-size: 1.15rem; }
 .steps3 li { margin-bottom: .6em; }
-.fees .offer-price { font-size: 1.8rem; }
 .qa dt { font: 600 1.25rem/1.3 var(--head); margin-top: 1em; }
 .qa dd { margin: .2em 0 0; }
 .hero-in > *, .wrap > * { min-width: 0; }

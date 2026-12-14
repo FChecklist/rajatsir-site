@@ -84,7 +84,7 @@ describe('pre-rendered output', () => {
       expect(s).not.toMatch(/Book (your|my) 30-minute call/)
     }
     expect(meta).toContain('Focussed work on Start-up Success')
-    expect(meta).not.toContain('₹')
+    expect(meta).not.toMatch(/₹|\bfees? (for|is|are|as)\b|refund|\bcharge[sd]?\b/i)
     for (const s of ['Book your 1st discussion', 'Book your discussion.', 'Review your project, deck, and where you are stuck']) expect(text).toContain(s)
     // the owner's photograph: its own proportions (960 x 1148), no filter, no overlay on it, no rounded crop
     const img = html.match(/<img [^>]*rajat-960\.webp[^>]*>/)![0]

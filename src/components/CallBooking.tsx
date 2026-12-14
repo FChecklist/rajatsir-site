@@ -19,7 +19,7 @@ const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
 const WEEKDAY = (d: string) => prettyDate(d).split(',')[0]
 const DAYNUM = (d: string) => String(Number(d.slice(8)))
 
-/** The 1st discussion (30 minutes): pick one of the 31 days, see the four slots, leave four details. No payment is taken here, no agree box. */
+/** The 1st discussion (30 minutes): pick one of the 31 days, see the four slots, leave four details. No agree box. */
 export function CallBooking() {
   const [days, setDays] = useState<Day[] | null>(null)
   const [loadError, setLoadError] = useState(false)

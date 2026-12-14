@@ -21,7 +21,7 @@ const PAGES = ROUTES.map((r) => r.file).concat('404.html')
 const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
 
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
-  const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹/i
+  const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b/i
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
     for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()

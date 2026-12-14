@@ -6,7 +6,7 @@ import { CONTACT, MARKETS } from '../content/site'
  * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
  * Old anchors keep working: the nav anchors (#programme, #book) are the only ones kept.
  * The page wording follows the owner's order of 1 Dec 2026 and the no-product decision of 14 Dec 2026.
- * The page says nothing about payment or fees (no product, 14 Dec 2026).
+ * The page is a simple website with no product (14 Dec 2026).
  * v1.4.0 wording rules (BOSS rulings 2 Dec 2026): the rupee sign and never "Rs"; no we/our/us; one spelling "focused".
  */
 export function HomeSimple() {
