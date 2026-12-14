@@ -104,7 +104,6 @@ export function CallBooking() {
         </p>
         <p>Your booking number is <b>{done.ref}</b>. Rajat Sir&apos;s office confirms your booking by e-mail. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
-        <p className="small">No payment is taken on this page.</p>
       </div>
     )
   }
@@ -200,7 +199,7 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">No payment is taken on this page. These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
+      <p className="small">These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>
   )
 }
