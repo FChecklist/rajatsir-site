@@ -25,7 +25,6 @@
 | `src/routes.tsx` | source | C13 | page routes |
 | `src/App.tsx`, `src/main.tsx`, `src/entry-server.tsx` | source | C13 | app entry (browser and prerender) |
 | `src/islands.tsx` | source | C12 | maps island names to components (booking, call, enquiry) |
-| `src/components/BookingForm.tsx` | source | C12, C14 | booking form |
 | `src/components/CallBooking.tsx` | source | C12, C14 | calendar and slot choice |
 | `src/components/VerifyEmail.tsx` | source | C03, C15 | e-mail code step (Turnstile, sign-in) |
 | `src/components/EnquiryForm.tsx`, `src/components/EnquiryTabs.tsx` | source | C14 | enquiry form |
@@ -58,7 +57,6 @@
 | `functions/api/checkout.js` | function | C10 | `/api/checkout` (410, closed) |
 | `functions/api/verify.js` | function | C10 | `/api/verify` (410, closed, patch 1.4.1) |
 | `functions/api/webhook.js` | function | C10 | `/api/webhook` (410, closed, patch 1.4.1) |
-| `functions/api/_consent.js` | function | C07, C12 | consent text and version, imported by the booking form (`src/components/BookingForm.tsx`) |
 | `functions/api/_limit.js` | function | C15 | checkout hit limits (used by none on the live path) |
 | `functions/api/_retention.js` | function | C07 | retention rules |
 | `functions/api/owner/retention.js` | function | C07 | owner-only retention route (job off) |

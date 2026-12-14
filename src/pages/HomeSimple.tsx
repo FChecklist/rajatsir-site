@@ -4,9 +4,9 @@ import { CONTACT, MARKETS } from '../content/site'
 
 /**
  * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
- * Old anchors keep working: #founders #colleges #deal #faq #contact #book #about #programme are all real sections below.
- * Nothing here is invented: the price, the three review points and "Fees: as per project" are the owner's order of 1 Dec 2026.
- * No payment is taken on this page, so the page never says how or when the fee is paid (v1.4.0: it only says that Rajat Sir's office confirms the booking by e-mail).
+ * Old anchors keep working: the nav anchors (#programme, #book) are the only ones kept.
+ * The page wording follows the owner's order of 1 Dec 2026 and the no-product decision of 14 Dec 2026.
+ * The page says nothing about payment or fees (no product, 14 Dec 2026).
  * v1.4.0 wording rules (BOSS rulings 2 Dec 2026): the rupee sign and never "Rs"; no we/our/us; one spelling "focused".
  */
 export function HomeSimple() {

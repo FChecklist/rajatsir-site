@@ -89,7 +89,6 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
                 <li><a href="/terms">Terms</a></li>
                 <li><a href="/legal-position">Legal position</a></li>
                 <li><a href="/privacy">Privacy</a></li>
-                <li><a href={`${ITS}/policies/startup-coach/`}>Refund policy</a></li>
                 <li><a href={`${ITS}/shipping/`}>Shipping and delivery</a></li>
               </ul>
             </div>

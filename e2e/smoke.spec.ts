@@ -109,7 +109,7 @@ test('booking: pay form appears only after e-mail verification; without Razorpay
 })
 
 test('axe finds no serious or critical accessibility violations on the key pages', async ({ page }) => {
-  for (const path of ['/', '/pricing', '/privacy', '/terms']) {
+  for (const path of ['/', '/privacy', '/terms']) {
     await page.goto(path)
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
     const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')

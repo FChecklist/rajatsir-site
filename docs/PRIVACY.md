@@ -11,5 +11,5 @@ The visitor-facing text is on the site at `/privacy` (source: `legal/privacy.fra
 | Consent | Unticked boxes; checked in the browser and on the server (422 without it). |
 | Cookies | One essential signed sign-in cookie, set only after the visitor verifies an e-mail, up to 400 days, renewed on use, removed by "Use another e-mail". No advertising or analytics cookies. Razorpay and Turnstile may set technical cookies. |
 | Access / correction / export / delete | On request to rajatsiroffice@gmail.com; operator steps in `docs/DEPLOY-RUNBOOK.md`. |
-| Processors | Cloudflare (hosting, D1, Turnstile), Razorpay (payment), Cloudflare Email Sending (booking e-mails; off until the owner switches it on) and Resend (sign-in codes and payment mail, until moved), Google (the owner's mailbox). |
+| Processors | Cloudflare (hosting, D1, Turnstile), Cloudflare Email Sending (booking e-mails; off until the owner switches it on) and Resend (sign-in codes and payment mail, until moved), Google (the owner's mailbox). |
 | Tracking | None. Google Analytics from the old site is not loaded. |
