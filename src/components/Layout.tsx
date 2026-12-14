@@ -104,7 +104,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
           </div>
           <div className="ufl">
             <p>
-              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India. GST is not charged. Payments are collected by IT Services by Rajat Agarwal.
+              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India.
             </p>
             <p>© 2026 Rajat Agarwal. All rights reserved.</p>
             <p className="ver">
