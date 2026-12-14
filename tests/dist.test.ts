@@ -72,6 +72,7 @@ describe('pre-rendered output', () => {
     expect(html).not.toMatch(/[ঀ-৿଀-୿]/)
     expect(visible).not.toMatch(/\b(our|an|local) office\b|we visit|partners?\b|past students|in (Bengali|Odia|Assamese)|Bengali|Assamese/i)
     expect(visible).not.toMatch(/bkash|bank transfer|pay (from|in) Bangladesh/i)
+    expect(visible).not.toMatch(/\boffice\b/i) // no "office" wording on the page (owner: no office; 14 Dec 2026)
   })
   simple('owner order 1 Dec 2026 (14 Dec: no price on the site): no "free", no wait list, no old programme name, photo untouched', () => {
     const html = read('index.html')

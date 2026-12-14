@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { spawnSync } from 'node:child_process'
 
 // Runs against `wrangler pages dev` (static pages + the real Functions + a local D1), so the whole
-// path is real except Razorpay (no keys locally) and e-mail (written to the outbox_emails table).
+// path is real except e-mail (written to the outbox_emails table locally).
 const WRANGLER = 'C:/ct/tools/wrangler3/node_modules/wrangler/bin/wrangler.js'
 const DB = 'rajat-startup-coach-ledger'
 const sql = (q: string): Record<string, unknown>[] => {
@@ -28,7 +28,7 @@ async function askForCode(page: Page, email: string, scope = '#contact') {
   await expect(area.getByText('We sent an e-mail to')).toBeVisible({ timeout: 45_000 }) // the bot check is a real network call
 }
 
-test('home is one page with both products; legacy URLs redirect; no WhatsApp', async ({ page }) => {
+test('home is one page; legacy URLs redirect; no WhatsApp', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Founders know what they want')
   for (const id of ['founders', 'book', 'colleges', 'about', 'contact', 'faq', 'programme']) await expect(page.locator('#' + id)).toHaveCount(1)
