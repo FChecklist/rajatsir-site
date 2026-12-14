@@ -30,7 +30,7 @@
 | `src/components/EnquiryForm.tsx`, `src/components/EnquiryTabs.tsx` | source | C14 | enquiry form |
 | `src/components/Layout.tsx` | source | C13 | footer with version |
 | `src/lib/turnstile.ts` | source | C15 | loads Turnstile with `VITE_TURNSTILE_SITEKEY` |
-| `src/lib/session.ts`, `src/lib/payframe.ts` | source | C03, C15 | client session helper; payment frame helper (not used on live pages) |
+| `src/lib/session.ts` | source | C03, C15 | client session helper |
 | `src/shared/booking.ts` | source | C04, C14 | slot rules and booking input checks (shared with server) |
 | `src/shared/enquiry.ts` | source | C14 | enquiry input checks |
 | `src/content/site.ts` | source | C08 | site text and origin |

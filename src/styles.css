@@ -132,12 +132,6 @@ code { background: #ffeccc; padding: .1em .4em; border-radius: 6px; word-break: 
 .grp.g2 { border-left-color: #8fd3ff; } .grp.g3 { border-left-color: #ffe08a; } .grp.g4 { border-left-color: #b7f0d6; }
 .grp h3 { margin-bottom: .3em; }
 .light { color: #e6f6f2; }
-.fish { font: 600 1.4rem/1.35 var(--head); color: #fff; border-top: 1px solid rgba(255, 255, 255, .3); padding-top: 16px; }
-.incl { list-style: none; padding: 0; } .incl li { padding: 8px 0 8px 26px; border-top: 1px solid rgba(255, 255, 255, .3); position: relative; }
-.incl li::before { content: '✓'; position: absolute; left: 4px; color: #ffe08a; font-weight: 700; }
-.points { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0; margin: 24px 0; }
-.points li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; background: var(--card); border-radius: var(--radius); padding: 14px 8px; box-shadow: var(--shadow); font: 600 1.05rem/1.2 var(--head); }
-.points img { width: 48px; height: 48px; }
 .workshop { display: grid; gap: 24px; align-items: center; margin: 20px 0 40px; }
 .workshop img, .panel > img { border-radius: var(--radius); width: 100%; }
 .grid2, .grid3 { display: grid; gap: 20px; margin-top: 24px; }
@@ -154,7 +148,6 @@ details[open] summary { color: var(--teal-dark); }
 .legaldoc h1 { font-size: 2.2rem; } .legaldoc h2 { font-size: 1.4rem; margin-top: 1.6em; }
 .legaldoc .btn { margin: 6px 8px 6px 0; }
 .legaldoc .tw table { min-width: 0; }
-
 
 .btn.ghost { border-color: var(--teal); color: var(--teal-dark); background: transparent; }
 
@@ -190,7 +183,6 @@ textarea { min-height: 110px; resize: vertical; }
 .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .tab { font: 600 1.05rem var(--head); padding: 10px 16px; border-radius: 10px; border: 2px solid var(--line); background: #fff; cursor: pointer; min-height: 44px; }
 .tab.on { background: var(--teal); border-color: var(--teal); color: #fff; }
-.payover { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0, 0, 0, .5); }
 
 /* Footer (the same block as on the IT Services and games sites) */
 .uf { background: #fff6e5; border-top: 5px solid var(--saffron); color: #2b3a4a; padding: 28px 0 20px; font-size: .95rem; }

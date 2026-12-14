@@ -3,6 +3,11 @@
 Newest first. Dates are commit dates. What a visitor or the owner would notice, in plain words. Commit ids are from `git log`.
 
 
+## v1.4.3 - patch release (14 Dec 2026, no product: no price, no fee, no GST, no payment path on the site)
+**What.** The /pricing page and its links are removed (no redirect: owner decision, see the ops-register blockers). The price, fee, GST, Razorpay and payment lines are removed from the home page, booking form, legal position, privacy notice, terms and llms.txt; the terms renumber (section 4 fee and payment and section 8 billing corrections removed). The dormant long home page, the founders and colleges sections, the Razorpay checkout form, the pay frame and `functions/api/_consent.js` are deleted (nothing imported them). Closed routes answer 410 with a neutral message. The security header allows no pay frame. Dead CSS rules are removed.
+**Wording.** The removed sentences are listed in the pull request body for the owner (B-25 to B-27). Legal version stamps are 14 Dec 2026.
+**Version class.** PATCH by the repo rule; removing a public page is arguably MINOR. The owner decides (listed).
+
 ## v1.4.0 - minor release (Pages deployment ca7eb05f live from commit e9a0fa1 since 12 Dec 2026; before that b7ce5d11, live 11 Dec 2026)
 **What.** BOSS rulings of 2 Dec 2026 applied to the site (ops-register `pending.csv` RS-1 to RS-10, compare note `state/COMPARE-RAJATSIR-2026-12-02.md` section 9).
 **RS-1 price.** /pricing, /terms, /legal-position, /llms.txt and the page titles say one thing: the 1st 30-minute discussion is written `₹1,972` (rupee sign), then "as per project". The old 12-step programme price, "only 10 seats a month", the 1 to 5 startup price table and the refund-back targets are removed.
