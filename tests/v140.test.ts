@@ -219,9 +219,10 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })
-  test('the privacy notice matches the live site: booking only, Cloudflare sends the booking e-mails, no seats, no hidden features', () => {
+  test('the privacy notice matches the live site: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {
     const p = squash(legal('privacy.frag.html'))
-    expect(p).toContain('sends your booking confirmation e-mail')
+    expect(p).toContain('can send your booking confirmation e-mail')
+    expect(p).toContain('when the owner switches that on; it is off today')
     expect(p).toContain('Cloudflare Email Sending')
     expect(p.match(/seats?|Proof Forge|private access link|progress|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
