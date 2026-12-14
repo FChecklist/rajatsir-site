@@ -16,7 +16,7 @@ const MUTATIONS = [
   ['enquiry accepts an unverified e-mail', 'functions/_lib/enquiry.ts', 'if (!(await sessionMatches(env.AUTH_SECRET, request, v.email, now.getTime())))', 'if (false)'],
   ['sign-in code never expires', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now) return wrong', 'if (!row || row.used_ms) return wrong'],
   ['sign-in code can be replayed', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now) return wrong', 'if (!row || row.expires_ms < now) return wrong'],
-  ['no lockout after 5 wrong tries', 'functions/_lib/auth.ts', 'const lock = tries >= MAX_TRIES ? now + LOCK_MS : 0', 'const lock = 0'],
+  ['no lockout after 5 wrong tries', 'functions/_lib/auth.ts', 'const lock = attempts >= MAX_TRIES ? now + LOCK_MS : 0', 'const lock = 0'],
   ['sign-in link can be reused', 'functions/_lib/auth.ts', 'if (!row || row.used_ms || row.expires_ms < now || row.locked_until_ms > now', 'if (!row || row.expires_ms < now || row.locked_until_ms > now'],
   ['sign-in link redirects anywhere', 'functions/_lib/auth.ts', "const next = NEXT.has(u.searchParams.get('next') ?? '') ? u.searchParams.get('next') : 'book'", "const next = u.searchParams.get('next')"],
   ['cookie signature not checked', 'functions/_lib/session.ts', '!safeEqual(sig, await sign(secret, payload))', 'false'],
