@@ -1,8 +1,6 @@
 import type { ReactElement } from 'react'
-import { Home } from './pages/Home'
 import { HomeSimple } from './pages/HomeSimple'
-import { LEGACY_HOME } from './content/site'
-import { LegalPosition, NotFound, Offline, Pricing, Privacy, Terms, ThankYou } from './pages/Misc'
+import { LegalPosition, NotFound, Offline, Privacy, Terms, ThankYou } from './pages/Misc'
 
 export interface Route {
   path: string
@@ -21,14 +19,7 @@ export const ROUTES: Route[] = [
     title: 'Rajat Sir | Startup Coach and Student Success Workshop',
     description:
       'Startup coaching by Rajat Agarwal, known as Rajat Sir. Founders know what they want, still they are not able to. Why? Book your 1st discussion: a 30-minute call to review your project, deck, and where you are stuck (₹1,972). Focussed work on Start-up Success. Fees: as per project. For startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.',
-    element: () => (LEGACY_HOME ? <Home /> : <HomeSimple />),
-  },
-  {
-    path: '/pricing',
-    file: 'pricing.html',
-    title: 'Pricing: ₹1,972 for your 1st discussion | Rajat Sir, Startup Coach',
-    description: 'Your 1st discussion with Rajat Sir, Startup Coach, is 30 minutes and costs ₹1,972. After that, the fee is as per project, agreed before you pay.',
-    element: () => <Pricing />,
+    element: () => <HomeSimple />,
   },
   {
     path: '/terms',

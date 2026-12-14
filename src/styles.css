@@ -195,7 +195,6 @@ textarea { min-height: 110px; resize: vertical; }
 .tab { font: 600 1.05rem var(--head); padding: 10px 16px; border-radius: 10px; border: 2px solid var(--line); background: #fff; cursor: pointer; min-height: 44px; }
 .tab.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .payover { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0, 0, 0, .5); }
-.payframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
 
 /* Footer (the same block as on the IT Services and games sites) */
 .uf { background: #fff6e5; border-top: 5px solid var(--saffron); color: #2b3a4a; padding: 28px 0 20px; font-size: .95rem; }
