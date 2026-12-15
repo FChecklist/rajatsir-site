@@ -4,10 +4,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { ROUTES } from '../src/routes'
-import { LEGACY_HOME, SITE } from '../src/content/site'
+import { SITE } from '../src/content/site'
 
-// The earlier long home page is hidden behind LEGACY_HOME (v1.1.0). Its content checks run only when it is switched back on.
-const legacyTest = LEGACY_HOME ? test : test.skip
 
 const read = (f: string) => readFileSync(join('dist', f), 'utf8')
 
@@ -30,26 +28,11 @@ describe('pre-rendered output', () => {
     for (const r of ROUTES) expect([...read(r.file).matchAll(/<link[^>]+rel="manifest"/g)].length).toBe(1)
   })
 
-  legacyTest('home page carries the facts of both original sites', () => {
-    const html = read('index.html')
-    for (const s of ['Student Success Workshop by Rajat Sir', '150', 'Raise ₹1 Crore in Funding', 'Airtel, Tata, and Ola', 'Faculty-Staff', '₹19,999', '12 practical steps', 'Only 10 seats a month', 'Pay ₹19,999 securely', 'IT Services by Rajat Agarwal']) expect(html).toContain(s)
-    expect(html).toContain('rajatsiroffice@gmail.com')
-    expect(html).toContain('https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20startup%20fund%20raising')
-    expect(html).not.toContain('tel:+919650397480')
-  })
-
-  legacyTest('the booking form is there with its three consent boxes, and e-mail verification comes first', () => {
-    const html = read('index.html')
-    for (const id of ['consent_a', 'consent_b', 'consent_c']) expect(html).toContain('id="' + id + '"')
-    expect(html).toContain('First, verify your e-mail')
-    expect(html).toContain('6-digit code')
-  })
-
-  const simple = LEGACY_HOME ? test.skip : test
+  const simple = test
   simple('one-page home: the owner story in order, one H1, three nav links, calendar island, no agree box', () => {
     const html = read('index.html')
     expect([...html.matchAll(/<h1[ >]/g)].length).toBe(1)
-    const order = ['Founders know what they want.', 'WHY?', 'torch does not create the way', '“Focussed work on Start-up Success” is the programme designed exactly for you.', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'If you are a founder', 'If you are a student', 'What happens in the 30 minutes', 'Fees: as per project.', 'Book your 1st discussion', 'No payment is taken on this page.']
+    const order = ['Founders know what they want.', 'WHY?', 'torch does not create the way', '“Focussed work on Start-up Success” is the programme designed exactly for you.', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'If you are a founder', 'If you are a student', 'What happens in the 30 minutes', 'Book your 1st discussion']
     let at = -1
     for (const s of order) {
       const i = html.indexOf(s, at + 1)
@@ -80,7 +63,7 @@ describe('pre-rendered output', () => {
     expect(visible.match(/\(Orissa\)/g)!.length).toBe(1)
     expect(visible).toContain('India time (IST)')
     expect(visible).toContain('Bangladesh time is 30 minutes ahead of India time')
-    expect(visible).toContain("The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir's office will gladly help you arrange your 1st discussion.")
+    expect(visible).toContain("The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.")
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!)
     const svc = ld['@graph'].find((n: any) => n['@type'] === 'Service')
     expect(svc.areaServed.map((a: any) => a.name)).toEqual(['West Bengal', 'Odisha', 'Assam', 'Bangladesh'])
@@ -89,8 +72,9 @@ describe('pre-rendered output', () => {
     expect(html).not.toMatch(/[ঀ-৿଀-୿]/)
     expect(visible).not.toMatch(/\b(our|an|local) office\b|we visit|partners?\b|past students|in (Bengali|Odia|Assamese)|Bengali|Assamese/i)
     expect(visible).not.toMatch(/bkash|bank transfer|pay (from|in) Bangladesh/i)
+    expect(visible).not.toMatch(/\boffice\b/i) // no "office" wording on the page (owner: no office; 14 Dec 2026)
   })
-  simple('owner order 1 Dec 2026: 1st discussion, ₹1,972, no "free", no wait list, no old programme name, photo untouched', () => {
+  simple('owner order 1 Dec 2026 (14 Dec: no price on the site): no "free", no wait list, no old programme name, photo untouched', () => {
     const html = read('index.html')
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
     const meta = html.match(/name="description" content="([^"]*)"/)![1]!
@@ -101,8 +85,8 @@ describe('pre-rendered output', () => {
       expect(s).not.toMatch(/Book (your|my) 30-minute call/)
     }
     expect(meta).toContain('Focussed work on Start-up Success')
-    expect(meta).toContain('₹1,972')
-    for (const s of ['Book your 1st discussion', 'Book your discussion.', 'Review your project, deck, and where you are stuck', '1st 30 minutes call - ₹1,972', 'Fees: as per project.', 'No payment is taken on this page.']) expect(text).toContain(s)
+    expect(meta).not.toMatch(/₹|\bfees? (for|is|are|as)\b|refund|\bcharge[sd]?\b/i)
+    for (const s of ['Book your 1st discussion', 'Book your discussion.', 'Review your project, deck, and where you are stuck']) expect(text).toContain(s)
     // the owner's photograph: its own proportions (960 x 1148), no filter, no overlay on it, no rounded crop
     const img = html.match(/<img [^>]*rajat-960\.webp[^>]*>/)![0]
     expect(img).toContain('width="960"')
@@ -199,7 +183,7 @@ describe('pre-rendered output', () => {
 
   test('sitemap lists indexable pages only; robots points at it', () => {
     const sm = read('sitemap.xml')
-    expect(sm).toContain('https://startupcoach.rajatsir.com/pricing')
+    expect(sm).not.toContain('https://startupcoach.rajatsir.com/pricing')
     expect(sm).not.toContain('thank-you')
     expect(read('robots.txt')).toContain('Sitemap: https://startupcoach.rajatsir.com/sitemap.xml')
   })
@@ -227,5 +211,49 @@ describe('pre-rendered output', () => {
   test('no file in dist is larger than 400 KB (images are optimised)', () => {
     const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
     expect(walk('dist').filter((f) => statSync(f).size > 400 * 1024)).toEqual([])
+  })
+})
+
+// 14 Dec 2026 (PR 20 audit): the no-office rule must also hold for text that is only in the source (error banners and
+// other messages that never appear in the pre-rendered index.html), so the component and page sources are scanned too.
+describe('source component text', () => {
+  const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : /\.(ts|js)$/.test(n) ? [join(d, n)] : []))
+  test('the functions/ office scan covers the real files (it fails if the scan is removed or stops reaching passcode.ts)', () => {
+    const files = walk('functions').map((f) => f.replace(/\\/g, '/'))
+    expect(files).toContain('functions/_lib/passcode.ts')
+    expect(files).toContain('functions/_lib/booking.ts')
+    expect(files.length).toBeGreaterThan(15)
+  })
+  test('public/llms.txt and the built llms.txt have no "18 or older" sentence', () => {
+    expect(readFileSync('public/llms.txt', 'utf8')).not.toMatch(/18 or older/i)
+    expect(read('llms.txt')).not.toMatch(/18 or older/i)
+  })
+  test('no "office" wording in functions/ (mail, route and error text; the owner e-mail address is allowed)', () => {
+    for (const f of walk('functions')) {
+      const text = readFileSync(f, 'utf8').replace(/rajatsiroffice@gmail\.com/gi, '').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
+      expect([f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([f, null])
+    }
+  })
+  test('footer has no "A product of" line; privacy notice has no unenforced age sentence and states the monthly summary push and the rate-limit counters', () => {
+    expect(readFileSync('src/components/Layout.tsx', 'utf8')).not.toContain('A product of')
+    const p = readFileSync('dist/privacy.html', 'utf8')
+    expect(p).not.toContain('18 or older')
+    expect(p).toContain('IT Services central ledger')
+    expect(p).toContain('renewed at most once a day')
+    expect(p).toContain('hashed connection address')
+    expect(p).not.toContain('renewed on each visit')
+    expect(p).toContain('Rate-limit counters')
+  })
+  test('no "office" wording in src/components or src/pages (the owner e-mail address is allowed)', () => {
+    for (const dir of ['src/components', 'src/pages']) {
+      for (const f of readdirSync(dir).filter((n) => n.endsWith('.tsx'))) {
+        const text = readFileSync(join(dir, f), 'utf8').replace(/rajatsiroffice@gmail\.com/gi, '')
+        expect([dir + '/' + f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([dir + '/' + f, null])
+      }
+    }
+  })
+  test('the redirect anchors #about, #founders and #contact exist on the one-page home', () => {
+    const src = readFileSync('src/pages/HomeSimple.tsx', 'utf8')
+    for (const id of ['about', 'founders', 'contact']) expect(src).toContain(`id="${id}"`)
   })
 })

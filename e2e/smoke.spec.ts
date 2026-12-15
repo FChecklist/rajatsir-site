@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { spawnSync } from 'node:child_process'
 
 // Runs against `wrangler pages dev` (static pages + the real Functions + a local D1), so the whole
-// path is real except Razorpay (no keys locally) and e-mail (written to the outbox_emails table).
+// path is real except e-mail (written to the outbox_emails table locally).
 const WRANGLER = 'C:/ct/tools/wrangler3/node_modules/wrangler/bin/wrangler.js'
 const DB = 'rajat-startup-coach-ledger'
 const sql = (q: string): Record<string, unknown>[] => {
@@ -28,7 +28,7 @@ async function askForCode(page: Page, email: string, scope = '#contact') {
   await expect(area.getByText('We sent an e-mail to')).toBeVisible({ timeout: 45_000 }) // the bot check is a real network call
 }
 
-test('home is one page with both products; legacy URLs redirect; no WhatsApp', async ({ page }) => {
+test('home is one page; legacy URLs redirect; no WhatsApp', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Founders know what they want')
   for (const id of ['founders', 'book', 'colleges', 'about', 'contact', 'faq', 'programme']) await expect(page.locator('#' + id)).toHaveCount(1)
@@ -87,29 +87,8 @@ test('sign-in LINK works too, and the browser stays signed in after a reload', a
   expect(sql(`SELECT used_ms FROM email_login WHERE email='pw.link@example.com'`)[0]!.used_ms).toBeGreaterThan(0)
 })
 
-test('booking: pay form appears only after e-mail verification; without Razorpay keys it fails politely', async ({ page }) => {
-  await page.goto('/#book')
-  await expect(page.locator('#pay')).toBeHidden()
-  await askForCode(page, 'pw.buyer@example.com', '#book')
-  const code = lastMail('pw.buyer@example.com').subject.match(/(\d{6})/)![1]!
-  await page.locator('#book').getByLabel('6-digit code').fill(code)
-  await page.locator('#book').getByRole('button', { name: 'Verify', exact: true }).click()
-  await expect(page.locator('#pay')).toBeVisible()
-  await page.locator('#f-name').fill('Asha Rao')
-  await page.locator('#f-startup').fill('FreshCart')
-  await page.locator('#f-phone').fill('9876543210')
-  await page.locator('#f-qty').selectOption('2')
-  await expect(page.locator('#go')).toContainText('₹39,998')
-  await page.locator('#go').click() // no consent yet: guided message, not a payment
-  await expect(page.getByText('Please tick the three boxes')).toBeVisible()
-  for (const id of ['consent_a', 'consent_b', 'consent_c']) await page.locator('#' + id).check()
-  await page.waitForTimeout(2600) // the form must have been open for a believable time
-  await page.locator('#go').click()
-  await expect(page.getByText('Online payment is not open just yet')).toBeVisible({ timeout: 20_000 })
-})
-
 test('axe finds no serious or critical accessibility violations on the key pages', async ({ page }) => {
-  for (const path of ['/', '/pricing', '/privacy', '/terms']) {
+  for (const path of ['/', '/privacy', '/terms']) {
     await page.goto(path)
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
     const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')

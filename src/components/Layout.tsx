@@ -59,7 +59,6 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <div>
               <p className="ufb">Rajat Sir, Startup Coach</p>
               <p>Startup coaching by Rajat Sir.</p>
-              <p>A product of IT Services by Rajat Agarwal.</p>
               <p>
                 <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
                 <br />
@@ -86,11 +85,9 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <div>
               <p className="uft">Legal</p>
               <ul>
-                <li><a href="/pricing">Pricing</a></li>
                 <li><a href="/terms">Terms</a></li>
                 <li><a href="/legal-position">Legal position</a></li>
                 <li><a href="/privacy">Privacy</a></li>
-                <li><a href={`${ITS}/policies/startup-coach/`}>Refund policy</a></li>
                 <li><a href={`${ITS}/shipping/`}>Shipping and delivery</a></li>
               </ul>
             </div>
@@ -105,7 +102,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
           </div>
           <div className="ufl">
             <p>
-              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India. GST is not charged. Payments are collected by IT Services by Rajat Agarwal.
+              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India.
             </p>
             <p>© 2026 Rajat Agarwal. All rights reserved.</p>
             <p className="ver">

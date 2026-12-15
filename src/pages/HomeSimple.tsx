@@ -1,13 +1,12 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
-import { CONTACT, FIRST_DISCUSSION_INR, MARKETS, money } from '../content/site'
+import { CONTACT, MARKETS } from '../content/site'
 
 /**
  * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
- * The earlier long home page is kept untouched in Home.tsx and is shown again by setting LEGACY_HOME = true in content/site.ts.
- * Old anchors keep working: #founders #colleges #deal #faq #contact #book #about #programme are all real sections below.
- * Nothing here is invented: the price, the three review points and "Fees: as per project" are the owner's order of 1 Dec 2026.
- * No payment is taken on this page, so the page never says how or when the fee is paid (v1.4.0: it only says that Rajat Sir's office confirms the booking by e-mail).
+ * Old anchors keep working: the nav anchors (#programme, #book) are the only ones kept.
+ * The page wording follows the owner's order of 1 Dec 2026 and the no-product decision of 14 Dec 2026.
+ * The page is a simple website with no product (14 Dec 2026).
  * v1.4.0 wording rules (BOSS rulings 2 Dec 2026): the rupee sign and never "Rs"; no we/our/us; one spelling "focused".
  */
 export function HomeSimple() {
@@ -25,14 +24,12 @@ export function HomeSimple() {
             <div className="card block offer">
               <h2>Your 1st discussion</h2>
               <p className="offer-for">Review your project, deck, and where you are stuck.</p>
-              <p className="offer-price">{`1st 30 minutes call - ${money(FIRST_DISCUSSION_INR)}`}</p>
-              <p className="offer-fees">Fees: as per project.</p>
               <p className="cta">
                 <a className="btn btn-primary big" href="#book">
                   Book your 1st discussion
                 </a>
               </p>
-              <p className="small">Book your discussion. No payment is taken on this page.</p>
+              <p className="small">Book your discussion.</p>
             </div>
           </div>
           <div className="hero-photo">
@@ -99,7 +96,7 @@ export function HomeSimple() {
         <div className="wrap narrow">
           <p className="eyebrow">Who the programme is for</p>
           <h2>Founders and students of West Bengal, Odisha, Assam and Bangladesh</h2>
-          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir&apos;s office will gladly help you arrange your 1st discussion.</p>
+          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</p>
         </div>
       </section>
 
@@ -121,17 +118,6 @@ export function HomeSimple() {
         </div>
       </section>
 
-      <section className="section" id="deal">
-        <div className="wrap narrow">
-          <p className="eyebrow">Fees</p>
-          <h2>What it costs</h2>
-          <div className="card block fees">
-            <p className="offer-price">{`1st 30 minutes call - ${money(FIRST_DISCUSSION_INR)}`}</p>
-            <p className="offer-fees">Fees: as per project.</p>
-            <p className="small">No payment is taken on this page.</p>
-          </div>
-        </div>
-      </section>
 
       <section className="section tint" id="book">
         <div className="wrap narrow">
@@ -143,14 +129,14 @@ export function HomeSimple() {
             <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
           </ol>
           <p className="lead">
-            Book your discussion. <b>No payment is taken on this page.</b> Rajat Sir&apos;s office confirms your booking by e-mail.
+            Book your discussion. Rajat Sir calls you on the mobile number you give, at the time you choose.
           </p>
           <Island name="call">
             <p className="small">Loading the calendar…</p>
           </Island>
           <noscript>
             <p className="banner">
-              The calendar needs JavaScript. Please message Rajat Sir&apos;s office on <a href={CONTACT.whatsappHref}>WhatsApp</a> or write to <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+              The calendar needs JavaScript. Please message Rajat Sir on <a href={CONTACT.whatsappHref}>WhatsApp</a> or write to <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
             </p>
           </noscript>
         </div>
@@ -163,14 +149,10 @@ export function HomeSimple() {
           <dl className="qa">
             <dt>What do I get?</dt>
             <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
-            <dt>What does it cost?</dt>
-            <dd>{`The 1st 30 minutes call is ${money(FIRST_DISCUSSION_INR)}. Fees: as per project.`}</dd>
-            <dt>Do I pay on this page?</dt>
-            <dd>No. No payment is taken on this page.</dd>
             <dt>When is the call?</dt>
             <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
             <dt>I am in Bangladesh. What time is that for me?</dt>
-            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir&apos;s office will gladly help you arrange your 1st discussion.</dd>
+            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</dd>
           </dl>
         </div>
       </section>

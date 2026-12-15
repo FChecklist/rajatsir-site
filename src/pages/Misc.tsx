@@ -1,5 +1,4 @@
 import legalPosition from '../../legal/legal-position.frag.html?raw'
-import pricing from '../../legal/pricing.frag.html?raw'
 import privacy from '../../legal/privacy.frag.html?raw'
 import terms from '../../legal/terms.frag.html?raw'
 import { CONTACT, ITS, SITE } from '../content/site'
@@ -7,7 +6,7 @@ import { CONTACT, ITS, SITE } from '../content/site'
 // The legal texts are trusted, reviewed files kept in the repository (legal/*.frag.html).
 const fill = (html: string) =>
   html
-    .replace(/href="\/(terms|privacy|pricing|legal-position)\.html"/g, 'href="/$1"') // clean URLs on this site
+    .replace(/href="\/(terms|privacy|legal-position)\.html"/g, 'href="/$1"') // clean URLs on this site
     .replace(/\{\{(\w+)\}\}/g, (_, k: string) => ({ ITS, SITE: SITE.origin, PHONE_DISPLAY: CONTACT.phoneDisplay, APP: 'https://proof-forge.pages.dev' })[k] ?? '')
 
 function Legal({ html }: { html: string }) {
@@ -19,7 +18,6 @@ function Legal({ html }: { html: string }) {
 }
 export const Terms = () => <Legal html={terms} />
 export const Privacy = () => <Legal html={privacy} />
-export const Pricing = () => <Legal html={pricing} />
 export const LegalPosition = () => <Legal html={legalPosition} />
 
 export function ThankYou() {
@@ -62,7 +60,7 @@ export function Offline() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>You are offline</h1>
-        <p className="lead">Please check your internet connection and try again. Pages you have already opened still open without internet. Booking, payment and e-mail sign-in need internet.</p>
+        <p className="lead">Please check your internet connection and try again. Pages you have already opened still open without internet. Booking and e-mail sign-in need internet.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Home
