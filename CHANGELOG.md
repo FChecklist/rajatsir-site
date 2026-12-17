@@ -4,6 +4,12 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.4.4 - patch release (17 Dec 2026, no product: address and notice only, payment routes stay closed)
+**What.** (1) The one canonical address is https://startup.rajatsir.com (all links, the sitemap, llms.txt and the version file now use it). startupcoach.rajatsir.com must answer 301 to it: this is a Cloudflare redirect rule on the zone (not in _redirects, which cannot match a host); the rule is an owner or operator step, listed as open in the PR body until it is confirmed. (2) Privacy notice: booking details are deleted by hand by the owner until the automatic deletion job (functions/api/_retention.js, switched off by RETENTION_LIVE) is verified and switched on. (3) Version files and this changelog bumped to 1.4.4.
+**Not changed.** Booking mail stays off (BOOKING_MAIL_LIVE unset). Checkout and the old payment routes still answer 410. MAIL_FROM: the code default in functions/_lib/mail.ts is still coaching@veridian-aios.com; the Pages project must set MAIL_FROM to a rajatsir.com sender before the sign-in mail is switched to it (owner decision B-15; not changed here because an unverified sender would stop the sign-in codes).
+**Checks.** Static check of functions/ for console logging: none found (S-P09-03 static part). Tests: see the PR body and the registry tests.csv row.
+**Rollback.** Pages deployment 668320ba (version 1.4.3).
+
 ## v1.4.3 - patch release (14 Dec 2026, no product: copy and legal text only, the payment routes stay closed)
 **What.** RajatSir is a simple website with no product, no price and no payment. Removed: the `/pricing` page and its links; the price, fee, GST, Razorpay and "No payment is taken on this page" lines on the home page, booking form, legal position, privacy notice, terms and llms.txt; terms section 4 (fee and payment) and section 8 (billing corrections), with the sections after them renumbered; the dormant long home page, its founders and colleges sections, the Razorpay checkout form and the pay frame (nothing imported them). The free booking form stays as built (day, slot, name, mobile, e-mail verified by a code, optional purpose; stored in D1; mail only when `BOOKING_MAIL_LIVE` is 1, which stays off).
 **Kept.** `/api/verify`, `/api/webhook` and `/api/checkout` still answer 410 and make no outside call (tests in `tests/payment-switch.test.ts`).
