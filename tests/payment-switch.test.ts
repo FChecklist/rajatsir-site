@@ -60,3 +60,39 @@ describe('legacy payment routes answer 404 to GET (1.4.1)', () => {
     })
   }
 })
+
+// Follow-up (12-13 Dec 2026): the closed payment routes must make no outside call at all. A POST is answered 410 with no fetch
+// to a payment provider (Razorpay), IT Services or anywhere else, and no database write. The test replaces the global fetch
+// and fails if any call happens.
+import { onRequestPost as verifyPost } from '../functions/api/verify.js'
+import { onRequestPost as webhookPost } from '../functions/api/webhook.js'
+
+describe('closed payment routes make no outside call (follow-up 1.4.x)', () => {
+  const realFetch = globalThis.fetch
+  const cases: Array<[string, (c: unknown) => Promise<Response> | Response]> = [
+    ['checkout', checkout as never],
+    ['verify', verifyPost as never],
+    ['webhook', webhookPost as never],
+  ]
+  for (const [name, fn] of cases) {
+    test(`${name} POST: 410 and no outside call, even with keys set`, async () => {
+      const calls: string[] = []
+      globalThis.fetch = (async (input: unknown) => {
+        calls.push(String(input))
+        return new Response('{}', { status: 200 })
+      }) as typeof fetch
+      try {
+        const { env, sqlite } = makeEnv({ ...KEYS, RAZORPAY_WEBHOOK_SECRET: 'whsec', PAY_SERVICE_KEY: 'psk_test', PAYMENT_LIVE: '1' } as never)
+        const res = await (fn as (c: unknown) => Promise<Response> | Response)({
+          request: new Request('https://coach.example/api/' + name, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://coach.example' }, body: '{"event":"payment.captured"}' }),
+          env,
+        } as never)
+        expect(res.status).toBe(410)
+        expect(calls).toEqual([])
+        expect(paymentRows(sqlite)).toBe(0)
+      } finally {
+        globalThis.fetch = realFetch
+      }
+    })
+  }
+})
