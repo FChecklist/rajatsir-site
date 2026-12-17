@@ -4,6 +4,12 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.4.5 - patch release (17 Dec 2026, no product: address redirect only, payment routes stay closed)
+**What.** (1) functions/_middleware.ts: a request on startupcoach.rajatsir.com gets 301 to https://startup.rajatsir.com with the same path and query (308 for any method other than GET or HEAD, so a POST keeps its method and body). Every other host is passed on unchanged. Tests: tests/host-redirect.test.ts (8 cases). (2) Mail sender: the code reads MAIL_FROM; the default stays coaching@veridian-aios.com because no rajatsir.com sender was confirmed as verified in Resend from this session.
+**Owner-only, still open (not changed here):** (a) choose and verify a rajatsir.com sender in Resend, then set MAIL_FROM on the Pages project (name only; no value in the repo); (b) one real booking and one mail test; (c) confirm the grievance inbox (B-12) and the privacy wording (B-7, B-16). The list is in ops-register projects/P09/BLOCKERS.md.
+**Checks.** Tests: bun test test tests (see the PR body for counts).
+**Rollback.** Pages deployment 9654688d (version 1.4.4).
+
 ## v1.4.4 - patch release (17 Dec 2026, no product: address and notice only, payment routes stay closed)
 **What.** (1) The one canonical address is https://startup.rajatsir.com (all links, the sitemap, llms.txt and the version file now use it). startupcoach.rajatsir.com must answer 301 to it: this is a Cloudflare redirect rule on the zone (not in _redirects, which cannot match a host); the rule is an owner or operator step, listed as open in the PR body until it is confirmed. (2) Privacy notice: booking details are deleted by hand by the owner until the automatic deletion job (functions/api/_retention.js, switched off by RETENTION_LIVE) is verified and switched on. (3) Version files and this changelog bumped to 1.4.4.
 **Not changed.** Booking mail stays off (BOOKING_MAIL_LIVE unset). Checkout and the old payment routes still answer 410. MAIL_FROM: the code default in functions/_lib/mail.ts is still coaching@veridian-aios.com; the Pages project must set MAIL_FROM to a rajatsir.com sender before the sign-in mail is switched to it (owner decision B-15; not changed here because an unverified sender would stop the sign-in codes).
