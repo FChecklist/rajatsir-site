@@ -35,7 +35,7 @@ const headers = readFileSync(headersPath, 'utf8')
 if (!headers.includes("style-src 'self'")) throw new Error("_headers lost its style-src directive")
 writeFileSync(headersPath, headers.replace("style-src 'self'", `style-src 'self' 'sha256-${cssHash}'`))
 
-const ORIGIN = 'https://startupcoach.rajatsir.com'
+const ORIGIN = 'https://startup.rajatsir.com'
 const pages = [...ROUTES, NOT_FOUND]
 for (const r of pages) {
   const html = template.replace('<!--ssr-head-->', headTags(r)).replace('<!--ssr-app-->', renderApp(r))
