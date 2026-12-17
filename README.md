@@ -37,5 +37,6 @@ Heavy runs follow `C:\ct\HEAVY_JOB_PROTOCOL.md`: take `C:/ct/heavy.lock`, only w
 | `docs/` | PARITY, CHECKLIST, PERF, SECURITY, PRIVACY, DEPLOY-RUNBOOK, DECISIONS |
 | `docs/technical/` | COMPONENT_REGISTER, COMPONENT_WIRING_MAP, FILE_PATH_REGISTER, SCREEN_REGISTER |
 | `docs/quality/` | REQUIREMENT_TRACEABILITY_MATRIX, SCAN-1.4.1 |
+| `docs/TESTING-HISTORY.md` | Testing history, 18 Oct to 17 Dec 2026 |
 
 The legacy mirror (`C:\ct\legacy-mirror`) is read-only source material and is not in this repo.
