@@ -3,12 +3,11 @@ CAUGHT Turnstile always passes  <- 1 failing: (fail) e-mail sign-in: start > bot
 CAUGHT raw IP stored instead of hash  <- 2 failing: (fail) contact form handler > stores the enquiry, hashes the IP, queues an owner e-mail (written to .tmp/outbox for inspection)
 CAUGHT honeypot ignored  <- 1 failing: (fail) contact form handler > honeypot filled: looks successful to the bot, stores nothing, sends nothing
 CAUGHT consent not required  <- 1 failing: (fail) contact form handler > consent is mandatory
-CAUGHT retention purge removed  <- 1 failing: (fail) contact form handler > retention: rows older than 18 months are purged on the next submission
+CAUGHT owner retention job deletes on a dry run  <- 1 failing: (fail) contact form handler > retention: a visitor submission never deletes old enquiries; only the owner job does, and only when applied
 CAUGHT subject newlines not stripped  <- 1 failing: (fail) contact form handler > header injection: newlines in the name never reach the e-mail subject
 CAUGHT mail sent as HTML  <- 1 failing: (fail) contact form handler > HTML typed by the visitor is stored and mailed as plain text, never as HTML
 CAUGHT past appointment dates accepted  <- 2 failing: (fail) contact form handler > appointment with a past date is rejected and nothing is stored
 CAUGHT enquiry accepts an unverified e-mail  <- 2 failing: (fail) contact form handler > an e-mail that was not verified in this browser is refused and nothing is stored
-CAUGHT payment accepts an unverified e-mail  <- 1 failing: (fail) payment is gated on a verified e-mail > no cookie, or a cookie for another address, never reaches Razorpay
 CAUGHT sign-in code never expires  <- 1 failing: (fail) e-mail sign-in: the 6-digit code > expires after 15 minutes
 CAUGHT sign-in code can be replayed  <- 2 failing: (fail) e-mail sign-in: the 6-digit code > single use: the same code cannot be replayed
 CAUGHT no lockout after 5 wrong tries  <- 1 failing: (fail) e-mail sign-in: the 6-digit code > 5 wrong tries lock the code for 15 minutes, even for the right digits; a fresh code unlocks
@@ -18,4 +17,4 @@ CAUGHT cookie signature not checked  <- 1 failing: (fail) contact form handler >
 CAUGHT cookie expiry ignored  <- 1 failing: (fail) contact form handler > a session for a DIFFERENT e-mail, a forged cookie, or an expired one is refused
 CAUGHT code hash not bound to e-mail or purpose  <- 1 failing: (fail) passcode module > hash is bound to purpose and subject: the same digits hash differently for another purpose or e-mail
 CAUGHT IP salt never rotates  <- 1 failing: (fail) contact form handler > IP hash is stable within a day and rotates the next day
-20/20 mutations caught
+19/19 mutations caught

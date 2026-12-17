@@ -1,3 +1,8 @@
+/**
+ * Project: RAJATSIR (rajatsir-site) | Version: 1.4.3 | Change ID: PR #20 (copy/remove-price-payment-no-product) | Date: 2026-12-14
+ * Purpose: the booking calendar and form of the one-page home. A visitor picks a free day, verifies an e-mail, gives name, mobile and project line,
+ * and sends a request for the 1st discussion. Rajat Sir then calls on the mobile number. No price and no payment appear here.
+ */
 import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
 import { useVerifiedEmail } from '../lib/session'
@@ -19,7 +24,7 @@ const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
 const WEEKDAY = (d: string) => prettyDate(d).split(',')[0]
 const DAYNUM = (d: string) => String(Number(d.slice(8)))
 
-/** The 1st discussion (30 minutes): pick one of the 31 days, see the four slots, leave four details. No payment is taken here, no agree box. */
+/** The 1st discussion (30 minutes): pick one of the 31 days, see the four slots, leave four details. No agree box. */
 export function CallBooking() {
   const [days, setDays] = useState<Day[] | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -102,9 +107,8 @@ export function CallBooking() {
         <p className="lead">
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
-        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir&apos;s office confirms your booking by e-mail. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
-        <p className="small">No payment is taken on this page.</p>
       </div>
     )
   }
@@ -112,7 +116,7 @@ export function CallBooking() {
   if (loadError) {
     return (
       <p className="banner" role="alert">
-        The calendar could not be loaded. Please refresh the page, or write to Rajat Sir&apos;s office on WhatsApp from the footer.
+        The calendar could not be loaded. Please refresh the page, or write to Rajat Sir on WhatsApp from the footer.
       </p>
     )
   }
@@ -200,7 +204,7 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">No payment is taken on this page. These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
+      <p className="small">These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>
   )
 }

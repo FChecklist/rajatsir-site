@@ -2,7 +2,7 @@ name = "rajat-agarwal-startup-coach"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-09-01"
 
-# The live Startup Coach D1 database (payment ledger C). Local runs use --local and ignore the id.
+# The live Startup Coach D1 database. It still holds earlier payment rows (ledger C); no payment route is open. Local runs use --local and ignore the id.
 [[d1_databases]]
 binding = "DB"
 database_name = "rajat-startup-coach-ledger"

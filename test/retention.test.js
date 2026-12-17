@@ -30,10 +30,10 @@ beforeEach(() => {
 // The route has no "now" parameter and reads the real clock, so the route test pins it to NOW; otherwise the fixed fixture ages drift past the 30-day cut-off as real time moves on.
 afterEach(() => setSystemTime());
 describe("retention", () => {
-  test("the periods are stated in the Privacy Notice, with the billing sentence, and no other wording about keeping billing data", () => {
+  test("the periods are stated in the Privacy Notice; billing records from earlier payments are an open owner item (B-31)", () => {
     expect(RETENTION).toEqual({ unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2, call_booking_days: 365, signin_code_days: 30, login_log_days: 90 });
     const notice = readFileSync(new URL("../legal/privacy.frag.html", import.meta.url), "utf8");
-    for (const t of ["30 days", "billing data is kept for audit and tax reasons", "Kept with the booking: 365 days after the date of your discussion, then deleted"]) expect(notice).toContain(t);
+    for (const t of ["30 days", "Kept with the booking: 365 days after the date of your discussion, then deleted"]) expect(notice).toContain(t);
     // v1.4.0 (RS-5): the 1st-discussion booking row states the same number the job uses
     expect(notice).toContain("365 days after the date of your discussion, then deleted");
     expect(notice).toMatch(/mobile number[^<]*e-mail address[^<]*project line/);

@@ -1,5 +1,6 @@
 // What this website removes, and the job that does it (data audit item 7, 14 Oct 2026). NOT SWITCHED ON: nothing calls it on a schedule, and even when called it only
 // COUNTS (dry run) unless the request says apply=1 AND the secret RETENTION_LIVE is "1".
+// NOTE (14 Dec 2026): the site takes no payment now; these rules describe rows from earlier payments (owner item B-31).
 // RULE: billing data is never removed. A booking that has a payment attempt, a Razorpay payment id or a paid status is part of ledger C and is kept for audit and tax
 // reasons, with its attempts, refunds, consent rows and the Razorpay message log. This job does not touch them, and the tests prove it.
 // What it removes (stated in the Privacy Notice, legal/privacy.frag.html):

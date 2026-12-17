@@ -1,81 +1,59 @@
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
 // rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
-import { CONTACT, FIRST_DISCUSSION_INR, money } from '../src/content/site'
+import { CONTACT } from '../src/content/site'
 
 const raw = (file: string) => readFileSync('dist/' + file, 'utf8')
 const decode = (s: string) => s.replace(/&#x27;|&apos;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"')
 /** What a visitor reads: no scripts, styles or comments, no tags. */
-const visible = (file: string) =>
+const visibleHtml = (html: string) =>
   decode(
-    raw(file)
+    html
       .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '')
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' '),
   )
+const visible = (file: string) => visibleHtml(raw(file))
 /** The page as served, without inline styles and scripts (the structured data stays). */
 const markup = (file: string) => raw(file).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
 const PAGES = ROUTES.map((r) => r.file).concat('404.html')
 const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
-const PRICE = money(FIRST_DISCUSSION_INR)
 
-describe('RS-1: one price everywhere, the 1st discussion, then "as per project"', () => {
-  test('the price is ₹1,972 with the rupee sign', () => expect(PRICE).toBe('₹1,972'))
-  for (const f of ['pricing.html', 'terms.html', 'legal-position.html']) {
-    test(`${f} says the 1st discussion costs ₹1,972 and later fees are as per project`, () => {
-      const t = visible(f)
-      expect(t).toContain(PRICE)
-      expect(t).toMatch(/as per project/)
-    })
-  }
-  test('llms.txt says the same, in its price section', () => {
-    const price = LLMS().split('## Price')[1]!.split('## ')[0]!
-    expect(price).toContain(`${PRICE}.`)
-    expect(price).toContain('as per project')
+describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
+  const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b|Payment is due|\bPrice:? ?[\d,]+|\bFee:? ?[\d,]+|\bcosts? [\d,]+|Pay to book|\bINR ?[\d,]+|[\d,]+ ?INR\b/i
+  test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
+    for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
   })
-  test('no page, no meta tag and no llms.txt carries the old programme: 19,999, the 1 to 5 startup prices, 10 seats, refund-back targets, Proof Forge, private access link', () => {
-    const old = /19,?999|39,?998|59,?997|79,?996|99,?995|9,?999|10 seats|Only 10|refund-back|earn the fee back|earned back|Proof Forge|private access link|Win it back/i
-    for (const f of PAGES) expect([f, markup(f).match(old)?.[0] ?? null]).toEqual([f, null])
-    expect(LLMS().match(old)?.[0] ?? null).toBeNull()
+  test('the page-level scan (same strip and PAY pattern) catches a plain price injected into a built page', () => {
+    for (const bad of ['<p>Price: 1972 INR</p>', '<p>Fee: 1972</p>', '<div>Pay to book</div>', '<p>Payment is due</p>'])
+      expect([bad, PAY.test(visibleHtml(raw('index.html').replace('</main>', bad + '</main>')))]).toEqual([bad, true])
   })
-  test('no seats on the pages that sell the 1st discussion (home, pricing, terms, legal position) or in llms.txt', () => {
-    for (const f of ['index.html', 'pricing.html', 'terms.html', 'legal-position.html']) expect([f, /\bseats?\b/i.test(visible(f))]).toEqual([f, false])
-    expect(/\bseats?\b/i.test(LLMS())).toBe(false)
+  test('the PAY pattern catches the plain-text price and fee phrasings (audit M2)', () => {
+    for (const s of ['Payment is due', 'Price: 1972 INR', 'Fee: 1972', 'costs 1972 INR', 'Pay to book', 'INR 1972']) expect([s, PAY.test(s)]).toEqual([s, true])
+    expect(PAY.test('Book your 1st discussion, 30 minutes, 11:00 India time')).toBe(false)
   })
-  test('the pricing page title and description carry the new price, and the Book button says Book your 1st discussion', () => {
-    const h = raw('pricing.html')
-    expect(h).toContain('<title>Pricing: ₹1,972 for your 1st discussion')
-    expect(h.match(/name="description" content="([^"]*)"/)![1]).toContain('₹1,972')
-    expect(visible('pricing.html')).toContain('Book your 1st discussion')
-    expect(visible('pricing.html')).not.toContain('Book your seat')
+  test('the /pricing page is gone from the build and from llms.txt', () => {
+    expect(existsSync('dist/pricing.html')).toBe(false)
+    expect(LLMS()).not.toContain('/pricing')
   })
-})
-
-describe('RS-2: the page does not invent a payment path', () => {
-  test('home and pricing still say no payment is taken on the form, and that Rajat Sir\'s office confirms the booking by e-mail', () => {
-    for (const f of ['index.html', 'pricing.html']) {
-      const t = visible(f)
-      expect(t).toContain('No payment is taken')
-      expect(t).toContain("Rajat Sir's office confirms your booking by e-mail")
-    }
-  })
-  test('no page offers a pay button or a pay link for the 1st discussion', () => {
-    for (const f of ['index.html', 'pricing.html']) expect([f, /Pay now|Pay link|pay\/\?|payframe/i.test(markup(f))]).toEqual([f, false])
+  test('the booking form still tells the visitor that Rajat Sir calls them at the time they choose (no e-mail promise while the mail switch is off)', () => {
+    expect(visible('index.html')).toContain("Rajat Sir calls you on the mobile number you give")
   })
 })
 
 describe('RS-4: no tick-box text', () => {
   test('/terms, /privacy and /legal-position never mention ticking a box, a check box, or "the three boxes"', () => {
-    for (const f of ['terms.html', 'privacy.html', 'legal-position.html', 'pricing.html']) {
+    for (const f of ['terms.html', 'privacy.html', 'legal-position.html']) {
       const t = visible(f)
       expect([f, t.match(/\btick(ed|ing)?\b|check ?box|three boxes|the box\b|I agree/i)?.[0] ?? null]).toEqual([f, null])
     }
   })
-  test('terms clause 13 is a plain electronic-contract statement with a link line, no acceptance step', () => {
+  test('terms section 11 is a plain electronic-contract statement with a link line, no acceptance step', () => {
     const t = visible('terms.html')
-    expect(t).toContain('13. Electronic contract')
+    expect(t).toContain('11. Electronic contract')
     expect(t).toContain('A link to the Terms and the Privacy Notice sits under the booking button.')
     expect(visible('legal-position.html')).toContain('How the Terms apply')
   })
@@ -88,7 +66,7 @@ describe('RS-5: booking data retention is written down', () => {
     expect(row).toContain('e-mail address')
     expect(row).toContain('365 days after the date of your discussion, then deleted')
   })
-  test('/terms (clause 9.2), /legal-position (statement 5) and llms.txt agree on 365 days', () => {
+  test('/terms (section 7), /legal-position (statement 5) and llms.txt agree on 365 days', () => {
     expect(visible('terms.html')).toContain('deleted 365 days after the date of your discussion')
     expect(visible('legal-position.html')).toContain('deleted 365 days after the date of the Discussion')
     expect(LLMS()).toContain('365 days after the date of the discussion')
@@ -101,19 +79,16 @@ describe('no credit promise (owner decision, 10 Dec 2026: nothing in the code ba
     const hits = ['public', 'legal', 'src', 'functions'].flatMap((d) => walk(d)).filter((f) => /\.(html|json|txt|ts|tsx|js|mjs)$/.test(f) && /credit for 365|stays with your order as credit|stays as credit/.test(readFileSync(f, 'utf8')))
     expect(hits).toEqual([])
   })
-  test('/terms clause 8: no credit balance is held or offered; billing corrections stay', () => {
+  test('/terms has no billing section (removed 14 Dec 2026, no payment on the site): no fee, no billing corrections, no credit line', () => {
     const t = visible('terms.html')
-    expect(t).toContain('8. Cancellation and billing corrections')
-    expect(t).toContain('No credit balance is held or offered on this page.')
-    expect(t).not.toMatch(/as credit for 365 days/)
+    expect(t).not.toMatch(/Cancellation and billing corrections|billing corrections|No credit balance is held|as credit for 365 days/)
   })
   test('no performance refund, no "whole fee back", no blunt "no other refund" anywhere', () => {
-    for (const f of ['pricing.html', 'terms.html', 'legal-position.html']) {
+    for (const f of ['terms.html', 'legal-position.html']) {
       expect([f, visible(f).match(/performance refund|earned back|whole .{0,20}back|no other refund|no refund|back at Step/i)?.[0] ?? null]).toEqual([f, null])
     }
-    expect(visible('pricing.html')).not.toMatch(/credit for 365 days/)
     expect(LLMS()).not.toMatch(/stays as credit for 365 days/)
-    expect(LLMS()).toContain('No credit balance is held.')
+    expect(LLMS()).not.toContain('No credit balance is held.')
   })
 })
 
@@ -121,7 +96,7 @@ describe('RS-7: home wording', () => {
   test('rupee sign everywhere, never "Rs" followed by a number (text, meta tags, llms.txt, footer test link)', () => {
     for (const f of PAGES) expect([f, raw(f).replace(/<script[\s\S]*?<\/script>/g, '').match(/\bRs\.? ?\d/)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(/\bRs\.? ?\d/)).toBeNull()
-    expect(visible('index.html')).toContain('1st 30 minutes call - ₹1,972')
+    expect(visible('index.html')).not.toContain('₹')
   })
   test('no we, our or us on any page or in llms.txt', () => {
     for (const f of PAGES) expect([f, visible(f).match(/\b(we|We|our|Our|us)\b/)?.[0] ?? null]).toEqual([f, null])
@@ -176,13 +151,12 @@ describe('RS-10: footer', () => {
   // The bank-address words are built from pieces so that no search of the repository finds them as literals.
   const FORBIDDEN = new RegExp([String.raw`Ghaziabad|Shipra|Krishna Vista|Indirapuram|B-1105|Uttar Pradesh|\b2010\d{2}\b`,['Sec', 'tor 14'].join(''), ['Guru', 'gram'].join('')].join('|'), 'i')
   const IMT = 'MBA from IMT Ghaziabad'
-  test('no built page, llms.txt or legal paper carries the city, street, building, postal code or state; the IMT school name is the only exception and only in the (dormant) Home.tsx source', () => {
+  test('no built page, llms.txt or legal paper carries the city, street, building, postal code or state; the IMT school name is not on any page now (its only home, the dormant Home.tsx, is deleted)', () => {
     for (const f of PAGES) {
       const text = raw(f).split(IMT).join('')
       expect([f, FORBIDDEN.test(text)]).toEqual([f, false])
     }
     expect(FORBIDDEN.test(LLMS())).toBe(false)
-    expect(readFileSync('src/pages/Home.tsx', 'utf8')).toContain(IMT) // kept: a school name, not an address; Home.tsx is not on any built page today
     for (const f of readdirSync('legal')) expect([f, FORBIDDEN.test(readFileSync('legal/' + f, 'utf8'))]).toEqual([f, false])
   })
   test('every page footer says India (and nothing finer), and the Grievance Officer clause gives the name, the e-mail and the phone, plus India', () => {
@@ -191,7 +165,7 @@ describe('RS-10: footer', () => {
       expect([f, /sole proprietorship, India\./.test(footer.replace(/\s+/g, ' '))]).toEqual([f, true])
       expect([f, FORBIDDEN.test(footer)]).toEqual([f, false])
     }
-    const grievance = visible('terms.html').match(/12\. Grievance Officer[\s\S]*?13\./)![0]
+    const grievance = visible('terms.html').match(/10\. Grievance Officer[\s\S]*?11\./)![0]
     expect(grievance).toContain('Rajat Agarwal')
     expect(grievance).toContain('India.')
     expect(grievance).toContain('rajatsiroffice@gmail.com')
@@ -238,14 +212,14 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
   const squash = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
   test('public/version.json notes carry none of the old or false words', () => {
     expect(notes().match(/12-step|10 seats|\bseats?\b|refund-back|street address|only on \/terms|Ghaziabad|Shipra|\bRs\b/i)?.[0] ?? null).toBeNull()
-    expect(notes()).toContain('₹1,972')
+    expect(notes()).not.toContain('₹')
     expect(notes()).toContain('India')
   })
   test('the booking button is followed by one line with a Privacy link AND a Terms link (so "a link sits under the booking button" is true), and no agree box', () => {
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')
-    const i = s.indexOf('No payment is taken on this page. These details')
+    const i = s.indexOf('These details are used only to reach you')
     expect(i).toBeGreaterThan(s.indexOf('Book my 1st discussion'))
     const line = s.slice(i, s.indexOf('</p>', i))
     expect(line).toContain('href="/privacy"')
@@ -254,9 +228,10 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })
-  test('the privacy notice matches the live site: booking only, Cloudflare sends the booking e-mails, no seats, no hidden features', () => {
+  test('the privacy notice matches the live site: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {
     const p = squash(legal('privacy.frag.html'))
-    expect(p).toContain('sends your booking confirmation e-mail')
+    expect(p).toContain('can send your booking confirmation e-mail')
+    expect(p).toContain('when the owner switches that on; it is off today')
     expect(p).toContain('Cloudflare Email Sending')
     expect(p.match(/seats?|Proof Forge|private access link|progress|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
@@ -264,13 +239,13 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(squash(visible('privacy.html'))).toContain('Resend')
     expect(squash(visible('privacy.html'))).not.toMatch(/\bseats?\b/i)
   })
-  test('the success card does not say the booking is confirmed; the office confirms by e-mail, and "on its way" stays tied to mailed', () => {
+  test('the success card does not say the booking is confirmed by e-mail; "on its way" stays tied to mailed', () => {
     const src = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(src).not.toMatch(/1st discussion is booked/)
-    expect(src).toContain('Rajat Sir&apos;s office confirms your booking by e-mail')
+    expect(src).toContain('Rajat Sir will call you on the mobile number you gave')
     expect(src).toMatch(/done\.mailed \? <p>A confirmation is on its way/)
   })
-  test('the Terms summary, clause 9.2 and the legal position say the same about deletion and about credit', () => {
+  test('the Terms summary, section 7 and the legal position say the same about deletion and about credit', () => {
     const t = squash(legal('terms.frag.html')), l = squash(legal('legal-position.frag.html'))
     expect(t).toContain('deleted 365 days after the date of your discussion')
     expect(t).not.toMatch(/deleted after 365 days/)

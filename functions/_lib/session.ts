@@ -2,7 +2,7 @@
 import { safeEqual } from './passcode'
 
 export const COOKIE = 'rs_session'
-export const SESSION_DAYS = 400 // the longest lifetime browsers accept; it is renewed on every visit
+export const SESSION_DAYS = 400 // the longest lifetime browsers accept; it is renewed at most once a day (see handleMe in auth.ts)
 const DAY = 86_400_000
 const enc = new TextEncoder()
 
