@@ -13,6 +13,8 @@ import { APP_VERSION, ENQUIRY_OLD_PAGE_HINT } from '../../src/shared/enquiry'
 
 export const LIMIT_PER_IP_PER_HOUR = 5
 export const LIMIT_PER_FORM_PER_HOUR = 200
+/** Enquiries one verified e-mail address may send in 24 hours (audit P09-A6 MAJOR-5, P09-B6 MAJOR-5). */
+export const ENQUIRIES_PER_EMAIL_PER_DAY = 5
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
   // Every answer says which release answered, so a cached page can ask the visitor to reload (audit P09-B3 M3).
@@ -64,6 +66,11 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   if (perIp > LIMIT_PER_IP_PER_HOUR || perForm > LIMIT_PER_FORM_PER_HOUR) {
     return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
+
+  // A verified e-mail address may send only a few enquiries a day, whatever the number of addresses it uses. Refused before anything is saved or mailed.
+  const since = new Date(now.getTime() - 86_400_000).toISOString()
+  const sent = await env.DB.prepare('SELECT COUNT(*) AS n FROM enquiries WHERE email = ?1 AND created_at >= ?2').bind(v.email, since).first<{ n: number }>()
+  if ((sent?.n ?? 0) >= ENQUIRIES_PER_EMAIL_PER_DAY) return json(429, { ok: false, error: 'too_many_today' })
 
   const id = crypto.randomUUID()
   await saveEnquiry(env, id, v, ipHash, now)

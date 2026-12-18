@@ -200,24 +200,59 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect(rows(sqlite).length).toBe(0)
   })
 
-  test('edges are enforced by the server: today+30 refused, today+31 and today+61 accepted, today+62 refused; IST rollover moves the edge', async () => {
+  test('edges are enforced by the server: today+30 refused, today+31 and today+61 accepted, today+62 refused (IST midnight rolls the window)', async () => {
     const { env } = makeEnv()
     const ip = (n: number) => `198.51.100.${n}`
-    expect((await handleBooking(req(body({ date: addDays(T, 30) }), ip(1)), env, NOW)).status).toBe(422)
-    expect((await handleBooking(req(body({ date: addDays(T, 31) }), ip(2)), env, NOW)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: addDays(T, 61) }), ip(3)), env, NOW)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: addDays(T, 62) }), ip(4)), env, NOW)).status).toBe(422)
+    // A different verified e-mail for each booking: one e-mail may hold only 2 open bookings (1.4.6 cap).
+    const as = async (n: number, over: Record<string, unknown>, when: Date = NOW) => {
+      const email = `visitor${n}@startup.test`
+      const cookie = `${COOKIE}=${await mintSession('test-auth', email, Date.now())}`
+      return handleBooking(req({ ...body(over), email }, ip(n), 'application/json', cookie), env, when)
+    }
+    expect((await as(1, { date: addDays(T, 30) })).status).toBe(422)
+    expect((await as(2, { date: addDays(T, 31) })).status).toBe(200)
+    expect((await as(3, { date: addDays(T, 61) })).status).toBe(200)
+    expect((await as(4, { date: addDays(T, 62) })).status).toBe(422)
     const after = new Date('2026-11-28T18:30:00Z') // 29 Nov in India: 29 Dec is now today+30
-    expect((await handleBooking(req(body({ date: '2026-12-29' }), ip(5)), env, after)).status).toBe(422)
-    expect((await handleBooking(req(body({ date: '2026-12-30' }), ip(6)), env, after)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: '2027-01-29' }), ip(7)), env, after)).status).toBe(200) // new last day
+    expect((await as(5, { date: '2026-12-29' }, after)).status).toBe(422)
+    expect((await as(6, { date: '2026-12-30' }, after)).status).toBe(200)
+    expect((await as(7, { date: '2027-01-29' }, after)).status).toBe(200)
   })
 
   test('rate limit by IP: the 4th try in an hour is refused, another IP is fine', async () => {
     const { env } = makeEnv()
-    for (let i = 0; i < BOOKINGS_PER_IP_PER_HOUR; i++) expect((await handleBooking(req(body({ date: addDays(T, 35 + i) })), env, NOW)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: addDays(T, 50) })), env, NOW)).status).toBe(429)
-    expect((await handleBooking(req(body({ date: addDays(T, 50) }), '198.51.100.77'), env, NOW)).status).toBe(200)
+    const as = async (n: number, date: string, ip: string) => {
+      const email = `ip${n}@startup.test`
+      const cookie = `${COOKIE}=${await mintSession('test-auth', email, Date.now())}`
+      return handleBooking(req({ ...body({ date }), email }, ip, 'application/json', cookie), env, NOW)
+    }
+    for (let i = 0; i < BOOKINGS_PER_IP_PER_HOUR; i++) expect((await as(i, addDays(T, 35 + i), '198.51.100.1')).status).toBe(200)
+    expect((await as(90, addDays(T, 50), '198.51.100.1')).status).toBe(429)
+    expect((await as(91, addDays(T, 50), '198.51.100.77')).status).toBe(200)
+  })
+
+  // 1.4.6 after audit P09-A6 MAJOR-2 / P09-B6 MAJOR-1: one verified e-mail cannot take every open date.
+  test('one verified e-mail with rotating addresses books at most 2 dates (the other dates stay open for visitors)', async () => {
+    const { env, sqlite } = makeEnv()
+    const cookie = `${COOKIE}=${await mintSession('test-auth', 'greedy@startup.test', Date.now())}`
+    const statuses: number[] = []
+    for (let i = 0; i < 31; i++) statuses.push((await handleBooking(req(body({ date: addDays(T, 31 + i), email: 'greedy@startup.test' }), `203.0.113.${100 + i}`, 'application/json', cookie), env, NOW)).status)
+    expect(statuses.filter((x) => x === 200).length).toBe(2)
+    expect(rows(sqlite).length).toBe(2)
+  })
+  test('the two-open-bookings cap does not block a repeat of one of them (a lost answer)', async () => {
+    const { env } = makeEnv()
+    expect((await handleBooking(req(body({ date: addDays(T, 31) })), env, NOW)).status).toBe(200)
+    expect((await handleBooking(req(body({ date: addDays(T, 32) }), '198.51.100.5'), env, NOW)).status).toBe(200)
+    const again = await handleBooking(req(body({ date: addDays(T, 31) }), '198.51.100.6'), env, NOW)
+    expect(again.status).toBe(200)
+    expect(((await again.json()) as { again: boolean }).again).toBe(true)
+  })
+  test('the success answer says whether the owner is alerted for each request (the page text depends on it)', async () => {
+    const off = makeEnv()
+    expect(((await (await handleBooking(req(body()), off.env, NOW)).json()) as { switch_on: boolean }).switch_on).toBe(false)
+    const on = makeEnv({ BOOKING_MAIL_LIVE: '1' })
+    expect(((await (await handleBooking(req(body()), on.env, NOW)).json()) as { switch_on: boolean }).switch_on).toBe(true)
   })
 
   test('honeypot, bad JSON and wrong content type are handled', async () => {

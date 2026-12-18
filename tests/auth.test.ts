@@ -3,7 +3,7 @@
  * Purpose: e-mail sign-in tests (6-digit code and sign-in link). 1.4.6 (audit F05): the link needs one button press; a mail scanner's GET no longer uses it up.
  */
 import { afterEach, describe, expect, test } from 'bun:test'
-import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_LINK_ALL_PER_HOUR, LIMIT_LINK_LOG_PER_HOUR, LIMIT_LINK_POST_PER_IP_HOUR, LIMIT_VERIFY_ALL_PER_HOUR, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
+import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_LINK_LOG_PER_HOUR, LIMIT_LINK_POST_PER_IP_HOUR, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
 import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
 import { readSession } from '../functions/_lib/session'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
@@ -312,24 +312,33 @@ describe('e-mail sign-in: the link', () => {
     expect(statuses.filter((x) => x === 302).length).toBe(LIMIT_LINK_POST_PER_IP_HOUR)
   })
   // 1.4.6 after audit P09-A5 F2 / P09-B5 M1: the counter table has a hard bound, and old rows are pruned.
-  test('A5-F2: 400 confirm POSTs from 400 different addresses add at most 300 address rows in one hour (the all-address cap)', async () => {
+  // 1.4.6 after audit P09-A6 MAJOR-1: the limits are per visitor address only. One client must not be able to lock out another address.
+  test('A6-1: 301 confirm POSTs from ONE address do not block a second address (it is refused only by its own limit, never 429 for the first)', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     await start(env)
     const link = linkOf(mail(sqlite)).replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48))
-    for (let i = 0; i < 400; i++) {
+    const post = (ip: string) => {
       const body = new URL(link).searchParams
       body.set('n', CSRF)
-      await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': `203.0.${Math.floor(i / 250)}.${i % 250}` }, body: body.toString() }), env, T0 + 5)
+      return handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': ip }, body: body.toString() }), env, T0 + 5)
     }
-    const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'link:ip:%'").get() as { n: number }).n
-    expect(addressRows).toBeLessThanOrEqual(LIMIT_LINK_ALL_PER_HOUR)
+    for (let i = 0; i < 301; i++) await post('198.51.100.50')
+    const other = await post('198.51.100.51')
+    expect(other.status).toBe(302) // the other address is served (a wrong link, so "signin=failed"), not refused with 429
+    expect(other.headers.get('location')).toContain('signin=failed')
   })
-  test('A5-F2: a flood of code checks from 700 addresses adds at most 600 address rows in one hour', async () => {
+  test('A6-1: 700 code checks from ONE address do not block a second address', async () => {
+    const { env } = makeEnv()
+    for (let i = 0; i < 700; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.1', { cookie: '' }, '/api/auth/verify'), env, T0)
+    const r = await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.2', { cookie: '' }, '/api/auth/verify'), env, T0)
+    expect(r.status).toBe(401) // a wrong code from a fresh address: answered normally, not 429
+  })
+  test('A6-1: many addresses: each address adds at most one counter row per window (the honest growth), and the rows are pruned later', async () => {
     const { env, sqlite } = makeEnv()
-    for (let i = 0; i < 700; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, `198.18.${Math.floor(i / 250)}.${i % 250}`, { cookie: '' }, '/api/auth/verify'), env, T0)
-    const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'auth:v:%' AND bucket <> 'auth:v:all'").get() as { n: number }).n
-    expect(addressRows).toBeLessThanOrEqual(LIMIT_VERIFY_ALL_PER_HOUR)
+    for (let i = 0; i < 40; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, `198.19.0.${i + 1}`, { cookie: '' }, '/api/auth/verify'), env, T0)
+    const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'auth:v:%'").get() as { n: number }).n
+    expect(addressRows).toBe(40)
   })
   test('the confirm limit answer is a readable page with a way back, not raw JSON', async () => {
     net = mockNetwork()

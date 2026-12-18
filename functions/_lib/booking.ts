@@ -31,6 +31,8 @@ import {
 
 export const BOOKINGS_PER_IP_PER_HOUR = 3
 export const BOOKINGS_PER_DAY_GLOBAL = 100
+/** Open (today or later) bookings one verified e-mail address may hold at once (audit P09-A6 MAJOR-2, P09-B6 MAJOR-1). */
+export const OPEN_BOOKINGS_PER_EMAIL = 2
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify({ version: APP_VERSION, ...(body as object) }), {
@@ -115,7 +117,7 @@ async function answerTakenSlot(env: Env, v: BookingInput): Promise<Response> {
   if (row && sameBooker) {
     // A retry cannot change the saved booking. If the project line is different, it is not saved, and we say so.
     const purposeNotSaved = (row as { purpose?: string }).purpose !== v.purpose
-    return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, again: true, purpose_not_saved: purposeNotSaved })
+    return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, again: true, purpose_not_saved: purposeNotSaved, switch_on: env.BOOKING_MAIL_LIVE === '1' })
   }
   if (row) return json(409, { ok: false, error: 'slot_taken' })
   return json(409, { ok: false, error: 'try_again' })
@@ -182,6 +184,15 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
     return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
 
+  // One verified e-mail may hold only a few open bookings, so it cannot take every open date. A repeat of THIS booking is still allowed
+  // (the slot is left out of the count), so a lost answer is answered as before.
+  const open = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM call_bookings WHERE email = ?1 AND slot_date >= ?2 AND NOT (slot_date = ?3 AND slot_time = ?4)',
+  )
+    .bind(v.email, istToday(now), v.date, OPEN_SLOT)
+    .first<{ n: number }>()
+  if ((open?.n ?? 0) >= OPEN_BOOKINGS_PER_EMAIL) return json(429, { ok: false, error: 'too_many_open' })
+
   const id = crypto.randomUUID()
   try {
     // One atomic insert. The UNIQUE (slot_date, slot_time) key rejects a second booking of the same slot.
@@ -199,5 +210,6 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   }
   const ref = id.slice(0, 8).toUpperCase()
   const mailed = await sendBookingMails(env, v, ref, now)
-  return json(200, { ok: true, ref, date: v.date, slot: OPEN_SLOT, mailed })
+  // switch_on tells the page whether the owner is alerted for each request (BOOKING_MAIL_LIVE). The success text depends on it (audit P09-B6 MAJOR-7).
+  return json(200, { ok: true, ref, date: v.date, slot: OPEN_SLOT, mailed, switch_on: env.BOOKING_MAIL_LIVE === '1' })
 }

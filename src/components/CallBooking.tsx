@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, newerVersionNotice, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
+import { CONTACT } from '../content/site'
 
 interface Day {
   date: string
@@ -21,6 +22,8 @@ interface Done {
   email: string
   /** true when this was a retry and the project line differed: the saved booking was not changed */
   purposeNotSaved: boolean
+  /** true when the owner is alerted for each request (the server's BOOKING_MAIL_LIVE switch). Without it the owner must be written to. */
+  switchOn: boolean
 }
 
 const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
@@ -87,12 +90,12 @@ export function CallBooking() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors; version?: string; purpose_not_saved?: boolean }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors; version?: string; purpose_not_saved?: boolean; switch_on?: boolean }
       // Same check on every answer: a newer release than this page means the page should be reloaded.
       const stale = newerVersionNotice(j.version)
       if (stale) setBanner(stale)
       if (r.ok && j.ok && j.ref) {
-        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email, purposeNotSaved: j.purpose_not_saved === true })
+        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email, purposeNotSaved: j.purpose_not_saved === true, switchOn: j.switch_on === true })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
@@ -104,6 +107,8 @@ export function CallBooking() {
       } else if (j.error === 'email-not-verified') {
         setVerified(null)
         setBanner('Please verify the e-mail address you are booking with (step 2), then press the button again.')
+      } else if (j.error === 'too_many_open') {
+        setBanner('This e-mail address already has two open bookings. To book another day, write to Rajat Sir on WhatsApp or by e-mail.')
       } else if (j.error === 'rate_limited') setBanner('Too many tries from your connection for now. Please try again later, or write to Rajat Sir on WhatsApp.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
@@ -121,7 +126,15 @@ export function CallBooking() {
         <p className="lead">
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
-        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        <p>Your booking number is <b>{done.ref}</b>.</p>
+        {done.switchOn ? (
+          <p>Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        ) : (
+          // Without the owner alert, the request is only saved. Say so, and point to the contacts already on this page (audit P09-B6 MAJOR-7).
+          <p>
+            Your request is saved. Rajat Sir is not yet alerted to each request automatically, so please also write to him with your booking number, on WhatsApp ({CONTACT.phoneDisplay}) or by e-mail ({CONTACT.email}).
+          </p>
+        )}
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
         {done.purposeNotSaved ? <p>Your booking was already saved, so the project line you changed was not saved. To change it, write on WhatsApp with your booking number.</p> : null}
       </div>

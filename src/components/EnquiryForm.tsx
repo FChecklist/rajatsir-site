@@ -51,7 +51,9 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
       }
       if (j.fields) setErrors(j.fields)
       setBanner(
-        j.error === 'rate_limited'
+        j.error === 'too_many_today'
+          ? 'This e-mail address has sent the maximum of five enquiries today. Please write to Rajat Sir on WhatsApp or by e-mail instead.'
+          : j.error === 'rate_limited'
           ? 'Too many requests from your network for now. Please try again later, or write to us by e-mail.'
           : j.error === 'email_not_verified'
             ? 'Please verify your e-mail address again.'

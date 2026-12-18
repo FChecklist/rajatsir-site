@@ -5,7 +5,7 @@
 import { runRetention } from '../functions/api/_retention.js'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { handleEnquiry, LIMIT_PER_IP_PER_HOUR } from '../functions/_lib/enquiry'
+import { ENQUIRIES_PER_EMAIL_PER_DAY, handleEnquiry, LIMIT_PER_IP_PER_HOUR } from '../functions/_lib/enquiry'
 import { APP_VERSION as ENQUIRY_APP_VERSION } from '../src/shared/enquiry'
 import { hashIp } from '../functions/_lib/security'
 import { onRequest } from '../functions/api/enquiry'
@@ -93,11 +93,12 @@ describe('contact form handler', () => {
   test('rate limit: the 6th request from one IP is blocked, another IP is still served', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
+    const other = { ...GOOD, email: 'other@college.test' } // another verified e-mail, so the per-e-mail cap does not apply
     for (let i = 0; i < LIMIT_PER_IP_PER_HOUR; i++) expect((await handleEnquiry(post(GOOD, '198.51.100.1'), env, NOW)).status).toBe(200)
     const blocked = await handleEnquiry(post(GOOD, '198.51.100.1'), env, NOW)
     expect(blocked.status).toBe(429)
     expect(blocked.headers.get('Retry-After')).toBe('3600')
-    expect((await handleEnquiry(post(GOOD, '198.51.100.2'), env, NOW)).status).toBe(200)
+    expect((await handleEnquiry(post(other, '198.51.100.2', { cookie: await cookieFor(other.email) }), env, NOW)).status).toBe(200)
     expect(count(sqlite, 'enquiries')).toBe(LIMIT_PER_IP_PER_HOUR + 1)
   })
 
@@ -107,7 +108,20 @@ describe('contact form handler', () => {
     for (let i = 0; i < LIMIT_PER_IP_PER_HOUR; i++) await handleEnquiry(post(GOOD, '198.51.100.9'), env, NOW)
     expect((await handleEnquiry(post(GOOD, '198.51.100.9'), env, NOW)).status).toBe(429)
     const later = new Date(NOW.getTime() + 61 * 60 * 1000)
-    expect((await handleEnquiry(post(GOOD, '198.51.100.9'), env, later)).status).toBe(200)
+    const second = { ...GOOD, email: 'later@college.test' } // a different e-mail: the same one is capped for a day (1.4.6)
+    expect((await handleEnquiry(post(second, '198.51.100.9', { cookie: await cookieFor(second.email) }), env, later)).status).toBe(200)
+  })
+
+  // 1.4.6 after audit P09-A6 MAJOR-5: one verified e-mail may send only a few enquiries a day, whatever addresses it uses.
+  test('one verified e-mail with rotating addresses gets at most 5 enquiries saved in a day, and no owner mail beyond that', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    const statuses: number[] = []
+    for (let i = 0; i < 40; i++) statuses.push((await handleEnquiry(post(GOOD, `203.0.113.${i + 1}`), env, NOW)).status)
+    expect(statuses.filter((x) => x === 200).length).toBe(ENQUIRIES_PER_EMAIL_PER_DAY)
+    expect(count(sqlite, 'enquiries')).toBe(ENQUIRIES_PER_EMAIL_PER_DAY)
+    const refused = await handleEnquiry(post(GOOD, '203.0.113.99'), env, NOW)
+    expect(((await refused.json()) as { error: string }).error).toBe('too_many_today')
   })
 
   test('1.4.6 F03: the 18-or-older tick is mandatory and the server receipt time of the tick request is stored', async () => {

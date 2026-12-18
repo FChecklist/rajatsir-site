@@ -23,10 +23,7 @@ export const LIMIT_VERIFY_PER_IP_HOUR = 30
 // 1.4.6 (audit P09-A4 F-A4-01): the confirm POST is limited per connection address. Over the limit it answers 429 and writes nothing to the log.
 // Raised from 20 to 30 (audit P09-B5 m3): a shared mobile or office address has several people behind it.
 export const LIMIT_LINK_POST_PER_IP_HOUR = 30
-// All confirm POSTs together, per hour. Checked BEFORE the per-address counter, so at most this many new address rows are made each hour (audit P09-A5 F2).
-export const LIMIT_LINK_ALL_PER_HOUR = 300
-// All code checks together, per hour: the same cap for /api/auth/verify (audit P09-A5 F2, P09-B5 M1).
-export const LIMIT_VERIFY_ALL_PER_HOUR = 600
+
 // Refused link attempts are logged only this many times an hour (all addresses together), so a flood cannot fill the log table.
 export const LIMIT_LINK_LOG_PER_HOUR = 5
 const NEXT = new Set(['book', 'contact', 'top'])
@@ -136,7 +133,6 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
   if (!b) return json(400, { ok: false, error: 'bad_request' })
   // S19: count every code check per IP before looking at the e-mail, so one address cannot try many e-mails.
   const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
-  if ((await hit(env, 'auth:v:all', 3600, now)) > LIMIT_VERIFY_ALL_PER_HOUR) return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   if ((await hit(env, `auth:v:${ipHash}`, 3600, now)) > LIMIT_VERIFY_PER_IP_HOUR) return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   const email = normEmail(b.email)
   const row = email ? await env.DB.prepare('SELECT * FROM email_login WHERE email=?1').bind(email).first<Row>() : null
@@ -267,9 +263,8 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
   }
   // Limit first, before anything is written to the log (counter rows are one per address per hour).
   const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
-  // The all-address cap comes first: once it is reached, no new address row is written this hour.
-  const over = (await hit(env, 'link:all', 3600, now)) > LIMIT_LINK_ALL_PER_HOUR || (await hit(env, `link:ip:${ipHash}`, 3600, now)) > LIMIT_LINK_POST_PER_IP_HOUR
-  if (over) return limitedPage()
+  // Per visitor address only. There is deliberately no all-address cap: one client could use it to lock out every visitor (audit P09-A6 MAJOR-1).
+  if ((await hit(env, `link:ip:${ipHash}`, 3600, now)) > LIMIT_LINK_POST_PER_IP_HOUR) return limitedPage()
   const email = normEmail(form.get('e'))
   const id = form.get('id') ?? ''
   const t = form.get('t') ?? ''

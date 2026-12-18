@@ -1,11 +1,11 @@
 /**
  * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
- * Purpose: the Privacy Notice must name every table and column the site's database can hold (audit P09-B5 M2, M3, P09-A5 m-3).
- * The list of tables and columns is read from the migration files and from functions/_lib/schema.ts (not typed by hand), so a new column
- * fails this test until the notice names it or it is put on the allowlist below with a one-line reason.
+ * Purpose: the Privacy Notice must name every table and column the site's database can hold, IN THAT TABLE'S OWN ROW, and must state a
+ * retention for every table (audit P09-B5 M2, M3; P09-B6 MAJOR-6, m1 to m4; P09-A6 m1 to m4). The table and column list is read from the
+ * migration folder and from functions/_lib/schema.ts, not typed by hand. Each table's row in the notice is found by its "(database table: name)" text.
  */
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { SCHEMA_SQL } from '../functions/_lib/schema'
 import { CONTACT } from '../src/content/site'
 
@@ -22,7 +22,7 @@ const PHRASE: Record<string, string> = {
   'payment_attempt.rzp_payment_id': 'razorpay payment id', 'payment_attempt.payment_id': 'payment number', 'payment_attempt.rzp_order_id': 'razorpay order id',
   'payment_attempt.txn_id': 'transaction reference', 'payment_attempt.status': 'status', 'payment_attempt.currency': 'currency', 'payment_attempt.amount_minor': 'amount',
   'payment_attempt.method': 'payment method', 'payment_attempt.bank': 'bank', 'payment_attempt.card_network': 'card network', 'payment_attempt.card_type': 'card type',
-  'payment_attempt.card_last4': 'last four digits', 'payment_attempt.vpa_masked': 'masked upi handle', 'payment_attempt.rrn': 'bank reference number',
+  'payment_attempt.card_last4': 'last four card digits', 'payment_attempt.vpa_masked': 'masked upi handle', 'payment_attempt.rrn': 'bank reference number',
   'payment_attempt.error_code': 'error code', 'payment_attempt.error_description': 'error description', 'payment_attempt.error_reason': 'error reason',
   'payment_attempt.fee_minor': 'fee', 'payment_attempt.tax_minor': 'tax', 'payment_attempt.authorized_ms': 'authorised', 'payment_attempt.captured_ms': 'captured',
   'payment_attempt.failed_ms': 'failed', 'payment_attempt.event_ms': 'of the event', 'payment_attempt.created_ms': 'created', 'payment_attempt.updated_ms': 'last updated',
@@ -54,13 +54,19 @@ const PHRASE: Record<string, string> = {
   'call_bookings.ip_hash': 'connection address', 'call_bookings.created_at': 'time the server received your request', 'call_bookings.adult_confirmed_at': '18 or older',
 }
 
+/** For each table: the words its own row in the notice must contain about how long the data is kept (matched in lower case). */
+const RETENTION: Record<string, string> = {
+  call_bookings: '365 days', enquiries: '18 months', email_login: '30 days', email_login_log: '90 days', rate_hits: '2 days',
+  payment: '30 days', payment_attempt: 'no period', payment_refund: 'no period', consent_record: 'deleted', webhook_log: 'no period',
+  event_seen: '90 days', ledger_state: 'kept', checkout_hit: '2 days', outbox_emails: 'deleted',
+}
+
 /** Columns that need no sentence in the notice. Each entry needs a one-line reason. Empty: every column is named. */
 const ALLOWLIST: Record<string, string> = {}
 
-/** Reads table -> columns from CREATE TABLE statements (balanced brackets, comments removed). */
-function tablesIn(sql: string): Record<string, string[]> {
+/** Table -> columns from CREATE TABLE statements (balanced brackets, comments removed). Duplicate definitions are merged, not overwritten. */
+function tablesIn(sql: string, out: Record<string, string[]>): void {
   const clean = sql.replace(/--[^\n]*/g, '')
-  const out: Record<string, string[]> = {}
   const re = /CREATE TABLE IF NOT EXISTS (\w+)\s*\(/g
   let m: RegExpExecArray | null
   while ((m = re.exec(clean))) {
@@ -85,62 +91,86 @@ function tablesIn(sql: string): Record<string, string[]> {
       } else cur += ch
     }
     parts.push(cur)
-    out[m[1]!] = parts
+    const cols = parts
       .map((p) => p.trim())
       .filter((p) => p && !/^(PRIMARY|UNIQUE|FOREIGN|CHECK|CONSTRAINT)\b/i.test(p))
       .map((p) => p.split(/\s+/)[0]!)
+    out[m[1]!] = [...new Set([...(out[m[1]!] ?? []), ...cols])]
   }
-  return out
 }
 
+/** Every table and column: all migration files in the folder (read by name pattern, in order), the runtime schema, and ALTER ... ADD COLUMN. */
 function allColumns(): Record<string, string[]> {
-  const migrations = ['0001_ledger_c.sql', '0002_confirmation_mail_claim.sql', '0003_consent_and_limits.sql', '0004_enquiries.sql', '0005_email_login.sql', '0006_call_bookings.sql']
-    .map((f) => read('migrations/' + f))
-    .join('\n')
-  const cols = tablesIn(migrations + '\n' + SCHEMA_SQL.join(';\n'))
-  // Columns added later by ALTER TABLE, in the migrations and in the runtime column check (functions/_lib/schema.ts).
-  for (const src of [migrations, read('functions/_lib/schema.ts')]) {
+  const dir = new URL('../migrations/', import.meta.url)
+  const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
+  const migrations = files.map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n')
+  const cols: Record<string, string[]> = {}
+  tablesIn(migrations, cols)
+  tablesIn(SCHEMA_SQL.join(';\n'), cols)
+  const schemaSrc = read('functions/_lib/schema.ts')
+  for (const src of [migrations, schemaSrc]) {
     for (const a of src.matchAll(/ALTER TABLE (\w+) ADD COLUMN (\w+)/g)) {
-      if (!cols[a[1]!]!.includes(a[2]!)) cols[a[1]!]!.push(a[2]!)
+      cols[a[1]!] = [...new Set([...(cols[a[1]!] ?? []), a[2]!])]
     }
   }
   return cols
 }
 
-describe('1.4.6 B5-M2/M3: the Privacy Notice names every table and column the database can hold', () => {
-  const notice = read('legal/privacy.frag.html').toLowerCase()
-  const cols = allColumns()
+/** The notice's table rows: the <tr> that contains "(database table: name)". */
+function rowFor(notice: string, table: string): string {
+  const rows = notice.match(/<tr>[\s\S]*?<\/tr>/g) ?? []
+  return (rows.find((r) => r.includes(`(database table: ${table})`)) ?? '').toLowerCase()
+}
 
-  test('the parser finds all 14 tables (so the list below is complete)', () => {
-    expect(Object.keys(cols).sort()).toEqual(
-      ['call_bookings', 'checkout_hit', 'consent_record', 'email_login', 'email_login_log', 'enquiries', 'event_seen', 'ledger_state', 'outbox_emails', 'payment', 'payment_attempt', 'payment_refund', 'rate_hits', 'webhook_log'],
-    )
+describe('1.4.6 B5-M2 / B6 / A6: the Privacy Notice names every table and column, in its own row, with a retention statement', () => {
+  const notice = read('legal/privacy.frag.html')
+  const cols = allColumns()
+  const tables = Object.keys(cols).sort()
+
+  test('the parser finds the 14 tables and the 131 columns (the CHANGELOG states the same numbers)', () => {
+    expect(tables).toEqual(['call_bookings', 'checkout_hit', 'consent_record', 'email_login', 'email_login_log', 'enquiries', 'event_seen', 'ledger_state', 'outbox_emails', 'payment', 'payment_attempt', 'payment_refund', 'rate_hits', 'webhook_log'])
+    expect(Object.values(cols).reduce((n, c) => n + c.length, 0)).toBe(131)
   })
-  test('every column has its named phrase in the notice, or is on the allowlist with a reason', () => {
+  test('every table has its own row in the notice, with a retention statement', () => {
+    for (const t of tables) {
+      const row = rowFor(notice, t)
+      expect([t, row.length > 0]).toEqual([t, true])
+      expect([t, row.includes(RETENTION[t]!.toLowerCase())]).toEqual([t, true])
+    }
+  })
+  test('every column is named in ITS OWN TABLE\'S ROW (or is on the allowlist with a reason)', () => {
     const missing: string[] = []
     const absent: string[] = []
-    for (const [t, list] of Object.entries(cols)) {
-      for (const c of list) {
+    for (const t of tables) {
+      const row = rowFor(notice, t)
+      for (const c of cols[t]!) {
         const key = `${t}.${c}`
         if (ALLOWLIST[key]) continue
         const phrase = PHRASE[key]
         if (!phrase) missing.push(key)
-        else if (!notice.includes(phrase)) absent.push(`${key} (${phrase})`)
+        else if (!row.includes(phrase)) absent.push(`${key} (${phrase})`)
       }
     }
     expect(missing).toEqual([])
     expect(absent).toEqual([])
   })
-  test('the notice says no online payment is taken today, and names the payer fields only as records from before payments were closed', () => {
-    expect(notice).toContain('no online payment is taken on this site today')
-    expect(notice).toContain('from before payments were closed')
+  test('no online payment is taken today, and the notice says the unpaid-record job is not switched on', () => {
+    const n = notice.toLowerCase()
+    expect(n).toContain('no online payment is taken on this site today')
+    expect(n).toContain('not switched on yet')
   })
   test('the notice states the 18-or-older confirmation for bookings and enquiries from release 1.4.6 on only', () => {
-    expect(notice).toContain('made from release 1.4.6 on store the 18-or-older confirmation')
-    expect(notice).toContain('made before release 1.4.6 hold no confirmation')
+    const n = notice.toLowerCase()
+    expect(n).toContain('bookings and enquiries made from release 1.4.6 on')
+    expect(n).toContain('made before release 1.4.6 hold no confirmation')
+  })
+  test('the cookies are described: the sign-in cookie holds the e-mail address and is signed, not encrypted', () => {
+    expect(notice).toContain('rs_session')
+    expect(notice).toContain('holds your e-mail address')
+    expect(notice).toContain('signed so it cannot be changed, but it is not encrypted')
   })
   test('the notice uses the current contact details (privacy contact unchanged in this release)', () => {
-    expect(notice).toContain(CONTACT.email.toLowerCase())
+    expect(notice.toLowerCase()).toContain(CONTACT.email.toLowerCase())
   })
 })
 
