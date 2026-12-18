@@ -111,7 +111,7 @@ export function CallBooking() {
         setBanner('Please verify the e-mail address you are booking with (step 2), then press the button again.')
       } else if (j.error === 'too_many_open') {
         setBanner('This e-mail address already has two open bookings. To book another day, write to Rajat Sir on WhatsApp or by e-mail.')
-      } else if (j.error === 'rate_limited') setBanner('Too many tries from your connection for now. Please try again later, or write to Rajat Sir on WhatsApp.')
+      } else if (j.error === 'rate_limited') setBanner('We cannot take more requests for now, from your connection or in total. Please try again later, or write to Rajat Sir on WhatsApp.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
     } catch {
