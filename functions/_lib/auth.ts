@@ -86,7 +86,7 @@ export async function handleStart(request: Request, env: Env, now: number = Date
     `Your sign-in code is ${code}`,
     '',
     'Option 1: type this 6-digit code on the page.',
-    'Option 2: open this sign-in link (works in the same browser or on your phone):',
+    'Option 2: open this sign-in link in the same browser you use for the booking page (a link opened on another device signs in that device only):',
     link,
     '',
     'For the link: open it, then press "Confirm sign-in" on the page that opens. Both expire in 15 minutes and work once.',
@@ -100,10 +100,23 @@ export async function handleStart(request: Request, env: Env, now: number = Date
 
 type Row = { code_hash: string; link_id: string; link_hash: string; expires_ms: number; tries: number; locked_until_ms: number; used_ms: number }
 
-async function signIn(env: Env, request: Request, email: string, now: number, extra: Record<string, string> = {}) {
-  await env.DB.prepare('UPDATE email_login SET used_ms=?1 WHERE email=?2').bind(now, email).run()
+/**
+ * Marks the sign-in as used, but ONLY if it is still unused: one conditional UPDATE, and we check how many rows it changed.
+ * Two requests racing with the same code or link: the database lets exactly one of them change the row (audit P09-B3 M2).
+ * Returns false for the request that lost the race.
+ */
+async function claimSignIn(env: Env, email: string, now: number, linkId?: string): Promise<boolean> {
+  const r = linkId
+    ? await env.DB.prepare('UPDATE email_login SET used_ms=?1 WHERE email=?2 AND used_ms=0 AND link_id=?3').bind(now, email, linkId).run()
+    : await env.DB.prepare('UPDATE email_login SET used_ms=?1 WHERE email=?2 AND used_ms=0').bind(now, email).run()
+  return (r?.meta?.changes ?? 0) === 1
+}
+
+/** Signs in: returns the session cookie, or null when another request already used this sign-in. */
+async function signIn(env: Env, request: Request, email: string, now: number, linkId?: string): Promise<string | null> {
+  if (!(await claimSignIn(env, email, now, linkId))) return null
   await log(env, now, email, 'success')
-  return cookieHeader(await mintSession(env.AUTH_SECRET!, email, now), isSecure(request)) + (extra.x ?? '')
+  return cookieHeader(await mintSession(env.AUTH_SECRET!, email, now), isSecure(request))
 }
 
 /** POST /api/auth/verify { email, code } */
@@ -134,6 +147,7 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
     return lock ? json(429, { ok: false, error: 'locked' }) : wrong
   }
   const cookie = await signIn(env, request, email, now)
+  if (!cookie) return wrong // another request used this code a moment earlier
   return json(200, { ok: true, email }, { 'Set-Cookie': cookie })
 }
 
@@ -153,9 +167,11 @@ const cookieValue = (header: string | null, name: string): string => {
 /** True when the POST came from this site. Browsers send Sec-Fetch-Site and Origin; a cross-site form sends "cross-site" or another origin. */
 function fromThisSite(request: Request): boolean {
   const fetchSite = request.headers.get('sec-fetch-site')
-  if (fetchSite && fetchSite !== 'same-origin') return false
   const origin = request.headers.get('origin')
-  if (origin && origin !== new URL(request.url).origin) return false
+  // Something must say where the form came from. A request with neither header is refused (audit P09-B3 M1).
+  if (!fetchSite && !origin) return false
+  if (fetchSite && fetchSite !== 'same-origin') return false
+  if (origin && origin !== new URL(request.url).origin) return false // also refuses Origin: null
   return true
 }
 
@@ -182,7 +198,9 @@ export async function handleLinkPage(request: Request, env: Env, now: number = D
   const id = u.searchParams.get('id') ?? ''
   const t = u.searchParams.get('t') ?? ''
   const usable = !!env.AUTH_SECRET && (await linkUsable(env, email, id, t, now))
-  const nonce = generateToken(16)
+  // Two tabs with the same link share one value, so the second tab does not break the first (audit P09-B3 m1).
+  const existing = cookieValue(request.headers.get('cookie'), NONCE_COOKIE)
+  const nonce = /^[0-9a-f]{32}$/.test(existing) ? existing : generateToken(16)
   const body = usable
     ? `<h1 style="font-size:1.4rem">Confirm your sign-in</h1>
 <p>Press the button once to sign in to the booking page of Rajat Sir on this device.</p>
@@ -237,7 +255,9 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
     await log(env, now, email, 'link-wrong')
     return fail
   }
-  const cookie = await signIn(env, request, email, now)
+  // The link is used here, atomically. A second request that raced with this one gets the "failed" answer.
+  const cookie = await signIn(env, request, email, now, id)
+  if (!cookie) return fail
   return new Response(null, {
     status: 302,
     headers: { Location: '/?signin=ok#' + next, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' },

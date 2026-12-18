@@ -18,7 +18,7 @@ const MESSAGES: Record<string, string> = {
   locked: 'Too many wrong tries. Please ask for a new code in a few minutes.',
 }
 
-export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: string | null; onVerified: (e: string | null) => void; idp: string; next?: 'book' | 'contact' }) {
+export function VerifyEmail({ email, onVerified, idp, next = 'book', heading = 'First, verify your e-mail' }: { email: string | null; onVerified: (e: string | null) => void; idp: string; next?: 'book' | 'contact'; heading?: string }) {
   const uid = idp // fixed, unique per form: each island is hydrated on its own, so no generated ids
   const [phase, setPhase] = useState<Phase>('idle')
   const [typed, setTyped] = useState('')
@@ -133,7 +133,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
 
   return (
     <div className="verify" onFocus={startBot} onPointerEnter={startBot}>
-      <h3>First, verify your e-mail</h3>
+      <h3>{heading}</h3>
       {phase === 'sent' || phase === 'checking' ? (
         <form onSubmit={check} noValidate>
           <p>
@@ -153,7 +153,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
               </div>
             </li>
             <li>
-              Or open the <b>sign-in link</b> in the same e-mail. This page will notice.
+              Or open the <b>sign-in link</b> in the same e-mail, in this same browser. This page will notice.
             </li>
           </ol>
           <button type="button" className="linklike" onClick={() => { setPhase('idle'); setCode(''); setMsg('') }}>

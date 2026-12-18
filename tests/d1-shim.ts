@@ -13,7 +13,8 @@ class Stmt {
   private args: unknown[] = []
   constructor(private db: Database, private sql: string) {}
   bind(...a: unknown[]) { this.args = a; return this }
-  async run() { this.db.query(this.sql).run(...(this.args as never[])); return { success: true } }
+  // Like D1: run() reports how many rows changed, so a conditional UPDATE can tell whether it won.
+  async run() { const r = this.db.query(this.sql).run(...(this.args as never[])); return { success: true, meta: { changes: r.changes } } }
   async first<T>() { return (this.db.query(this.sql).get(...(this.args as never[])) as T) ?? null }
   async all<T>() { return { results: this.db.query(this.sql).all(...(this.args as never[])) as T[] } }
   exec() { this.db.query(this.sql).run(...(this.args as never[])) }

@@ -9,12 +9,14 @@ import { sessionMatches } from './session'
 import { hit, saveEnquiry, setEmailStatus } from './db'
 import { sendOwnerMail } from './mail'
 import { ensureSchema } from './schema'
+import { APP_VERSION, ENQUIRY_OLD_PAGE_HINT } from '../../src/shared/enquiry'
 
 export const LIMIT_PER_IP_PER_HOUR = 5
 export const LIMIT_PER_FORM_PER_HOUR = 200
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), {
+  // Every answer says which release answered, so a cached page can ask the visitor to reload (audit P09-B3 M3).
+  new Response(JSON.stringify({ version: APP_VERSION, ...(body as object) }), {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
   })
@@ -39,6 +41,9 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
 
   const v = normalise(raw)
   const errors = validateEnquiry(v, now)
+  // A page from before 1.4.6 has no 18-or-older box. It does show the message under the comment box and the agree box, so the hint goes there.
+  if (errors.adult && !errors.message) errors.message = ENQUIRY_OLD_PAGE_HINT
+  else if (errors.adult && !errors.consent) errors.consent = ENQUIRY_OLD_PAGE_HINT
   if (Object.keys(errors).length) return json(422, { ok: false, error: 'validation', fields: errors })
 
   // The e-mail address must have been verified in this browser (code or sign-in link).

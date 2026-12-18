@@ -6,6 +6,7 @@ import { runRetention } from '../functions/api/_retention.js'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { handleEnquiry, LIMIT_PER_IP_PER_HOUR } from '../functions/_lib/enquiry'
+import { APP_VERSION as ENQUIRY_APP_VERSION } from '../src/shared/enquiry'
 import { hashIp } from '../functions/_lib/security'
 import { onRequest } from '../functions/api/enquiry'
 import { ASHA_COOKIE, GOOD, cookieFor, makeEnv, mockNetwork, post } from './d1-shim'
@@ -117,6 +118,21 @@ describe('contact form handler', () => {
     expect(count(sqlite, 'enquiries')).toBe(0)
     expect((await handleEnquiry(post(GOOD), env, NOW)).status).toBe(200)
     expect((sqlite.query('SELECT adult_confirmed_at FROM enquiries').get() as { adult_confirmed_at: string }).adult_confirmed_at).toBe(NOW.toISOString())
+  })
+
+  // 1.4.6 after audit P09-B3 M3: a cached 1.4.5 enquiry page sends no tick. The answer must say why, under a field the old page shows, and carry the release number.
+  test('B3-M3: the old enquiry request (no tick) gets a reload hint under a field the old page shows, and a version', async () => {
+    net = mockNetwork()
+    const { env } = makeEnv()
+    const oldBody: Record<string, unknown> = { ...GOOD }
+    delete oldBody.adult
+    const r = await handleEnquiry(post(oldBody), env, NOW)
+    expect(r.status).toBe(422)
+    const j = (await r.json()) as { fields: Record<string, string>; version: string }
+    expect(j.fields.adult).toContain('18 or older')
+    const shown = j.fields.message ?? j.fields.consent ?? ''
+    expect(shown).toMatch(/reload this page/i)
+    expect(j.version).toBe(ENQUIRY_APP_VERSION)
   })
 
   test('consent is mandatory', async () => {

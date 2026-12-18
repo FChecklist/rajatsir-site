@@ -185,8 +185,8 @@ export function CallBooking() {
       </ul>
       {errors.date || errors.slot ? <p className="field-error">{errors.date ?? errors.slot}</p> : null}
 
-      {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" />}
-      <h3>3. Your details</h3>
+      {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" heading="3. Verify your e-mail" />}
+      <h3>4. Your details</h3>
       <div className="form-grid">
         <div className="field">
           <label htmlFor="cb-name">Your name</label>

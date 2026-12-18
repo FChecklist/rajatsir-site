@@ -228,6 +228,71 @@ describe('e-mail sign-in: the link', () => {
     expect(ok.headers.get('set-cookie')).toContain('rs_session=')
     expect((await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie }, n)).headers.get('location')).toContain('signin=failed')
   })
+  // 1.4.6 after audit P09-B3 (M1, M2, m1). Written to fail on the head before this fix.
+  test('B3-M1: a POST with the nonce but NO Origin and NO Sec-Fetch-Site is refused, and the link is not used', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const page = await handleLink(new Request(link), env, T0 + 5)
+    const n = (await page.text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
+    const cookie = page.headers.get('set-cookie')!.split(';')[0]!
+    const body = new URL(link).searchParams
+    body.set('n', n)
+    const post = (headers: Record<string, string>) => handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', cookie, ...headers }, body: body.toString() }), env, T0 + 6)
+    expect((await post({})).status).toBe(403)
+    expect((await post({ origin: 'null' })).status).toBe(403)
+    expect((await post({ origin: 'https://evil.example' })).status).toBe(403)
+    expect((await post({ 'sec-fetch-site': 'none' })).status).toBe(403)
+    expect((sqlite.query('SELECT used_ms FROM email_login').get() as { used_ms: number }).used_ms).toBe(0)
+    expect((await post({ origin: 'https://x.test' })).status).toBe(302) // from this site: accepted
+  })
+  test('B3-M2: two requests racing with the same link: exactly one signs in; the other gets signin=failed', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    // A database that shows both requests the link as still unused (the race), then really updates the row.
+    const before = sqlite.query('SELECT * FROM email_login WHERE email=?1').get(EMAIL)
+    const racing = {
+      DB: {
+        prepare: (sql: string) => {
+          if (sql.startsWith('SELECT * FROM email_login WHERE')) return { bind: () => ({ first: async () => before }) }
+          return env.DB.prepare(sql)
+        },
+        batch: (xs: never) => env.DB.batch(xs),
+      },
+      AUTH_SECRET: env.AUTH_SECRET,
+      IP_SALT_SECRET: env.IP_SALT_SECRET,
+    } as unknown as typeof env
+    const body = new URL(link).searchParams
+    body.set('n', CSRF)
+    const req = () => new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}` }, body: body.toString() })
+    const [a, b] = await Promise.all([handleLink(req(), racing, T0 + 5), handleLink(req(), racing, T0 + 5)])
+    const cookies = [a, b].filter((r) => r.headers.get('set-cookie')).length
+    expect(cookies).toBe(1)
+    expect([a.headers.get('location'), b.headers.get('location')].filter((l) => l?.includes('signin=failed')).length).toBe(1)
+    expect(sqlite.query("SELECT COUNT(*) n FROM email_login_log WHERE event='success'").get()).toEqual({ n: 1 })
+  })
+  test('B3-m1: two tabs with the same link: the second page does not break the first tab\'s button', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const tabA = await handleLink(new Request(link), env, T0 + 5)
+    const cookieA = tabA.headers.get('set-cookie')!.split(';')[0]!
+    // The same browser opens the link in a second tab, so it sends back the cookie the first tab got.
+    const tabB = await handleLink(new Request(link, { headers: { cookie: cookieA } }), env, T0 + 6)
+    const nA = (await (await handleLink(new Request(link), env, T0 + 5)).text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
+    const nB = (await tabB.text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
+    expect(nB).toBe(cookieA.split('=')[1])
+    expect(nA).toBeDefined()
+    const body = new URL(link).searchParams
+    body.set('n', nB)
+    const r = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: cookieA }, body: body.toString() }), env, T0 + 7)
+    expect(r.status).toBe(302)
+    expect(r.headers.get('set-cookie')).toContain('rs_session=')
+  })
   test('1.4.6 F05: an expired or used link shows no button, only a plain message', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()

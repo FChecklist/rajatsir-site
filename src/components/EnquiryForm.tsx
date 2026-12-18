@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { MODES, ROLES, SLOTS, normalise, validateEnquiry, type EnquiryKind, type FieldErrors } from '../shared/enquiry'
+import { newerVersionNotice } from '../shared/booking'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -41,7 +42,9 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: FieldErrors }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: FieldErrors; version?: string }
+      // A newer release than this page: ask for a reload (same rule as the booking form).
+      const stale = newerVersionNotice(j.version)
       if (r.ok && j.ok) {
         window.location.assign('/thank-you')
         return
@@ -54,6 +57,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
             ? 'Please verify your e-mail address again.'
             : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
       )
+      if (stale) setBanner(stale) // shown last, so the reload notice is not replaced by the generic message
       if (j.error === 'email_not_verified') setEmail(null)
       setStatus('error')
     } catch {
