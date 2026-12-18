@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the one-page home. 1.4.6: the Book steps name the e-mail check and the 18-or-older tick (audit P09-A4).
+ */
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
 import { CONTACT, MARKETS } from '../content/site'

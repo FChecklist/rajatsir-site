@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: checks of the built pages in dist/. 1.4.6: privacy notice and llms.txt expectations follow the 18-or-older tick (audit P09-A4).
+ */
 // Runs against the real build output: `bun run build` first, then `bun test`.
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
