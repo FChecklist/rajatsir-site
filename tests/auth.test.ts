@@ -285,7 +285,7 @@ describe('e-mail sign-in: the link', () => {
     const tabB = await handleLink(new Request(link, { headers: { cookie: cookieA } }), env, T0 + 6)
     const nA = (await (await handleLink(new Request(link), env, T0 + 5)).text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
     const nB = (await tabB.text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
-    expect(nB).toBe(cookieA.split('=')[1])
+    expect(nB).toBe(cookieA.split('=')[1] ?? '')
     expect(nA).toBeDefined()
     const body = new URL(link).searchParams
     body.set('n', nB)
