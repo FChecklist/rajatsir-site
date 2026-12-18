@@ -230,7 +230,7 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')
-    const i = s.indexOf('These details are used only to reach you')
+    const i = s.indexOf('These details are used to reach you')
     expect(i).toBeGreaterThan(s.indexOf('Book my 1st discussion'))
     const line = s.slice(i, s.indexOf('</p>', i))
     expect(line).toContain('href="/privacy"')

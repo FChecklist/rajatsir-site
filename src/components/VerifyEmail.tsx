@@ -15,7 +15,7 @@ const MESSAGES: Record<string, string> = {
   bot_check_failed: 'The security check did not pass. Please try again.',
   mail_failed: 'We could not send the e-mail. Please try again in a minute.',
   wrong_code: 'That code is not right, or it has expired. Check the e-mail, or ask for a new one.',
-  locked: 'Too many wrong tries. Please ask for a new code in a few minutes.',
+  locked: 'Too many wrong tries for this code. Please ask for a new code and try again.',
 }
 
 export function VerifyEmail({ email, onVerified, idp, next = 'book', heading = 'First, verify your e-mail' }: { email: string | null; onVerified: (e: string | null) => void; idp: string; next?: 'book' | 'contact'; heading?: string }) {
