@@ -20,6 +20,10 @@ export const LIMIT_START_PER_EMAIL_DAY = 10 // audit B round 5: no more than 10 
 export const LIMIT_START_ALL_HOUR = 300
 // S19 (1.4.2): code checks per IP per hour. Each code gives 5 tries, so this caps guesses from one address across many e-mails.
 export const LIMIT_VERIFY_PER_IP_HOUR = 30
+// 1.4.6 (audit P09-A4 F-A4-01): the confirm POST is limited per connection address. Over the limit it answers 429 and writes nothing to the log.
+export const LIMIT_LINK_POST_PER_IP_HOUR = 20
+// Refused link attempts are logged only this many times an hour (all addresses together), so a flood cannot fill the log table.
+export const LIMIT_LINK_LOG_PER_HOUR = 5
 const NEXT = new Set(['book', 'contact', 'top'])
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -204,6 +208,7 @@ export async function handleLinkPage(request: Request, env: Env, now: number = D
   const body = usable
     ? `<h1 style="font-size:1.4rem">Confirm your sign-in</h1>
 <p>Press the button once to sign in to the booking page of Rajat Sir on this device.</p>
+<p>Signing in as <b>${esc(email)}</b>.</p>
 <form method="post" action="/api/auth/link">${Object.entries({ id, e: email, t, next, n: nonce })
         .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
         .join('')}<button type="submit" style="font-size:1.1rem;padding:.7rem 1.2rem">Confirm sign-in</button></form>`
@@ -241,10 +246,15 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
   const cookieNonce = cookieValue(request.headers.get('cookie'), NONCE_COOKIE)
   if (!fromThisSite(request) || !nonce || !safeEqual(nonce, cookieNonce)) {
     // Refused without touching the link: a cross-site page cannot sign anyone in.
-    return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto"><h1>This sign-in could not be confirmed</h1><p>Please open the sign-in link from your e-mail again, and press the button on that page.</p></body></html>', {
+    return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto"><h1>This sign-in could not be confirmed</h1><p>Please open the sign-in link from your e-mail again, and press the button on that page. Your browser must allow cookies for this site for the button to work; if it does not, use the 6-digit code instead.</p></body></html>', {
       status: 403,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
     })
+  }
+  // Limit first, before anything is written to the log (counter rows are one per address per hour).
+  const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
+  if ((await hit(env, `link:ip:${ipHash}`, 3600, now)) > LIMIT_LINK_POST_PER_IP_HOUR) {
+    return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
   const email = normEmail(form.get('e'))
   const id = form.get('id') ?? ''
@@ -252,7 +262,7 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
   const next = NEXT.has(form.get('next') ?? '') ? form.get('next') : 'book'
   const fail = new Response(null, { status: 302, headers: { Location: '/?signin=failed#' + next, 'Cache-Control': 'no-store' } })
   if (!(await linkUsable(env, email, id, t, now))) {
-    await log(env, now, email, 'link-wrong')
+    if ((await hit(env, 'link:log', 3600, now)) <= LIMIT_LINK_LOG_PER_HOUR) await log(env, now, email, 'link-wrong', ipHash)
     return fail
   }
   // The link is used here, atomically. A second request that raced with this one gets the "failed" answer.

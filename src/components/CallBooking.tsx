@@ -104,7 +104,7 @@ export function CallBooking() {
       } else if (j.error === 'email-not-verified') {
         setVerified(null)
         setBanner('Please verify the e-mail address you are booking with (step 3), then press the button again.')
-      } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again after an hour.')
+      } else if (j.error === 'rate_limited') setBanner('Too many tries from your connection for now. Please try again later, or write to Rajat Sir on WhatsApp.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
     } catch {
@@ -179,7 +179,7 @@ export function CallBooking() {
         {(day?.slots ?? SLOTS.map((s) => ({ ...s, state: 'booked' as const }))).map((s) => (
           <li key={s.key} className={s.state === 'available' ? 'slot open' : 'slot gone'}>
             {s.label}
-            <b>{s.state === 'available' ? 'Available' : 'For Existing Clients'}</b>
+            <b>{s.state === 'available' ? 'Available' : 'Not open for booking'}</b>
           </li>
         ))}
       </ul>

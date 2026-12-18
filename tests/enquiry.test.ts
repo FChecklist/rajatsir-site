@@ -135,6 +135,16 @@ describe('contact form handler', () => {
     expect(j.version).toBe(ENQUIRY_APP_VERSION)
   })
 
+  test('A4-F02: an old enquiry page with a short comment still gets the reload hint, in front of the message', async () => {
+    net = mockNetwork()
+    const { env } = makeEnv()
+    const oldBody: Record<string, unknown> = { ...GOOD, message: 'hi', institute: '' }
+    delete oldBody.adult
+    const j = (await (await handleEnquiry(post(oldBody), env, NOW)).json()) as { fields: Record<string, string> }
+    expect(j.fields.message).toMatch(/^Please reload this page/)
+    expect(j.fields.message).toContain('Please write a short message')
+  })
+
   test('consent is mandatory', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()

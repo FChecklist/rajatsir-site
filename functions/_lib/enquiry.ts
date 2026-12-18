@@ -42,8 +42,8 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   const v = normalise(raw)
   const errors = validateEnquiry(v, now)
   // A page from before 1.4.6 has no 18-or-older box. It does show the message under the comment box and the agree box, so the hint goes there.
-  if (errors.adult && !errors.message) errors.message = ENQUIRY_OLD_PAGE_HINT
-  else if (errors.adult && !errors.consent) errors.consent = ENQUIRY_OLD_PAGE_HINT
+  // The hint is put in front of the comment message, so it is never dropped (audit P09-A4 F-A4-02, P09-B4 m-3).
+  if (errors.adult) errors.message = errors.message ? `${ENQUIRY_OLD_PAGE_HINT} ${errors.message}` : ENQUIRY_OLD_PAGE_HINT
   if (Object.keys(errors).length) return json(422, { ok: false, error: 'validation', fields: errors })
 
   // The e-mail address must have been verified in this browser (code or sign-in link).

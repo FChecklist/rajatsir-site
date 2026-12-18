@@ -125,7 +125,8 @@ export function HomeSimple() {
           <h2>Book your 1st discussion</h2>
           <ol className="steps3">
             <li>Pick a day in the calendar below.</li>
-            <li>Write your name, mobile number and e-mail.</li>
+            <li>Verify your e-mail with the 6-digit code or the sign-in link.</li>
+            <li>Write your name, mobile number and e-mail, and tick "I confirm I am 18 or older".</li>
             <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
           </ol>
           <p className="lead">

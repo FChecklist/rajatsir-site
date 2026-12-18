@@ -4,7 +4,7 @@
  */
 // Shared by the browser form and the Pages Function so both apply the same rules.
 export type EnquiryKind = 'contact' | 'appointment'
-/** The release this code belongs to. Keep equal to package.json (checked by a test). */
+/** The release this code belongs to. Keep equal to package.json (checked by tests/validate.test.ts). */
 export const APP_VERSION = '1.4.6'
 /** Shown under a field on a page from before 1.4.6 (it has no 18-or-older box): tells the visitor to reload. */
 export const ENQUIRY_OLD_PAGE_HINT = 'Please reload this page, then tick "I confirm I am 18 or older" and press Send again.'

@@ -3,7 +3,8 @@
  * Purpose: shared enquiry rules. 1.4.6 adds: the 18-or-older tick is required (audit F03).
  */
 import { describe, expect, test } from 'bun:test'
-import { normalise, validateEnquiry } from '../src/shared/enquiry'
+import { readFileSync } from 'node:fs'
+import { APP_VERSION, normalise, validateEnquiry } from '../src/shared/enquiry'
 
 const base = { kind: 'contact', name: 'Asha', email: 'a@b.co', phone: '9876543210', institute: 'IIT', message: 'hello there', consent: true, adult: true }
 const errs = (o: Record<string, unknown>) => validateEnquiry(normalise({ ...base, ...o }), new Date('2026-10-23T00:00:00Z'))
@@ -44,3 +45,11 @@ describe('1.4.6 F03: enquiry needs the 18-or-older tick', () => {
     expect(normalise({ ...base, adult: 'on' }).adult).toBe(true)
   })
 })
+
+describe('1.4.6: the enquiry release number matches package.json', () => {
+  test('APP_VERSION equals package.json version', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+    expect(APP_VERSION).toBe(pkg.version)
+  })
+})
+

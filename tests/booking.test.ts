@@ -256,7 +256,8 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     const r = await handleBooking(req(body()), env, NOW)
     const j = (await r.json()) as { ok: boolean; ref: string; mailed: boolean }
     expect(r.status).toBe(200)
-    expect(j.mailed).toBe(true)
+    // The test database uses the local stub: the mail goes to the outbox table, which is not a real send, so the page must not say "on its way" (1.4.6 A4).
+    expect(j.mailed).toBe(false)
     const mails = outbox(sqlite)
     expect(mails.length).toBe(2)
     const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === 'rajatsiroffice@gmail.com')!]
@@ -557,6 +558,24 @@ describe('1.4.6 after audit: old page, names, retries, versions', () => {
     expect(newerVersionNotice(APP_VERSION)).toBe('')
     expect(newerVersionNotice(undefined)).toBe('')
     expect(newerVersionNotice('1.4.7')).toContain('reload')
+  })
+})
+
+describe('1.4.6 after audit P09-A4: hints are never dropped; a stub mail is never "on its way"', () => {
+  test('an old page with a wrong date too: the reload hint AND the date message are both shown under the day', async () => {
+    const { env } = makeEnv()
+    const oldBody = body({ date: '2026-01-01' })
+    delete (oldBody as Record<string, unknown>).adult
+    const j = (await (await handleBooking(req(oldBody), env, NOW)).json()) as { fields: Record<string, string> }
+    expect(j.fields.date).toMatch(/reload this page/i)
+    expect(j.fields.date).toContain('Please pick a date from the calendar.')
+  })
+  test('a booking with the mail switch on but only the local stub: it is saved and NOT said to be on its way', async () => {
+    const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: 'stub' })
+    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { ok: boolean; mailed: boolean }
+    expect(j.ok).toBe(true)
+    expect(j.mailed).toBe(false)
+    expect(rows(sqlite).length).toBe(1)
   })
 })
 

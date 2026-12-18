@@ -1,9 +1,9 @@
 /**
  * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
- * Purpose: creates the tables the Functions need on first use, and adds the "18 or older" confirmation column to the two
+ * Purpose: creates the tables the Functions need on first use (migrations 0004, 0005 and 0006), and adds the "18 or older" confirmation column to the two
  * form tables when an older database does not have it yet (audit P09-A1, F03).
  */
-// The tables the new Functions need (migrations/0004_enquiries.sql and 0005_email_login.sql), created on first use.
+// The tables the new Functions need (migrations/0004_enquiries.sql, 0005_email_login.sql and 0006_call_bookings.sql), created on first use.
 // Why: the production database can be changed only through the Cloudflare dashboard or a token with D1 rights; a
 // Function can always reach its own database. Every statement is CREATE ... IF NOT EXISTS, so running it again is a no-op.
 // tests/schema.test.ts proves this list is identical to the two migration files, so they cannot drift apart.

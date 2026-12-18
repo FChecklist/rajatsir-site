@@ -82,7 +82,8 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
     try {
       const m = renderBookerMail(v, ref)
       const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
-      return r === 'sent' || r === 'stub'
+      // Only a real send counts. A local stub (MAIL_MODE=stub) writes to the outbox table and is never said to be "on its way" (audit P09-A4 F-A4-05).
+      return r === 'sent'
     } catch {
       return false
     }
@@ -156,7 +157,8 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   const errors = validateBooking(v, now)
   // A page from before 1.4.6 has no 18-or-older box and does not show that field's message. It does show a message under the day and time,
   // so the 18-or-older message is also put there, telling the visitor to reload.
-  if (errors.adult && !errors.date) errors.date = OLD_PAGE_HINT
+  // The hint is put in front of any date message, so it is never dropped (audit P09-A4 F-A4-03).
+  if (errors.adult) errors.date = errors.date ? `${OLD_PAGE_HINT} ${errors.date}` : OLD_PAGE_HINT
   if (Object.keys(errors).length) return json(422, { ok: false, error: 'validation', fields: errors })
   // Only an e-mail address verified in this browser (6-digit code or sign-in link, after the bot check) may book.
   // This stops anyone sending confirmation or alert mail to a stranger's address, and stops the daily booking quota being used up by bots.

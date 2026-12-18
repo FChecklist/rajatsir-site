@@ -3,7 +3,7 @@
  * Purpose: e-mail sign-in tests (6-digit code and sign-in link). 1.4.6 (audit F05): the link needs one button press; a mail scanner's GET no longer uses it up.
  */
 import { afterEach, describe, expect, test } from 'bun:test'
-import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
+import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_LINK_LOG_PER_HOUR, LIMIT_LINK_POST_PER_IP_HOUR, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
 import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
 import { readSession } from '../functions/_lib/session'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
@@ -292,6 +292,31 @@ describe('e-mail sign-in: the link', () => {
     const r = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: cookieA }, body: body.toString() }), env, T0 + 7)
     expect(r.status).toBe(302)
     expect(r.headers.get('set-cookie')).toContain('rs_session=')
+  })
+  // 1.4.6 after audit P09-A4 F-A4-01: a flood of confirm POSTs writes only a few log rows and is refused over the limit.
+  test('A4-F01: 50 refused confirm POSTs from one address write at most a few log rows and get 429 after the limit', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite)).replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48)) // a link that will not work
+    const statuses: number[] = []
+    for (let i = 0; i < 50; i++) {
+      const body = new URL(link).searchParams
+      body.set('n', CSRF)
+      const r = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': '198.51.100.77' }, body: body.toString() }), env, T0 + 5)
+      statuses.push(r.status)
+    }
+    const logged = (sqlite.query("SELECT COUNT(*) n FROM email_login_log WHERE event='link-wrong'").get() as { n: number }).n
+    expect(logged).toBeLessThanOrEqual(LIMIT_LINK_LOG_PER_HOUR)
+    expect(statuses.filter((x) => x === 429).length).toBe(50 - LIMIT_LINK_POST_PER_IP_HOUR)
+    expect(statuses.filter((x) => x === 302).length).toBe(LIMIT_LINK_POST_PER_IP_HOUR)
+  })
+  test('A4-MINOR: the confirm page names the e-mail address being signed in', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const html = await (await handleLink(new Request(linkOf(mail(sqlite))), env, T0 + 5)).text()
+    expect(html).toContain(`Signing in as <b>${EMAIL}</b>`)
   })
   test('1.4.6 F05: an expired or used link shows no button, only a plain message', async () => {
     net = mockNetwork()

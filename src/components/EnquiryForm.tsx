@@ -52,7 +52,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
       if (j.fields) setErrors(j.fields)
       setBanner(
         j.error === 'rate_limited'
-          ? 'Too many requests from your network. Please try again in an hour, or write to us by e-mail.'
+          ? 'Too many requests from your network for now. Please try again later, or write to us by e-mail.'
           : j.error === 'email_not_verified'
             ? 'Please verify your e-mail address again.'
             : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
