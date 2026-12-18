@@ -1,3 +1,9 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: e-mail sign-in. One e-mail carries BOTH options: a 6-digit passcode and a sign-in link. Either one signs the visitor in.
+ * 1.4.6 (audit P09-A1, F05): opening the link (GET) only shows a page with one button. The button (POST) uses the link.
+ * A mail scanner that opens the link first therefore no longer uses it up.
+ */
 // E-mail sign-in. One e-mail carries BOTH options: a 6-digit passcode and a sign-in link. Either one signs the visitor in.
 import type { Env } from './env'
 import { CODE_TTL_MS, LOCK_MS, MAX_TRIES, generateCode, generateToken, hashSecret, isCodeShape, safeEqual } from './passcode'
@@ -130,15 +136,59 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
   return json(200, { ok: true, email }, { 'Set-Cookie': cookie })
 }
 
-/** GET /api/auth/link?id&e&t&next : the sign-in link from the e-mail. */
+const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/**
+ * GET /api/auth/link?id&e&t&next : the page that opens from the sign-in link in the e-mail.
+ * It does NOT sign anyone in and does NOT touch the database. Why: some mail systems open every link in an e-mail to check it.
+ * If that opening used up the link (and with it the 6-digit code), the visitor would be locked out. Only the button (POST) signs in.
+ */
+export function handleLinkPage(request: Request): Response {
+  const u = new URL(request.url)
+  const next = NEXT.has(u.searchParams.get('next') ?? '') ? (u.searchParams.get('next') as string) : 'book'
+  const fields: Record<string, string> = {
+    id: u.searchParams.get('id') ?? '',
+    e: normEmail(u.searchParams.get('e')),
+    t: u.searchParams.get('t') ?? '',
+    next,
+  }
+  const hidden = Object.entries(fields)
+    .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
+    .join('')
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Confirm your sign-in</title></head>
+<body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5">
+<h1 style="font-size:1.4rem">Confirm your sign-in</h1>
+<p>Press the button once to sign in to the booking page of Rajat Sir on this device.</p>
+<form method="post" action="/api/auth/link">${hidden}<button type="submit" style="font-size:1.1rem;padding:.7rem 1.2rem">Confirm sign-in</button></form>
+<p>If you did not ask for this, close this page. Nothing happens.</p>
+</body></html>`
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
+      // This page is only a form: it may send the button press to this site and run nothing else.
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    },
+  })
+}
+
+/**
+ * GET shows the one-button page (handleLinkPage). POST (the button) signs the visitor in, once.
+ * The values come from the form body on POST, so the sign-in token is not repeated in the address bar.
+ */
 export async function handleLink(request: Request, env: Env, now: number = Date.now()): Promise<Response> {
+  if (request.method !== 'POST') return handleLinkPage(request)
   if (!env.AUTH_SECRET) return json(500, { ok: false, error: 'misconfigured' })
   await ensureSchema(env)
-  const u = new URL(request.url)
-  const email = normEmail(u.searchParams.get('e'))
-  const id = u.searchParams.get('id') ?? ''
-  const t = u.searchParams.get('t') ?? ''
-  const next = NEXT.has(u.searchParams.get('next') ?? '') ? u.searchParams.get('next') : 'book'
+  const form = new URLSearchParams(await request.text())
+  const email = normEmail(form.get('e'))
+  const id = form.get('id') ?? ''
+  const t = form.get('t') ?? ''
+  const next = NEXT.has(form.get('next') ?? '') ? form.get('next') : 'book'
   const row = email ? await env.DB.prepare('SELECT * FROM email_login WHERE email=?1').bind(email).first<Row>() : null
   const fail = new Response(null, { status: 302, headers: { Location: '/?signin=failed#' + next, 'Cache-Control': 'no-store' } })
   if (!row || row.used_ms || row.expires_ms < now || row.locked_until_ms > now || !safeEqual(id, row.link_id)) return fail

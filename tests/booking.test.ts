@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: 1st discussion booking tests. 1.4.6 adds: a lost answer is answered with the same booking (F02); the 18-or-older tick is required and recorded (F03).
+ */
 // 1st discussion (30-minute call) booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
 import { describe, expect, test } from 'bun:test'
 import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
@@ -15,6 +19,7 @@ const body = (over: Record<string, unknown> = {}) => ({
   mobile: '98765 43210',
   email: 'Asha@Startup.test',
   purpose: 'Seed round for a farm-tech app',
+  adult: true, // 1.4.6: the visitor ticked "I confirm I am 18 or older"
   ...over,
 })
 // A verified-e-mail session for each address the tests book with (makeEnv's AUTH_SECRET is 'test-auth').
@@ -168,10 +173,20 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect(saved[0]!.name).toBe('Asha Verma')
   })
 
-  test('two bookings arriving together: exactly one wins', async () => {
+  test('two different people arriving together: exactly one wins, the other is told the day is taken', async () => {
+    const { env, sqlite } = makeEnv()
+    const [a, b] = await Promise.all([
+      handleBooking(req(body(), '198.51.100.1'), env, NOW),
+      handleBooking(req(body({ name: 'Someone Else' }), '198.51.100.2'), env, NOW),
+    ])
+    expect([a.status, b.status].sort()).toEqual([200, 409])
+    expect(rows(sqlite).length).toBe(1)
+  })
+  test('1.4.6 F02: the same request sent twice at once (a double press) gives the same booking both times, one row', async () => {
     const { env, sqlite } = makeEnv()
     const [a, b] = await Promise.all([handleBooking(req(body(), '198.51.100.1'), env, NOW), handleBooking(req(body(), '198.51.100.2'), env, NOW)])
-    expect([a.status, b.status].sort()).toEqual([200, 409])
+    expect([a.status, b.status]).toEqual([200, 200])
+    expect(((await a.json()) as { ref: string }).ref).toBe(((await b.json()) as { ref: string }).ref)
     expect(rows(sqlite).length).toBe(1)
   })
 
@@ -438,3 +453,61 @@ describe('verified e-mail gate (audit B blocker)', () => {
     expect(rows(sqlite).length).toBe(1)
   })
 })
+
+// Release 1.4.6 (audit P09-A1). These tests were written to FAIL on 1.4.5 and PASS on this branch.
+describe('1.4.6 F02: a lost answer does not say "day just taken"', () => {
+  test('the same booker sending the same request again gets their own booking back (200, same booking number, one row)', async () => {
+    const { env, sqlite } = makeEnv()
+    const first = await handleBooking(req(body(), '198.51.100.1'), env, NOW)
+    expect(first.status).toBe(200)
+    const ref = ((await first.json()) as { ref: string }).ref
+    const again = await handleBooking(req(body(), '198.51.100.1'), env, NOW)
+    expect(again.status).toBe(200)
+    const j = (await again.json()) as { ok: boolean; ref: string; error?: string; mailed: boolean }
+    expect(j.ok).toBe(true)
+    expect(j.error).toBeUndefined()
+    expect(j.ref).toBe(ref)
+    expect(j.mailed).toBe(false) // no second mail is sent, so the page does not promise one
+    expect(rows(sqlite).length).toBe(1)
+  })
+  test('someone else (different name or mobile) for the same day is still told the day is taken', async () => {
+    const { env } = makeEnv()
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    const other = await handleBooking(req(body({ name: 'Someone Else' })), env, NOW)
+    expect(other.status).toBe(409)
+    expect(((await other.json()) as { error: string }).error).toBe('slot_taken')
+    const otherMobile = await handleBooking(req(body({ mobile: '9123456789' })), env, NOW)
+    expect(((await otherMobile.json()) as { error: string }).error).toBe('slot_taken')
+  })
+})
+
+describe('1.4.6 F03: the "18 or older" tick', () => {
+  test('a request without the tick is refused (422) and nothing is saved', async () => {
+    const { env, sqlite } = makeEnv()
+    const r = await handleBooking(req(body({ adult: false })), env, NOW)
+    expect(r.status).toBe(422)
+    expect(((await r.json()) as { fields: Record<string, string> }).fields.adult).toContain('18 or older')
+    const missing = await handleBooking(req({ ...body(), adult: undefined }), env, NOW)
+    expect(missing.status).toBe(422)
+    expect(rows(sqlite).length).toBe(0)
+  })
+  test('with the tick, the booking is saved and the time of the confirmation is recorded', async () => {
+    const { env, sqlite } = makeEnv()
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    const saved = rows(sqlite)
+    expect(saved.length).toBe(1)
+    expect(saved[0]!.adult_confirmed_at).toBe(NOW.toISOString())
+  })
+  test('the shared rules: "on" from a tick box counts as ticked; no value counts as not ticked', () => {
+    expect(normaliseBooking({ adult: 'on' }).adult).toBe(true)
+    expect(normaliseBooking({}).adult).toBe(false)
+    expect(validateBooking(normaliseBooking(body({ adult: false })), NOW).adult).toBeDefined()
+    expect(validateBooking(normaliseBooking(body()), NOW)).toEqual({})
+  })
+  test('an older database without the column gets it on first use (no manual migration)', async () => {
+    const { env, sqlite } = makeEnv() // the migration files do not have the column, so the first use must add it
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    expect(rows(sqlite)[0]!.adult_confirmed_at).toBe(NOW.toISOString())
+  })
+})
+

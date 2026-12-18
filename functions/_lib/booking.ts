@@ -1,3 +1,8 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the 1st discussion booking API. 1.4.6 (audit P09-A1): (F02) a booking that was saved but whose answer was lost is
+ * answered with that same booking, not with "day just taken"; (F03) the "18 or older" tick is required and its time is stored.
+ */
 // 1st discussion (30-minute call) booking, no payment taken here: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
 // The rules live in src/shared/booking.ts (same code as the browser). The booking is stored first.
 // v1.4.0 (RS-3): after it is stored, a confirmation e-mail goes to the booker and an alert to the owner, through Cloudflare Email Sending (functions/_lib/cf-mail.ts), not Resend.
@@ -92,6 +97,21 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
   return booker
 }
 
+/**
+ * The slot is already in the database. If it is THIS booker's booking (same name, mobile and verified e-mail), the earlier answer was
+ * most likely lost on a weak connection, so we answer with that booking and say nothing is wrong. Anyone else gets "slot taken".
+ * If the row cannot be read back, we give a neutral message, because we cannot say the day is taken.
+ */
+async function answerTakenSlot(env: Env, v: BookingInput): Promise<Response> {
+  const row = await env.DB.prepare('SELECT id, name, mobile, email FROM call_bookings WHERE slot_date = ?1 AND slot_time = ?2')
+    .bind(v.date, OPEN_SLOT)
+    .first<{ id: string; name: string; mobile: string; email: string }>()
+  const sameBooker = !!row && row.email === v.email && row.name === v.name && row.mobile === normaliseMobile(v.mobile)
+  if (row && sameBooker) return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, again: true })
+  if (row) return json(409, { ok: false, error: 'slot_taken' })
+  return json(409, { ok: false, error: 'try_again' })
+}
+
 /** Availability for the whole 32-day window. Reads only dates and slot keys, never a visitor's details. */
 export async function handleAvailability(env: Env, now: Date = new Date()): Promise<Response> {
   await ensureSchema(env)
@@ -153,13 +173,14 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   try {
     // One atomic insert. The UNIQUE (slot_date, slot_time) key rejects a second booking of the same slot.
     await env.DB.prepare(
-      `INSERT INTO call_bookings (id, slot_date, slot_time, name, mobile, email, purpose, ip_hash, created_at)
-       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)`,
+      `INSERT INTO call_bookings (id, slot_date, slot_time, name, mobile, email, purpose, ip_hash, created_at, adult_confirmed_at)
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)`,
     )
-      .bind(id, v.date, OPEN_SLOT, v.name, normaliseMobile(v.mobile), v.email, v.purpose, ipHash, now.toISOString())
+      // adult_confirmed_at records the moment the visitor ticked "I confirm I am 18 or older" (the Terms say adults only).
+      .bind(id, v.date, OPEN_SLOT, v.name, normaliseMobile(v.mobile), v.email, v.purpose, ipHash, now.toISOString(), now.toISOString())
       .run()
   } catch (e) {
-    if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return json(409, { ok: false, error: 'slot_taken' })
+    if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return answerTakenSlot(env, v)
     throw e
   }
   const ref = id.slice(0, 8).toUpperCase()

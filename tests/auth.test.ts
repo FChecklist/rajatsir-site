@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: e-mail sign-in tests (6-digit code and sign-in link). 1.4.6 (audit F05): the link needs one button press; a mail scanner's GET no longer uses it up.
+ */
 import { afterEach, describe, expect, test } from 'bun:test'
 import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
 import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
@@ -153,18 +157,45 @@ describe('e-mail sign-in: the 6-digit code', () => {
 })
 
 describe('e-mail sign-in: the link', () => {
-  test('opening the link signs in, redirects back to the page, and works once', async () => {
+  // 1.4.6 (audit P09-A1, F05): opening the link only shows a page with one button. Only the button (POST) signs in.
+  const press = (link: string, env: ReturnType<typeof makeEnv>['env'], now = T0 + 5) =>
+    handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URL(link).searchParams.toString() }), env, now)
+  test('the button signs in, redirects back to the page, and works once', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     await start(env)
     const link = linkOf(mail(sqlite))
-    const r = await handleLink(new Request(link), env, T0 + 5)
+    const r = await press(link, env)
     expect(r.status).toBe(302)
     expect(r.headers.get('location')).toBe('/?signin=ok#book')
     expect(r.headers.get('set-cookie')).toContain('rs_session=')
-    const again = await handleLink(new Request(link), env, T0 + 6)
+    const again = await press(link, env, T0 + 6)
     expect(again.headers.get('location')).toContain('signin=failed')
     expect(again.headers.get('set-cookie')).toBeNull()
+  })
+  test('1.4.6 F05: opening the link (GET) shows the button page, signs nobody in and does not use the link', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const page = await handleLink(new Request(link), env, T0 + 5)
+    expect(page.status).toBe(200)
+    expect(page.headers.get('content-type')).toContain('text/html')
+    expect(page.headers.get('set-cookie')).toBeNull()
+    const html = await page.text()
+    expect(html).toContain('Confirm sign-in')
+    expect(html).toContain('action="/api/auth/link"')
+    // A second opening (for example by a mail scanner) still shows the page and still does not use the link.
+    expect((await handleLink(new Request(link), env, T0 + 6)).status).toBe(200)
+    expect((await press(link, env, T0 + 7)).headers.get('set-cookie')).toContain('rs_session=')
+  })
+  test('1.4.6 F05: a mail scanner that opens the link first does not stop the 6-digit code or the button', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const m = mail(sqlite)
+    await handleLink(new Request(linkOf(m)), env, T0 + 1) // the scanner
+    expect((await verify(env, codeOf(m), EMAIL, T0 + 2)).status).toBe(200)
   })
   test('a tampered token, wrong id, or expired link does not sign in', async () => {
     net = mockNetwork()
@@ -172,16 +203,16 @@ describe('e-mail sign-in: the link', () => {
     await start(env)
     const link = linkOf(mail(sqlite))
     const bad = link.replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48))
-    expect((await handleLink(new Request(bad), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
-    expect((await handleLink(new Request(link.replace(/id=[0-9a-f]+/, 'id=deadbeefdeadbeef')), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
-    expect((await handleLink(new Request(link), env, T0 + CODE_TTL_MS + 5)).headers.get('set-cookie')).toBeNull()
+    expect((await press(bad, env)).headers.get('set-cookie')).toBeNull()
+    expect((await press(link.replace(/id=[0-9a-f]+/, 'id=deadbeefdeadbeef'), env)).headers.get('set-cookie')).toBeNull()
+    expect((await press(link, env, T0 + CODE_TTL_MS + 5)).headers.get('set-cookie')).toBeNull()
   })
   test('signing in by the link burns the code too (one e-mail, one sign-in)', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     await start(env)
     const m = mail(sqlite)
-    await handleLink(new Request(linkOf(m)), env, T0 + 5)
+    await press(linkOf(m), env)
     expect((await verify(env, codeOf(m), EMAIL, T0 + 6)).status).toBe(401)
   })
   test('the link cannot redirect off-site: next is limited to known sections', async () => {
@@ -189,8 +220,14 @@ describe('e-mail sign-in: the link', () => {
     const { env, sqlite } = makeEnv()
     await start(env)
     const link = linkOf(mail(sqlite)).replace(/next=\w+/, 'next=//evil.test')
-    const r = await handleLink(new Request(link), env, T0 + 5)
+    const r = await press(link, env)
     expect(r.headers.get('location')).toBe('/?signin=ok#book')
+  })
+  test('1.4.6 F05: the page escapes the values it shows (no script can be injected through the link)', async () => {
+    const page = await handleLink(new Request('https://x.test/api/auth/link?id=%22%3E%3Cscript%3E&e=a%40b.test&t=x&next=book'), makeEnv().env, T0)
+    const html = await page.text()
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('&#34;&#62;&#60;script&#62;')
   })
 })
 

@@ -1,7 +1,8 @@
 /**
- * Project: RAJATSIR (rajatsir-site) | Version: 1.4.3 | Change ID: PR #20 (copy/remove-price-payment-no-product) | Date: 2026-12-14
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
  * Purpose: the booking calendar and form of the one-page home. A visitor picks a free day, verifies an e-mail, gives name, mobile and project line,
- * and sends a request for the 1st discussion. Rajat Sir then calls on the mobile number. No price and no payment appear here.
+ * confirms they are 18 or older, and sends a request for the 1st discussion. Rajat Sir then calls on the mobile number. No price and no payment appear here.
+ * 1.4.6 (audit P09-A1): a neutral message when the answer was lost (F02), the 18-or-older tick box (F03), and a fallback if the form cannot load (F07, in main.tsx).
  */
 import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
@@ -61,6 +62,7 @@ export function CallBooking() {
     const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
     raw.date = date
     raw.slot = OPEN_SLOT
+    // The tick box sends "on" when ticked and nothing when not; normaliseBooking turns that into true or false.
     const v = normaliseBooking(raw)
     const errs = validateBooking(v, new Date())
     setErrors(errs)
@@ -86,6 +88,10 @@ export function CallBooking() {
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
+        await load()
+      } else if (j.error === 'try_again') {
+        // We cannot tell whether this slot is taken, so we do not say it is. The visitor can check the calendar again.
+        setBanner('We could not confirm this request. Please refresh the calendar and check the day again. If it still does not work, write to Rajat Sir on WhatsApp.')
         await load()
       } else if (j.error === 'email-not-verified') {
         setVerified(null)
@@ -192,6 +198,13 @@ export function CallBooking() {
       <div className="field">
         <label htmlFor="cb-purpose">What is your project about? (optional)</label>
         <input {...fp('purpose', 'cb-purpose')} type="text" maxLength={200} />
+      </div>
+      <div className="field consent">
+        <label className="radio" htmlFor="cb-adult">
+          <input {...fp('adult', 'cb-adult')} type="checkbox" />
+          <span>I confirm I am 18 or older</span>
+        </label>
+        {fe('adult', 'cb-adult')}
       </div>
       <div className="hp" aria-hidden="true">
         <label>

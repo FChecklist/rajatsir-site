@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the college enquiry API. 1.4.6 (audit F03): the server refuses a request without the "18 or older" tick (validation in shared/enquiry.ts).
+ */
 import type { Env } from './env'
 import { normalise, validateEnquiry } from '../../src/shared/enquiry'
 import { hashIp } from './security'

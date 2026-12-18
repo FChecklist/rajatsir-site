@@ -1,5 +1,9 @@
-// Rules for the 1st discussion (30-minute call) booking. Pure functions only (no clock, no database), so the browser,
-// the Cloudflare Function and the tests all use the very same code. Dates are Indian Standard Time (Asia/Kolkata).
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: rules for the 1st discussion (30-minute call) booking. Pure functions only (no clock, no database), so the browser,
+ * the Cloudflare Function and the tests all use the very same code. Dates are Indian Standard Time (Asia/Kolkata).
+ * 1.4.6 (audit P09-A1, F03): the visitor must tick "I confirm I am 18 or older"; the booking is refused without it.
+ */
 
 export const FIRST_OFFSET_DAYS = 31 // the wait list is 4 weeks: the first bookable date is today + 31 (India)
 export const WINDOW_DAYS = 31 // 31 dates: today+31 through today+61
@@ -76,6 +80,8 @@ export interface BookingInput {
   mobile: string
   email: string
   purpose: string
+  /** The visitor ticked "I confirm I am 18 or older". Required: the Terms say the service is for adults. */
+  adult: boolean
 }
 export type BookingErrors = Partial<Record<keyof BookingInput, string>>
 
@@ -104,6 +110,8 @@ export function normaliseBooking(raw: Record<string, unknown>): BookingInput {
     mobile: clean(raw.mobile, 20),
     email: clean(raw.email, 150).toLowerCase(),
     purpose: clean(raw.purpose, 200),
+    // A tick box sends "on" (or true from the JSON body). Anything else means it was not ticked.
+    adult: raw.adult === true || raw.adult === 'true' || raw.adult === 'on',
   }
 }
 
@@ -117,6 +125,8 @@ export function validateBooking(v: BookingInput, now: Date): BookingErrors {
   if (v.name.length < 2) e.name = 'Please enter your name.'
   if (!normaliseMobile(v.mobile)) e.mobile = 'Please enter an Indian 10-digit mobile number, or a Bangladesh one (+880 or 01).'
   if (!EMAIL.test(v.email)) e.email = 'Please enter a valid e-mail address.'
+  // Plain-English check: the Terms say adults only, so the visitor must confirm it before the request is sent.
+  if (!v.adult) e.adult = 'Please tick the box to confirm you are 18 or older.'
   return e
 }
 

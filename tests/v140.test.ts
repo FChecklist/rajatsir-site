@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: wording and page checks from release 1.4.0. 1.4.6: the booking form has one tick box (18 or older) and still no consent "I agree" box.
+ */
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
 // rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
@@ -224,7 +228,10 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     const line = s.slice(i, s.indexOf('</p>', i))
     expect(line).toContain('href="/privacy"')
     expect(line).toContain('href="/terms"')
-    expect(/type="checkbox"|I agree/.test(s)).toBe(false)
+    expect(/I agree/.test(s)).toBe(false) // no consent agree box
+    // 1.4.6 (audit F03): the only tick box is "I confirm I am 18 or older" (required by the server).
+    expect(s.match(/type="checkbox"/g)?.length).toBe(1)
+    expect(s).toContain('I confirm I am 18 or older')
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })

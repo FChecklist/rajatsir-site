@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: college enquiry API tests. 1.4.6 adds the 18-or-older tick test (audit F03).
+ */
 import { runRetention } from '../functions/api/_retention.js'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -103,6 +107,16 @@ describe('contact form handler', () => {
     expect((await handleEnquiry(post(GOOD, '198.51.100.9'), env, NOW)).status).toBe(429)
     const later = new Date(NOW.getTime() + 61 * 60 * 1000)
     expect((await handleEnquiry(post(GOOD, '198.51.100.9'), env, later)).status).toBe(200)
+  })
+
+  test('1.4.6 F03: the 18-or-older tick is mandatory and the time of the tick is stored', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    const refused = await handleEnquiry(post({ ...GOOD, adult: false }), env, NOW)
+    expect(refused.status).toBe(422)
+    expect(count(sqlite, 'enquiries')).toBe(0)
+    expect((await handleEnquiry(post(GOOD), env, NOW)).status).toBe(200)
+    expect((sqlite.query('SELECT adult_confirmed_at FROM enquiries').get() as { adult_confirmed_at: string }).adult_confirmed_at).toBe(NOW.toISOString())
   })
 
   test('consent is mandatory', async () => {

@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the college enquiry / appointment form. 1.4.6 (audit F03): adds the required "I confirm I am 18 or older" tick box.
+ */
 import { useEffect, useState } from 'react'
 import { MODES, ROLES, SLOTS, normalise, validateEnquiry, type EnquiryKind, type FieldErrors } from '../shared/enquiry'
 import { useVerifiedEmail } from '../lib/session'
@@ -20,6 +24,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
     raw.kind = kind
     raw.email = email
     raw.consent = fd.get('consent') === 'on'
+    raw.adult = fd.get('adult') === 'on' // "I confirm I am 18 or older" (1.4.6)
     const v = normalise(raw)
     const errs = validateEnquiry(v)
     setErrors(errs)
@@ -158,6 +163,14 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
             </span>
           </label>
           {err('consent')}
+        </div>
+
+        <div className="field consent">
+          <label className="radio">
+            <input {...f('adult')} type="checkbox" />
+            <span>I confirm I am 18 or older</span>
+          </label>
+          {err('adult')}
         </div>
 
         <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">

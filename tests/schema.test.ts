@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: first-use schema tests. 1.4.6: the test database answers the column check (PRAGMA table_info) that adds the 18-or-older column.
+ */
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { SCHEMA_SQL, ensureSchema } from '../functions/_lib/schema'
@@ -20,7 +24,7 @@ describe('first-use schema', () => {
   test('creates the tables on an empty database, and running it again changes nothing', async () => {
     const { Database } = await import('bun:sqlite')
     const raw = new Database(':memory:')
-    const stmt = (sql: string) => ({ run: () => raw.query(sql).run() })
+    const stmt = (sql: string) => ({ run: () => raw.query(sql).run(), all: () => ({ results: raw.query(sql).all() }) })
     const db = { prepare: (s: string) => stmt(s), batch: async (xs: { run: () => void }[]) => xs.forEach((x) => x.run()) }
     const env = { DB: db } as never
     await ensureSchema(env)

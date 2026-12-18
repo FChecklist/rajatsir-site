@@ -1,3 +1,8 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: creates the tables the Functions need on first use, and adds the "18 or older" confirmation column to the two
+ * form tables when an older database does not have it yet (audit P09-A1, F03).
+ */
 // The tables the new Functions need (migrations/0004_enquiries.sql and 0005_email_login.sql), created on first use.
 // Why: the production database can be changed only through the Cloudflare dashboard or a token with D1 rights; a
 // Function can always reach its own database. Every statement is CREATE ... IF NOT EXISTS, so running it again is a no-op.
@@ -71,19 +76,41 @@ export const SCHEMA_SQL: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_call_bookings_date ON call_bookings(slot_date)`,
 ]
 
+/**
+ * Columns added after a table first existed. SQLite has no "ADD COLUMN IF NOT EXISTS", so we look first and add only when missing.
+ * Why here and not in a migration: the production database is changed only by the owner, and a missing column would make every
+ * booking fail. This way the column appears by itself the first time a form is used.
+ */
+const ADDED_COLUMNS: { table: string; column: string; sql: string }[] = [
+  { table: 'call_bookings', column: 'adult_confirmed_at', sql: "ALTER TABLE call_bookings ADD COLUMN adult_confirmed_at TEXT NOT NULL DEFAULT ''" },
+  { table: 'enquiries', column: 'adult_confirmed_at', sql: "ALTER TABLE enquiries ADD COLUMN adult_confirmed_at TEXT NOT NULL DEFAULT ''" },
+]
+
+/** Adds each missing column once. Running it again changes nothing. */
+async function ensureColumns(env: Env): Promise<void> {
+  for (const c of ADDED_COLUMNS) {
+    // PRAGMA table_info lists the columns a table has today.
+    const info = await env.DB.prepare(`PRAGMA table_info(${c.table})`).all<{ name: string }>()
+    if (!(info.results ?? []).some((r) => r.name === c.column)) await env.DB.prepare(c.sql).run()
+  }
+}
+
 const done = new WeakMap<object, Promise<void>>()
 
 /** Creates the tables once per database per running instance. */
 export function ensureSchema(env: Env): Promise<void> {
   let p = done.get(env.DB)
   if (!p) {
-    p = env.DB.batch(SCHEMA_SQL.map((s) => env.DB.prepare(s))).then(
-      () => undefined,
-      (e) => {
-        done.delete(env.DB) // try again on the next request
-        throw e
-      },
-    )
+    // Tables first, then the added columns (the columns need their table to exist).
+    p = env.DB.batch(SCHEMA_SQL.map((s) => env.DB.prepare(s)))
+      .then(() => ensureColumns(env))
+      .then(
+        () => undefined,
+        (e) => {
+          done.delete(env.DB) // try again on the next request
+          throw e
+        },
+      )
     done.set(env.DB, p)
   }
   return p

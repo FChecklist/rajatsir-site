@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: shared test helpers (a real SQLite database for the handlers). 1.4.6: the sample enquiry ticks the 18-or-older box.
+ */
 // Test boundary: a real SQLite database (bun:sqlite) running the real migration file,
 // exposed through the small part of the D1 API the handlers use.
 import { Database } from 'bun:sqlite'
@@ -50,6 +54,7 @@ export const GOOD = {
   role: 'Faculty-Staff',
   message: 'Please call about a campus workshop.',
   consent: true,
+  adult: true, // 1.4.6: the "18 or older" tick is required
 }
 
 export const NOW_MS = Date.parse('2026-10-23T10:00:00Z')
