@@ -4,8 +4,9 @@
  */
 // 1st discussion (30-minute call) booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
-import { addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
+import { APP_VERSION, newerVersionNotice, addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
 import { makeEnv } from './d1-shim'
 import { mintSession, COOKIE } from '../functions/_lib/session'
 
@@ -508,6 +509,54 @@ describe('1.4.6 F03: the "18 or older" tick', () => {
     const { env, sqlite } = makeEnv() // the migration files do not have the column, so the first use must add it
     expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
     expect(rows(sqlite)[0]!.adult_confirmed_at).toBe(NOW.toISOString())
+  })
+})
+
+// Release 1.4.6, fixes after audit P09-A2 / P09-B2. Each test was written to fail on 1.4.5 or on the first 1.4.6 commit.
+describe('1.4.6 after audit: old page, names, retries, versions', () => {
+  test('an old page (1.4.5, no 18-or-older box) is answered with a message it shows: the reload hint under the day and time', async () => {
+    const { env } = makeEnv()
+    const oldBody = body()
+    delete (oldBody as Record<string, unknown>).adult // exactly what the 1.4.5 form sends
+    const r = await handleBooking(req(oldBody), env, NOW)
+    expect(r.status).toBe(422)
+    const j = (await r.json()) as { error: string; fields: Record<string, string>; version: string }
+    expect(j.error).toBe('validation')
+    expect(j.fields.date).toMatch(/reload this page/i)
+    expect(j.fields.adult).toContain('18 or older')
+    expect(j.version).toBe(APP_VERSION)
+  })
+  test('the same visitor with a different capital letter or extra spaces in the name gets their own booking back', async () => {
+    const { env, sqlite } = makeEnv()
+    const first = (await (await handleBooking(req(body()), env, NOW)).json()) as { ref: string }
+    const again = await handleBooking(req(body({ name: '  asha   VERMA ' })), env, NOW)
+    expect(again.status).toBe(200)
+    expect(((await again.json()) as { ref: string }).ref).toBe(first.ref)
+    expect(rows(sqlite).length).toBe(1)
+  })
+  test('a retry with a changed project line is answered as saved-but-not-changed, and the saved line stays', async () => {
+    const { env, sqlite } = makeEnv()
+    await handleBooking(req(body()), env, NOW)
+    const changed = (await (await handleBooking(req(body({ purpose: 'A different idea' })), env, NOW)).json()) as { ok: boolean; purpose_not_saved: boolean }
+    expect(changed.ok).toBe(true)
+    expect(changed.purpose_not_saved).toBe(true)
+    expect(rows(sqlite)[0]!.purpose).toBe('Seed round for a farm-tech app')
+    const same = (await (await handleBooking(req(body()), env, NOW)).json()) as { purpose_not_saved: boolean }
+    expect(same.purpose_not_saved).toBe(false)
+  })
+  test('the availability answer and every booking answer say which release answered', async () => {
+    const { env } = makeEnv()
+    const av = (await (await handleAvailability(env, NOW)).json()) as { version: string }
+    expect(av.version).toBe(APP_VERSION)
+    const bad = (await (await handleBooking(req(body({ mobile: '1' })), env, NOW)).json()) as { version: string }
+    expect(bad.version).toBe(APP_VERSION)
+  })
+  test('the release number in the shared code equals package.json, and a different server release asks for a reload', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+    expect(APP_VERSION).toBe(pkg.version)
+    expect(newerVersionNotice(APP_VERSION)).toBe('')
+    expect(newerVersionNotice(undefined)).toBe('')
+    expect(newerVersionNotice('1.4.7')).toContain('reload')
   })
 })
 

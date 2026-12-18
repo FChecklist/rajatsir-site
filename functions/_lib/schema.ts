@@ -86,12 +86,19 @@ const ADDED_COLUMNS: { table: string; column: string; sql: string }[] = [
   { table: 'enquiries', column: 'adult_confirmed_at', sql: "ALTER TABLE enquiries ADD COLUMN adult_confirmed_at TEXT NOT NULL DEFAULT ''" },
 ]
 
-/** Adds each missing column once. Running it again changes nothing. */
+/** Adds each missing column once. Running it again changes nothing, and two requests racing to add it are both fine. */
 async function ensureColumns(env: Env): Promise<void> {
   for (const c of ADDED_COLUMNS) {
     // PRAGMA table_info lists the columns a table has today.
     const info = await env.DB.prepare(`PRAGMA table_info(${c.table})`).all<{ name: string }>()
-    if (!(info.results ?? []).some((r) => r.name === c.column)) await env.DB.prepare(c.sql).run()
+    if ((info.results ?? []).some((r) => r.name === c.column)) continue
+    try {
+      await env.DB.prepare(c.sql).run()
+    } catch (e) {
+      // Two first requests can both see the column missing and both add it. The second gets "duplicate column name".
+      // That means the column is there now, which is the result we want, so it is not an error.
+      if (!/duplicate column/i.test(String((e as Error)?.message ?? e))) throw e
+    }
   }
 }
 

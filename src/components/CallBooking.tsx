@@ -5,7 +5,7 @@
  * 1.4.6 (audit P09-A1): a neutral message when the answer was lost (F02), the 18-or-older tick box (F03), and a fallback if the form cannot load (F07, in main.tsx).
  */
 import { useEffect, useState } from 'react'
-import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
+import { OPEN_SLOT, SLOTS, newerVersionNotice, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -19,6 +19,8 @@ interface Done {
   /** true only when the server really sent the confirmation e-mail (the mail switch is on and the send worked) */
   mailed: boolean
   email: string
+  /** true when this was a retry and the project line differed: the saved booking was not changed */
+  purposeNotSaved: boolean
 }
 
 const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
@@ -40,8 +42,11 @@ export function CallBooking() {
   async function load() {
     try {
       const r = await fetch('/api/booking', { headers: { Accept: 'application/json' } })
-      const j = (await r.json()) as { ok?: boolean; days?: Day[] }
+      const j = (await r.json()) as { ok?: boolean; days?: Day[]; version?: string }
       if (!r.ok || !j.ok || !j.days) throw new Error('load')
+      // A newer release is live than the page the visitor has open: ask for a reload before booking.
+      const stale = newerVersionNotice(j.version)
+      if (stale) setBanner(stale)
       setDays(j.days)
       setLoadError(false)
       setDate((cur) => cur || j.days!.find((d) => d.slots.some((s) => s.state === 'available'))?.date || '')
@@ -82,9 +87,12 @@ export function CallBooking() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors; version?: string; purpose_not_saved?: boolean }
+      // Same check on every answer: a newer release than this page means the page should be reloaded.
+      const stale = newerVersionNotice(j.version)
+      if (stale) setBanner(stale)
       if (r.ok && j.ok && j.ref) {
-        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email })
+        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email, purposeNotSaved: j.purpose_not_saved === true })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
@@ -115,6 +123,7 @@ export function CallBooking() {
         </p>
         <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
+        {done.purposeNotSaved ? <p>Your booking was already saved, so the project line you changed was not saved. To change it, write on WhatsApp with your booking number.</p> : null}
       </div>
     )
   }

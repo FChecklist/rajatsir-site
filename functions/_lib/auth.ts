@@ -89,7 +89,8 @@ export async function handleStart(request: Request, env: Env, now: number = Date
     'Option 2: open this sign-in link (works in the same browser or on your phone):',
     link,
     '',
-    'Both expire in 15 minutes and work once. If you did not ask for this, ignore this e-mail: nothing happens.',
+    'For the link: open it, then press "Confirm sign-in" on the page that opens. Both expire in 15 minutes and work once.',
+    'If you did not ask for this, ignore this e-mail: nothing happens.',
   ].join('\n')
   const result = await sendMail(env, email, `Your sign-in code: ${code}`, text, undefined, new Date(now))
   await log(env, now, email, 'issued:' + result, ipHash)
@@ -138,66 +139,109 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
-/**
- * GET /api/auth/link?id&e&t&next : the page that opens from the sign-in link in the e-mail.
- * It does NOT sign anyone in and does NOT touch the database. Why: some mail systems open every link in an e-mail to check it.
- * If that opening used up the link (and with it the 6-digit code), the visitor would be locked out. Only the button (POST) signs in.
- */
-export function handleLinkPage(request: Request): Response {
-  const u = new URL(request.url)
-  const next = NEXT.has(u.searchParams.get('next') ?? '') ? (u.searchParams.get('next') as string) : 'book'
-  const fields: Record<string, string> = {
-    id: u.searchParams.get('id') ?? '',
-    e: normEmail(u.searchParams.get('e')),
-    t: u.searchParams.get('t') ?? '',
-    next,
-  }
-  const hidden = Object.entries(fields)
-    .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
-    .join('')
-  const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Confirm your sign-in</title></head>
-<body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5">
-<h1 style="font-size:1.4rem">Confirm your sign-in</h1>
-<p>Press the button once to sign in to the booking page of Rajat Sir on this device.</p>
-<form method="post" action="/api/auth/link">${hidden}<button type="submit" style="font-size:1.1rem;padding:.7rem 1.2rem">Confirm sign-in</button></form>
-<p>If you did not ask for this, close this page. Nothing happens.</p>
-</body></html>`
-  return new Response(html, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Robots-Tag': 'noindex',
-      // This page is only a form: it may send the button press to this site and run nothing else.
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-    },
-  })
+// 1.4.6 (audit P09-B2 M2, P09-A2 M-05): the POST that signs in must come from this site, and must carry a value only this
+// browser's confirm page knows (a cookie set by the GET page, read back from the form). A cross-site page cannot do either.
+const NONCE_COOKIE = 'rs_link_nonce'
+const NONCE_PATH = '/api/auth/link'
+const nonceCookie = (value: string, secure: boolean, maxAge: number) =>
+  `${NONCE_COOKIE}=${value}; Path=${NONCE_PATH}; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? '; Secure' : ''}`
+const cookieValue = (header: string | null, name: string): string => {
+  const m = (header ?? '').split(/;\s*/).find((c) => c.startsWith(name + '='))
+  return m ? m.slice(name.length + 1) : ''
+}
+
+/** True when the POST came from this site. Browsers send Sec-Fetch-Site and Origin; a cross-site form sends "cross-site" or another origin. */
+function fromThisSite(request: Request): boolean {
+  const fetchSite = request.headers.get('sec-fetch-site')
+  if (fetchSite && fetchSite !== 'same-origin') return false
+  const origin = request.headers.get('origin')
+  if (origin && origin !== new URL(request.url).origin) return false
+  return true
 }
 
 /**
- * GET shows the one-button page (handleLinkPage). POST (the button) signs the visitor in, once.
- * The values come from the form body on POST, so the sign-in token is not repeated in the address bar.
+ * Is this link still usable? Read-only: it never marks the link as used (a mail scanner may open it).
+ * Checks the link id and token against the stored hashes, that it is not used, expired or locked.
+ */
+async function linkUsable(env: Env, email: string, id: string, t: string, now: number): Promise<boolean> {
+  const row = email ? await env.DB.prepare('SELECT * FROM email_login WHERE email=?1').bind(email).first<Row>() : null
+  if (!row || row.used_ms || row.expires_ms < now || row.locked_until_ms > now || !safeEqual(id, row.link_id)) return false
+  return safeEqual(await hashSecret(env.AUTH_SECRET!, 'link', email, t), row.link_hash)
+}
+
+/**
+ * GET /api/auth/link?id&e&t&next : the page that opens from the sign-in link in the e-mail.
+ * It does NOT sign anyone in and does NOT use the link (a mail scanner may open it first). It only reads the link.
+ * A usable link gets the "Confirm sign-in" button; an expired or used link gets a plain message and no button.
+ */
+export async function handleLinkPage(request: Request, env: Env, now: number = Date.now()): Promise<Response> {
+  await ensureSchema(env)
+  const u = new URL(request.url)
+  const next = NEXT.has(u.searchParams.get('next') ?? '') ? (u.searchParams.get('next') as string) : 'book'
+  const email = normEmail(u.searchParams.get('e'))
+  const id = u.searchParams.get('id') ?? ''
+  const t = u.searchParams.get('t') ?? ''
+  const usable = !!env.AUTH_SECRET && (await linkUsable(env, email, id, t, now))
+  const nonce = generateToken(16)
+  const body = usable
+    ? `<h1 style="font-size:1.4rem">Confirm your sign-in</h1>
+<p>Press the button once to sign in to the booking page of Rajat Sir on this device.</p>
+<form method="post" action="/api/auth/link">${Object.entries({ id, e: email, t, next, n: nonce })
+        .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
+        .join('')}<button type="submit" style="font-size:1.1rem;padding:.7rem 1.2rem">Confirm sign-in</button></form>`
+    : `<h1 style="font-size:1.4rem">This sign-in link cannot be used</h1>
+<p>It has expired or was already used. Go back to the booking page and ask for a new code or a new link.</p>`
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>${usable ? 'Confirm your sign-in' : 'Sign-in link not usable'}</title></head>
+<body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5">
+${body}
+<p>If you did not ask for this, close this page. Nothing happens.</p>
+</body></html>`
+  const secure = new URL(request.url).protocol === 'https:'
+  const headers = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex',
+    // This page is only a form: it may send the button press to this site and run nothing else.
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  })
+  if (usable) headers.append('Set-Cookie', nonceCookie(nonce, secure, 900))
+  return new Response(html, { status: 200, headers })
+}
+
+/**
+ * GET shows the page (handleLinkPage). POST (the button) signs the visitor in, once, and only from this site with the
+ * confirm-page value. The values come from the form body on POST, so the sign-in token is not repeated in the address bar.
  */
 export async function handleLink(request: Request, env: Env, now: number = Date.now()): Promise<Response> {
-  if (request.method !== 'POST') return handleLinkPage(request)
+  if (request.method !== 'POST') return handleLinkPage(request, env, now)
   if (!env.AUTH_SECRET) return json(500, { ok: false, error: 'misconfigured' })
   await ensureSchema(env)
   const form = new URLSearchParams(await request.text())
+  const nonce = form.get('n') ?? ''
+  const cookieNonce = cookieValue(request.headers.get('cookie'), NONCE_COOKIE)
+  if (!fromThisSite(request) || !nonce || !safeEqual(nonce, cookieNonce)) {
+    // Refused without touching the link: a cross-site page cannot sign anyone in.
+    return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto"><h1>This sign-in could not be confirmed</h1><p>Please open the sign-in link from your e-mail again, and press the button on that page.</p></body></html>', {
+      status: 403,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    })
+  }
   const email = normEmail(form.get('e'))
   const id = form.get('id') ?? ''
   const t = form.get('t') ?? ''
   const next = NEXT.has(form.get('next') ?? '') ? form.get('next') : 'book'
-  const row = email ? await env.DB.prepare('SELECT * FROM email_login WHERE email=?1').bind(email).first<Row>() : null
   const fail = new Response(null, { status: 302, headers: { Location: '/?signin=failed#' + next, 'Cache-Control': 'no-store' } })
-  if (!row || row.used_ms || row.expires_ms < now || row.locked_until_ms > now || !safeEqual(id, row.link_id)) return fail
-  if (!safeEqual(await hashSecret(env.AUTH_SECRET, 'link', email, t), row.link_hash)) {
+  if (!(await linkUsable(env, email, id, t, now))) {
     await log(env, now, email, 'link-wrong')
     return fail
   }
   const cookie = await signIn(env, request, email, now)
-  return new Response(null, { status: 302, headers: { Location: '/?signin=ok#' + next, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' } })
+  return new Response(null, {
+    status: 302,
+    headers: { Location: '/?signin=ok#' + next, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' },
+  })
 }
 
 /** GET /api/auth/me : who is signed in; renews the cookie so a browser that keeps visiting stays signed in. */

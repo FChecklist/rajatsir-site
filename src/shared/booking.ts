@@ -9,6 +9,16 @@ export const FIRST_OFFSET_DAYS = 31 // the wait list is 4 weeks: the first booka
 export const WINDOW_DAYS = 31 // 31 dates: today+31 through today+61
 export const IST_OFFSET_MIN = 330 // UTC+05:30, no daylight saving
 export const OPEN_SLOT = '11:00' // the only slot a visitor can pick
+/** The release this code belongs to. The server sends it with every answer; a page with another version asks the visitor to reload. Keep equal to package.json. */
+export const APP_VERSION = '1.4.6'
+/** Text shown when the server runs a different release from this page (the page is out of date). */
+export const RELOAD_NOTICE = 'A newer version of this booking page is available. Please reload the page before you book.'
+/** The message for a page that is out of date and did not tick the 18-or-older box (the answer shows it under the day and time). */
+export const OLD_PAGE_HINT = 'Please reload this page, then tick "I confirm I am 18 or older" and press the button again.'
+/** Returns the reload text when the server's version is not this page's version; otherwise nothing. */
+export function newerVersionNotice(serverVersion: unknown): string {
+  return typeof serverVersion === 'string' && serverVersion !== APP_VERSION ? RELOAD_NOTICE : ''
+}
 
 export interface SlotDef {
   key: string

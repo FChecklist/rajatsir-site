@@ -60,4 +60,24 @@ describe('first-use schema', () => {
       globalThis.fetch = real
     }
   })
+  // 1.4.6 (audit P09-A2 M-04): two first requests can both add the column; the second gets "duplicate column" and must not fail.
+  test('two first requests racing to add the 18-or-older column: the second one is fine', async () => {
+    const added = new Set<string>()
+    const db = {
+      prepare: (sql: string) => ({
+        run: async () => {
+          if (sql.startsWith('ALTER')) {
+            const t = sql.split(' ')[2]!
+            if (added.has(t)) throw new Error('duplicate column name: adult_confirmed_at')
+            added.add(t)
+          }
+          return { success: true }
+        },
+        all: async () => ({ results: [] }), // this instance still sees the column missing
+      }),
+      batch: async () => [],
+    }
+    await expect(ensureSchema({ DB: db } as never)).resolves.toBeUndefined()
+    expect(added.size).toBe(2)
+  })
 })

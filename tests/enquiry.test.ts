@@ -109,7 +109,7 @@ describe('contact form handler', () => {
     expect((await handleEnquiry(post(GOOD, '198.51.100.9'), env, later)).status).toBe(200)
   })
 
-  test('1.4.6 F03: the 18-or-older tick is mandatory and the time of the tick is stored', async () => {
+  test('1.4.6 F03: the 18-or-older tick is mandatory and the server receipt time of the tick request is stored', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     const refused = await handleEnquiry(post({ ...GOOD, adult: false }), env, NOW)

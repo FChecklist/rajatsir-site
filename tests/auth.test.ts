@@ -157,9 +157,25 @@ describe('e-mail sign-in: the 6-digit code', () => {
 })
 
 describe('e-mail sign-in: the link', () => {
-  // 1.4.6 (audit P09-A1, F05): opening the link only shows a page with one button. Only the button (POST) signs in.
-  const press = (link: string, env: ReturnType<typeof makeEnv>['env'], now = T0 + 5) =>
-    handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URL(link).searchParams.toString() }), env, now)
+  // 1.4.6 (audit P09-A1 F05; P09-B2 M2; P09-A2 M-05): the GET only shows the page; the button (POST) signs in once, and only from this site.
+  const CSRF = 'a1b2c3d4e5f6'
+  const press = (link: string, env: ReturnType<typeof makeEnv>['env'], now = T0 + 5) => {
+    const body = new URL(link).searchParams
+    body.set('n', CSRF)
+    return handleLink(
+      new Request('https://x.test/api/auth/link', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}` },
+        body: body.toString(),
+      }),
+      env,
+      now,
+    )
+  }
+  const nonceFrom = (page: Response, html: string) => ({
+    n: html.match(/name="n" value="([0-9a-f]+)"/)![1]!,
+    cookie: page.headers.get('set-cookie')!.split(';')[0]!,
+  })
   test('the button signs in, redirects back to the page, and works once', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
@@ -181,13 +197,49 @@ describe('e-mail sign-in: the link', () => {
     const page = await handleLink(new Request(link), env, T0 + 5)
     expect(page.status).toBe(200)
     expect(page.headers.get('content-type')).toContain('text/html')
-    expect(page.headers.get('set-cookie')).toBeNull()
+    expect(page.headers.get('set-cookie') ?? '').not.toContain('rs_session')
     const html = await page.text()
     expect(html).toContain('Confirm sign-in')
     expect(html).toContain('action="/api/auth/link"')
-    // A second opening (for example by a mail scanner) still shows the page and still does not use the link.
     expect((await handleLink(new Request(link), env, T0 + 6)).status).toBe(200)
     expect((await press(link, env, T0 + 7)).headers.get('set-cookie')).toContain('rs_session=')
+  })
+  test('1.4.6 B2-M2: the button works only from this site, with the value the confirm page gave this browser', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const page = await handleLink(new Request(link), env, T0 + 5)
+    const { n, cookie } = nonceFrom(page, await page.text())
+    const post = (headers: Record<string, string>, value: string) => {
+      const body = new URL(link).searchParams
+      body.set('n', value)
+      return handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: body.toString() }), env, T0 + 6)
+    }
+    // A cross-site page: wrong origin, and the browser says cross-site. Refused, and the link is not used.
+    expect((await post({ origin: 'https://evil.example', 'sec-fetch-site': 'cross-site', cookie }, n)).status).toBe(403)
+    expect((await post({ origin: 'https://evil.example', cookie }, n)).status).toBe(403)
+    // Same site but no value from the confirm page in this browser: refused.
+    expect((await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin' }, n)).status).toBe(403)
+    expect((await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: 'rs_link_nonce=000' }, n)).status).toBe(403)
+    // Same site with the right value: signs in once.
+    const ok = await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie }, n)
+    expect(ok.status).toBe(302)
+    expect(ok.headers.get('set-cookie')).toContain('rs_session=')
+    expect((await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie }, n)).headers.get('location')).toContain('signin=failed')
+  })
+  test('1.4.6 F05: an expired or used link shows no button, only a plain message', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const expired = await (await handleLink(new Request(link), env, T0 + CODE_TTL_MS + 5)).text()
+    expect(expired).toContain('cannot be used')
+    expect(expired).not.toContain('<button')
+    await press(link, env)
+    const used = await (await handleLink(new Request(link), env, T0 + 6)).text()
+    expect(used).toContain('cannot be used')
+    expect(used).not.toContain('<button')
   })
   test('1.4.6 F05: a mail scanner that opens the link first does not stop the 6-digit code or the button', async () => {
     net = mockNetwork()
@@ -223,11 +275,16 @@ describe('e-mail sign-in: the link', () => {
     const r = await press(link, env)
     expect(r.headers.get('location')).toBe('/?signin=ok#book')
   })
-  test('1.4.6 F05: the page escapes the values it shows (no script can be injected through the link)', async () => {
+  test('1.4.6 F05: the page does not reflect anything from the address bar (no script can be injected)', async () => {
     const page = await handleLink(new Request('https://x.test/api/auth/link?id=%22%3E%3Cscript%3E&e=a%40b.test&t=x&next=book'), makeEnv().env, T0)
     const html = await page.text()
-    expect(html).not.toContain('<script>')
-    expect(html).toContain('&#34;&#62;&#60;script&#62;')
+    expect(html).not.toContain('<script')
+  })
+  test('1.4.6 A2-M-08: the sign-in e-mail tells the visitor to press Confirm sign-in', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    expect(mail(sqlite).body).toContain('press "Confirm sign-in"')
   })
 })
 

@@ -5,6 +5,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createIslandLoader, islandFallbackHtml } from '../src/lib/islands-loader'
 import { CONTACT } from '../src/content/site'
+import { readFileSync } from 'node:fs'
 
 describe('1.4.6 F07: the booking code fails to load', () => {
   test('a failed download calls the fallback, and only once even if asked again', async () => {
@@ -30,5 +31,10 @@ describe('1.4.6 F07: the booking code fails to load', () => {
     expect(html).toContain(CONTACT.email)
     expect(html).not.toContain('Loading the calendar')
     expect(html).not.toContain('undefined')
+  })
+  // 1.4.6 (audit P09-B2 m5): the helper is only half of F07; this checks that the page entry point really uses it.
+  test('main.tsx wires the loader to the fallback', () => {
+    const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
+    expect(main).toContain("createIslandLoader(() => import('./islands'), () => showIslandFallback(islands))")
   })
 })

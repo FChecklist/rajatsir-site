@@ -16,6 +16,8 @@ import { ensureSchema } from './schema'
 import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
 import { CONTACT } from '../../src/content/site'
 import {
+  APP_VERSION,
+  OLD_PAGE_HINT,
   OPEN_SLOT,
   istToday,
   normaliseBooking,
@@ -31,7 +33,7 @@ export const BOOKINGS_PER_IP_PER_HOUR = 3
 export const BOOKINGS_PER_DAY_GLOBAL = 100
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), {
+  new Response(JSON.stringify({ version: APP_VERSION, ...(body as object) }), {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
   })
@@ -103,11 +105,17 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
  * If the row cannot be read back, we give a neutral message, because we cannot say the day is taken.
  */
 async function answerTakenSlot(env: Env, v: BookingInput): Promise<Response> {
-  const row = await env.DB.prepare('SELECT id, name, mobile, email FROM call_bookings WHERE slot_date = ?1 AND slot_time = ?2')
+  const row = await env.DB.prepare('SELECT id, name, mobile, email, purpose FROM call_bookings WHERE slot_date = ?1 AND slot_time = ?2')
     .bind(v.date, OPEN_SLOT)
-    .first<{ id: string; name: string; mobile: string; email: string }>()
-  const sameBooker = !!row && row.email === v.email && row.name === v.name && row.mobile === normaliseMobile(v.mobile)
-  if (row && sameBooker) return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, again: true })
+    .first<{ id: string; name: string; mobile: string; email: string; purpose: string }>()
+  // Name is compared without capitals and without extra spaces, so "asha verma" and "Asha Verma" are the same visitor.
+  const sameName = !!row && row.name.trim().toLowerCase().replace(/\s+/g, ' ') === v.name.trim().toLowerCase().replace(/\s+/g, ' ')
+  const sameBooker = !!row && row.email === v.email && sameName && row.mobile === normaliseMobile(v.mobile)
+  if (row && sameBooker) {
+    // A retry cannot change the saved booking. If the project line is different, it is not saved, and we say so.
+    const purposeNotSaved = (row as { purpose?: string }).purpose !== v.purpose
+    return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, again: true, purpose_not_saved: purposeNotSaved })
+  }
   if (row) return json(409, { ok: false, error: 'slot_taken' })
   return json(409, { ok: false, error: 'try_again' })
 }
@@ -146,6 +154,9 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
 
   const v = normaliseBooking(raw)
   const errors = validateBooking(v, now)
+  // A page from before 1.4.6 has no 18-or-older box and does not show that field's message. It does show a message under the day and time,
+  // so the 18-or-older message is also put there, telling the visitor to reload.
+  if (errors.adult && !errors.date) errors.date = OLD_PAGE_HINT
   if (Object.keys(errors).length) return json(422, { ok: false, error: 'validation', fields: errors })
   // Only an e-mail address verified in this browser (6-digit code or sign-in link, after the bot check) may book.
   // This stops anyone sending confirmation or alert mail to a stranger's address, and stops the daily booking quota being used up by bots.
@@ -176,7 +187,8 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
       `INSERT INTO call_bookings (id, slot_date, slot_time, name, mobile, email, purpose, ip_hash, created_at, adult_confirmed_at)
        VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)`,
     )
-      // adult_confirmed_at records the moment the visitor ticked "I confirm I am 18 or older" (the Terms say adults only).
+      // adult_confirmed_at is the time the server RECEIVED this request. The tick itself happens in the browser and is not sent as a time,
+      // so this column is not the moment of the tick. It is the receipt time of the request that carried the tick (the Terms say adults only).
       .bind(id, v.date, OPEN_SLOT, v.name, normaliseMobile(v.mobile), v.email, v.purpose, ipHash, now.toISOString(), now.toISOString())
       .run()
   } catch (e) {

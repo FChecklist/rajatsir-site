@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the page header, footer and navigation. 1.4.6: the footer does not say 'released' for a release that is not deployed yet (audit P09-B2 m9).
+ */
 import type { ReactNode } from 'react'
 import { CONTACT, ITS, NAV, SOCIAL } from '../content/site'
 import versionInfo from '../../public/version.json'
@@ -106,7 +110,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             </p>
             <p>© 2026 Rajat Agarwal. All rights reserved.</p>
             <p className="ver">
-              <a href="/version.json">Version {versionInfo.version}, released {releasedOn(versionInfo.released)}</a>
+              <a href="/version.json">Version {versionInfo.version}, {/^\d{4}-/.test(versionInfo.released) ? `released ${releasedOn(versionInfo.released)}` : versionInfo.released}</a>
             </p>
           </div>
         </div>

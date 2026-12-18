@@ -1,6 +1,11 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the e-mail check for the booking and enquiry forms. 1.4.6: shows a plain message when a sign-in link failed (audit P09-B2 m4).
+ */
 import { useEffect, useRef, useState } from 'react'
 import { whoAmI } from '../lib/session'
 import { SITEKEY, loadTurnstile } from '../lib/turnstile'
+import { signInMessage } from '../lib/signin-message'
 
 type Phase = 'idle' | 'sending' | 'sent' | 'checking'
 
@@ -39,6 +44,12 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
       })
       .catch(() => setMsg('The security check could not load. Please check your connection and try again.'))
   }
+
+  // A sign-in link that failed sends the visitor back with ?signin=failed: say so in plain words (it was silent before 1.4.6).
+  useEffect(() => {
+    const m = signInMessage(window.location.search)
+    if (m) setMsg(m)
+  }, [])
 
   // While the "we sent you an e-mail" box is open, notice a sign-in done through the link (it may open in another tab).
   useEffect(() => {
