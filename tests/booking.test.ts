@@ -6,7 +6,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
-import { APP_VERSION, newerVersionNotice, addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
+import { APP_VERSION, compareVersions, newerVersionNotice, addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
 import { makeEnv } from './d1-shim'
 import { mintSession, COOKIE } from '../functions/_lib/session'
 
@@ -576,6 +576,31 @@ describe('1.4.6 after audit P09-A4: hints are never dropped; a stub mail is neve
     expect(j.ok).toBe(true)
     expect(j.mailed).toBe(false)
     expect(rows(sqlite).length).toBe(1)
+  })
+})
+
+// 1.4.6 after audit P09-B5 M5: the reload notice only when the SERVER is newer; a rollback shows nothing.
+describe('1.4.6 B5-M5: a rollback to an older server does not say "newer version"', () => {
+  test('the server is newer: the notice; the same or older: nothing', () => {
+    expect(newerVersionNotice('1.4.7')).toContain('newer version')
+    expect(newerVersionNotice('1.5.0')).toContain('newer version')
+    expect(newerVersionNotice('2.0.0')).toContain('newer version')
+    expect(newerVersionNotice(APP_VERSION)).toBe('')
+    expect(newerVersionNotice('1.4.5')).toBe('') // rollback: the server is older than this page
+    expect(newerVersionNotice('1.3.9')).toBe('')
+    expect(newerVersionNotice(undefined)).toBe('')
+    expect(newerVersionNotice('garbage')).toBe('')
+  })
+  test('numbers compare as numbers: 1.4.10 is newer than 1.4.9', () => {
+    expect(compareVersions('1.4.10', '1.4.9')).toBe(1)
+    expect(compareVersions('1.4.9', '1.4.10')).toBe(-1)
+    expect(compareVersions('1.4.6', '1.4.6')).toBe(0)
+    expect(newerVersionNotice('1.4.10')).toContain('newer version')
+  })
+  test('a booking answer from a 405 (wrong method) carries the release number too', async () => {
+    const { onRequest } = await import('../functions/api/booking')
+    const r = await (onRequest as unknown as () => Response)()
+    expect(((await r.json()) as { version: string }).version).toBe(APP_VERSION)
   })
 })
 

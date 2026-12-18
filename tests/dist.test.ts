@@ -244,7 +244,7 @@ describe('source component text', () => {
     expect(p).toContain('18 or older')
     expect(p).toContain('IT Services central ledger')
     expect(p).toContain('renewed at most once a day')
-    expect(p).toContain('hashed connection address')
+    expect(p).toContain('keyed hash of your connection address') // 1.4.6 wording
     expect(p).not.toContain('renewed on each visit')
     expect(p).toContain('Rate-limit counters')
   })

@@ -21,7 +21,12 @@ export const LIMIT_START_ALL_HOUR = 300
 // S19 (1.4.2): code checks per IP per hour. Each code gives 5 tries, so this caps guesses from one address across many e-mails.
 export const LIMIT_VERIFY_PER_IP_HOUR = 30
 // 1.4.6 (audit P09-A4 F-A4-01): the confirm POST is limited per connection address. Over the limit it answers 429 and writes nothing to the log.
-export const LIMIT_LINK_POST_PER_IP_HOUR = 20
+// Raised from 20 to 30 (audit P09-B5 m3): a shared mobile or office address has several people behind it.
+export const LIMIT_LINK_POST_PER_IP_HOUR = 30
+// All confirm POSTs together, per hour. Checked BEFORE the per-address counter, so at most this many new address rows are made each hour (audit P09-A5 F2).
+export const LIMIT_LINK_ALL_PER_HOUR = 300
+// All code checks together, per hour: the same cap for /api/auth/verify (audit P09-A5 F2, P09-B5 M1).
+export const LIMIT_VERIFY_ALL_PER_HOUR = 600
 // Refused link attempts are logged only this many times an hour (all addresses together), so a flood cannot fill the log table.
 export const LIMIT_LINK_LOG_PER_HOUR = 5
 const NEXT = new Set(['book', 'contact', 'top'])
@@ -131,6 +136,7 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
   if (!b) return json(400, { ok: false, error: 'bad_request' })
   // S19: count every code check per IP before looking at the e-mail, so one address cannot try many e-mails.
   const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
+  if ((await hit(env, 'auth:v:all', 3600, now)) > LIMIT_VERIFY_ALL_PER_HOUR) return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   if ((await hit(env, `auth:v:${ipHash}`, 3600, now)) > LIMIT_VERIFY_PER_IP_HOUR) return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   const email = normEmail(b.email)
   const row = email ? await env.DB.prepare('SELECT * FROM email_login WHERE email=?1').bind(email).first<Row>() : null
@@ -213,7 +219,7 @@ export async function handleLinkPage(request: Request, env: Env, now: number = D
         .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
         .join('')}<button type="submit" style="font-size:1.1rem;padding:.7rem 1.2rem">Confirm sign-in</button></form>`
     : `<h1 style="font-size:1.4rem">This sign-in link cannot be used</h1>
-<p>It has expired or was already used. Go back to the booking page and ask for a new code or a new link.</p>`
+<p>It has expired or was already used. Go back to the booking page and ask for a new code or a new link.</p><p><a href="/#book">Back to the booking page</a></p>`
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>${usable ? 'Confirm your sign-in' : 'Sign-in link not usable'}</title></head>
@@ -231,6 +237,14 @@ ${body}
   })
   if (usable) headers.append('Set-Cookie', nonceCookie(nonce, secure, 900))
   return new Response(html, { status: 200, headers })
+}
+
+/** The answer for a visitor over the confirm limit: a plain page with the reason and a way back, not raw JSON (audit P09-B5 m-4). */
+function limitedPage(): Response {
+  return new Response(
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Please wait</title><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><h1 style="font-size:1.4rem">Too many tries for now</h1><p>Please wait a while before you press the button again. If you need to book sooner, write to Rajat Sir on WhatsApp.</p><p><a href="/#book">Back to the booking page</a></p></body></html>',
+    { status: 429, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '3600' } },
+  )
 }
 
 /**
@@ -253,9 +267,9 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
   }
   // Limit first, before anything is written to the log (counter rows are one per address per hour).
   const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
-  if ((await hit(env, `link:ip:${ipHash}`, 3600, now)) > LIMIT_LINK_POST_PER_IP_HOUR) {
-    return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
-  }
+  // The all-address cap comes first: once it is reached, no new address row is written this hour.
+  const over = (await hit(env, 'link:all', 3600, now)) > LIMIT_LINK_ALL_PER_HOUR || (await hit(env, `link:ip:${ipHash}`, 3600, now)) > LIMIT_LINK_POST_PER_IP_HOUR
+  if (over) return limitedPage()
   const email = normEmail(form.get('e'))
   const id = form.get('id') ?? ''
   const t = form.get('t') ?? ''

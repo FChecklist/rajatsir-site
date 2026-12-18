@@ -3,7 +3,7 @@
  * Purpose: e-mail sign-in tests (6-digit code and sign-in link). 1.4.6 (audit F05): the link needs one button press; a mail scanner's GET no longer uses it up.
  */
 import { afterEach, describe, expect, test } from 'bun:test'
-import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_LINK_LOG_PER_HOUR, LIMIT_LINK_POST_PER_IP_HOUR, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
+import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_LINK_ALL_PER_HOUR, LIMIT_LINK_LOG_PER_HOUR, LIMIT_LINK_POST_PER_IP_HOUR, LIMIT_VERIFY_ALL_PER_HOUR, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
 import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
 import { readSession } from '../functions/_lib/session'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
@@ -310,6 +310,43 @@ describe('e-mail sign-in: the link', () => {
     expect(logged).toBeLessThanOrEqual(LIMIT_LINK_LOG_PER_HOUR)
     expect(statuses.filter((x) => x === 429).length).toBe(50 - LIMIT_LINK_POST_PER_IP_HOUR)
     expect(statuses.filter((x) => x === 302).length).toBe(LIMIT_LINK_POST_PER_IP_HOUR)
+  })
+  // 1.4.6 after audit P09-A5 F2 / P09-B5 M1: the counter table has a hard bound, and old rows are pruned.
+  test('A5-F2: 400 confirm POSTs from 400 different addresses add at most 300 address rows in one hour (the all-address cap)', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite)).replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48))
+    for (let i = 0; i < 400; i++) {
+      const body = new URL(link).searchParams
+      body.set('n', CSRF)
+      await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': `203.0.${Math.floor(i / 250)}.${i % 250}` }, body: body.toString() }), env, T0 + 5)
+    }
+    const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'link:ip:%'").get() as { n: number }).n
+    expect(addressRows).toBeLessThanOrEqual(LIMIT_LINK_ALL_PER_HOUR)
+  })
+  test('A5-F2: a flood of code checks from 700 addresses adds at most 600 address rows in one hour', async () => {
+    const { env, sqlite } = makeEnv()
+    for (let i = 0; i < 700; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, `198.18.${Math.floor(i / 250)}.${i % 250}`, { cookie: '' }, '/api/auth/verify'), env, T0)
+    const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'auth:v:%' AND bucket <> 'auth:v:all'").get() as { n: number }).n
+    expect(addressRows).toBeLessThanOrEqual(LIMIT_VERIFY_ALL_PER_HOUR)
+  })
+  test('the confirm limit answer is a readable page with a way back, not raw JSON', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    let last: Response | undefined
+    for (let i = 0; i < LIMIT_LINK_POST_PER_IP_HOUR + 1; i++) {
+      const body = new URL(link).searchParams
+      body.set('n', CSRF)
+      last = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': '198.51.100.91' }, body: body.toString() }), env, T0 + 5)
+    }
+    expect(last!.status).toBe(429)
+    expect(last!.headers.get('content-type')).toContain('text/html')
+    const html = await last!.text()
+    expect(html).toContain('Too many tries for now')
+    expect(html).toContain('href="/#book"')
   })
   test('A4-MINOR: the confirm page names the e-mail address being signed in', async () => {
     net = mockNetwork()

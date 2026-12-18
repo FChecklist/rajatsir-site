@@ -77,7 +77,7 @@ export function CallBooking() {
       return
     }
     if (!verified) {
-      setBanner('Please verify your e-mail first (step 3).')
+      setBanner('Please verify your e-mail first (step 2).')
       return
     }
     setSending(true)
@@ -103,7 +103,7 @@ export function CallBooking() {
         await load()
       } else if (j.error === 'email-not-verified') {
         setVerified(null)
-        setBanner('Please verify the e-mail address you are booking with (step 3), then press the button again.')
+        setBanner('Please verify the e-mail address you are booking with (step 2), then press the button again.')
       } else if (j.error === 'rate_limited') setBanner('Too many tries from your connection for now. Please try again later, or write to Rajat Sir on WhatsApp.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
@@ -174,7 +174,7 @@ export function CallBooking() {
         })}
       </div>
 
-      <h3 id="pick-slot">2. The time</h3>
+      <h3 id="pick-slot">The time</h3>
       <ul className="slots" aria-labelledby="pick-slot">
         {(day?.slots ?? SLOTS.map((s) => ({ ...s, state: 'booked' as const }))).map((s) => (
           <li key={s.key} className={s.state === 'available' ? 'slot open' : 'slot gone'}>
@@ -185,8 +185,8 @@ export function CallBooking() {
       </ul>
       {errors.date || errors.slot ? <p className="field-error">{errors.date ?? errors.slot}</p> : null}
 
-      {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" heading="3. Verify your e-mail" />}
-      <h3>4. Your details</h3>
+      {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" heading="2. Verify your e-mail" />}
+      <h3>3. Your details</h3>
       <div className="form-grid">
         <div className="field">
           <label htmlFor="cb-name">Your name</label>
@@ -224,7 +224,7 @@ export function CallBooking() {
         {banner}
       </p>
       <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
-        {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
+        {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 2)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
       <p className="small">These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>

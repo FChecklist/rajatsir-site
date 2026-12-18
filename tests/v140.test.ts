@@ -28,7 +28,10 @@ const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
   const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b|Payment is due|\bPrice:? ?[\d,]+|\bFee:? ?[\d,]+|\bcosts? [\d,]+|Pay to book|\bINR ?[\d,]+|[\d,]+ ?INR\b/i
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
-    for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    // 1.4.6 (audit P09-B5 M2, M3): the Privacy Notice describes the old payment records by name ("Razorpay", "refund") and says that no
+    // online payment is taken today. That page is checked for that sentence instead of the payment-path words.
+    for (const f of PAGES.filter((x) => x !== 'privacy.html')) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    expect(visible('privacy.html')).toContain('No online payment is taken on this site today')
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
   })
   test('the page-level scan (same strip and PAY pattern) catches a plain price injected into a built page', () => {

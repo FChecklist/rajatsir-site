@@ -7,6 +7,22 @@ import type { EnquiryInput } from '../../src/shared/enquiry'
 
 export const RETENTION_MONTHS = 18
 
+/**
+ * Counter rows older than this are deleted. The longest window in use is one day, so two days keeps every window that can still count.
+ * (1.4.6, audit P09-A5 F2 and P09-B5 M1: before this, nothing deleted the rows, so the table only grew.)
+ */
+export const COUNTER_KEEP_SECONDS = 2 * 86400
+/** Every this many counter writes in one running instance, the old rows are deleted (about 1 in 50 writes). */
+export const PRUNE_EVERY = 50
+let counterWrites = 0
+
+/** Deletes counter rows whose window ended more than COUNTER_KEEP_SECONDS ago. Returns how many rows were deleted. */
+export async function pruneCounters(env: Env, nowMs: number): Promise<number> {
+  const cutoff = Math.floor(nowMs / 1000) - COUNTER_KEEP_SECONDS
+  const r = await env.DB.prepare('DELETE FROM rate_hits WHERE window_start < ?1').bind(cutoff).run()
+  return r?.meta?.changes ?? 0
+}
+
 /** Fixed-window counter. Returns the hit count INCLUDING this call. */
 export async function hit(env: Env, bucket: string, windowSeconds: number, nowMs: number): Promise<number> {
   const windowStart = Math.floor(nowMs / 1000 / windowSeconds) * windowSeconds
@@ -16,6 +32,8 @@ export async function hit(env: Env, bucket: string, windowSeconds: number, nowMs
   )
     .bind(bucket, windowStart)
     .first<{ hits: number }>()
+  // Occasionally clear the old rows, so the table cannot grow without limit even if the owner's retention job never runs.
+  if (++counterWrites % PRUNE_EVERY === 0) await pruneCounters(env, nowMs)
   return row?.hits ?? 1
 }
 

@@ -6,7 +6,7 @@ name: p09-build
 on:
   workflow_dispatch:
   push:
-    branches: [build/p09-e9a0fa1-ci, fix/p09-patch-1-4-1]
+    branches: [build/p09-e9a0fa1-ci, fix/p09-patch-1-4-1, p09/release-1.4.6]
 permissions:
   contents: write
 jobs:

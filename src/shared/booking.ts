@@ -15,9 +15,24 @@ export const APP_VERSION = '1.4.6'
 export const RELOAD_NOTICE = 'A newer version of this booking page is available. Please reload the page before you book.'
 /** The message for a page that is out of date and did not tick the 18-or-older box (the answer shows it under the day and time). */
 export const OLD_PAGE_HINT = 'Please reload this page, then tick "I confirm I am 18 or older" and press the button again.'
-/** Returns the reload text when the server's version is not this page's version; otherwise nothing. */
+/**
+ * Compares two dotted release numbers (for example 1.4.10 and 1.4.9): returns 1 when a is greater, -1 when a is smaller, 0 when equal.
+ * Anything that is not a number like that compares as 0 (equal), so no notice is shown for it.
+ */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  if (![...pa, ...pb].every((n) => Number.isInteger(n) && n >= 0) || pa.length !== 3 || pb.length !== 3) return 0
+  for (let i = 0; i < 3; i++) if (pa[i]! !== pb[i]!) return pa[i]! > pb[i]! ? 1 : -1
+  return 0
+}
+
+/**
+ * Returns the reload text only when the SERVER runs a newer release than this page. An older server (for example after a rollback to 1.4.5)
+ * shows nothing, because this page is then the newer one (audit P09-B5 M5).
+ */
 export function newerVersionNotice(serverVersion: unknown): string {
-  return typeof serverVersion === 'string' && serverVersion !== APP_VERSION ? RELOAD_NOTICE : ''
+  return typeof serverVersion === 'string' && compareVersions(serverVersion, APP_VERSION) > 0 ? RELOAD_NOTICE : ''
 }
 
 export interface SlotDef {
