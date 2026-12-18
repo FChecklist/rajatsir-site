@@ -15,6 +15,7 @@ import { hit } from './db'
 import { ensureSchema } from './schema'
 import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
 import { CONTACT } from '../../src/content/site'
+import { capKey } from '../../src/shared/cap-key'
 import {
   APP_VERSION,
   OLD_PAGE_HINT,
@@ -184,29 +185,33 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
     return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
 
-  // One verified e-mail may hold only a few open bookings, so it cannot take every open date. A repeat of THIS booking is still allowed
-  // (the slot is left out of the count), so a lost answer is answered as before.
-  const open = await env.DB.prepare(
-    'SELECT COUNT(*) AS n FROM call_bookings WHERE email = ?1 AND slot_date >= ?2 AND NOT (slot_date = ?3 AND slot_time = ?4)',
-  )
-    .bind(v.email, istToday(now), v.date, OPEN_SLOT)
-    .first<{ n: number }>()
-  if ((open?.n ?? 0) >= OPEN_BOOKINGS_PER_EMAIL) return json(429, { ok: false, error: 'too_many_open' })
-
+  // One verified e-mail may hold only a few open bookings. The count and the insert are ONE statement (INSERT ... SELECT ... WHERE count < cap),
+  // so two requests arriving together cannot both pass the cap (audit P09-B7 F-B7-01). The slot being asked for is left out of the count,
+  // so a repeat of THIS booking is still answered as before.
   const id = crypto.randomUUID()
+  const ts = now.toISOString()
+  let saved = 0
   try {
     // One atomic insert. The UNIQUE (slot_date, slot_time) key rejects a second booking of the same slot.
-    await env.DB.prepare(
-      `INSERT INTO call_bookings (id, slot_date, slot_time, name, mobile, email, purpose, ip_hash, created_at, adult_confirmed_at)
-       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)`,
+    // adult_confirmed_at is the time the server RECEIVED this request. The tick itself happens in the browser and is not sent as a time,
+    // so this column is not the moment of the tick. It is the receipt time of the request that carried the tick (the Terms say adults only).
+    const r = await env.DB.prepare(
+      `INSERT INTO call_bookings (id, slot_date, slot_time, name, mobile, email, purpose, ip_hash, created_at, adult_confirmed_at, cap_key)
+       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11
+       WHERE (SELECT COUNT(*) FROM call_bookings WHERE cap_key = ?11 AND slot_date >= ?12 AND NOT (slot_date = ?2 AND slot_time = ?3)) < ?13`,
     )
-      // adult_confirmed_at is the time the server RECEIVED this request. The tick itself happens in the browser and is not sent as a time,
-      // so this column is not the moment of the tick. It is the receipt time of the request that carried the tick (the Terms say adults only).
-      .bind(id, v.date, OPEN_SLOT, v.name, normaliseMobile(v.mobile), v.email, v.purpose, ipHash, now.toISOString(), now.toISOString())
+      .bind(id, v.date, OPEN_SLOT, v.name, normaliseMobile(v.mobile), v.email, v.purpose, ipHash, ts, ts, capKey(v.email), istToday(now), OPEN_BOOKINGS_PER_EMAIL)
       .run()
+    saved = r?.meta?.changes ?? 0
   } catch (e) {
     if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return answerTakenSlot(env, v)
     throw e
+  }
+  if (saved === 0) {
+    // Nothing was written: either the slot is already taken (a repeat, or another person) or this e-mail has its open bookings.
+    const taken = await env.DB.prepare('SELECT id FROM call_bookings WHERE slot_date = ?1 AND slot_time = ?2').bind(v.date, OPEN_SLOT).first<{ id: string }>()
+    if (taken) return answerTakenSlot(env, v)
+    return json(429, { ok: false, error: 'too_many_open' })
   }
   const ref = id.slice(0, 8).toUpperCase()
   const mailed = await sendBookingMails(env, v, ref, now)

@@ -8,6 +8,7 @@
 // Function can always reach its own database. Every statement is CREATE ... IF NOT EXISTS, so running it again is a no-op.
 // tests/schema.test.ts proves this list is identical to the two migration files, so they cannot drift apart.
 import type { Env } from './env'
+import { capKey } from '../../src/shared/cap-key'
 
 export const SCHEMA_SQL: string[] = [
   `CREATE TABLE IF NOT EXISTS enquiries (
@@ -84,6 +85,9 @@ export const SCHEMA_SQL: string[] = [
 const ADDED_COLUMNS: { table: string; column: string; sql: string }[] = [
   { table: 'call_bookings', column: 'adult_confirmed_at', sql: "ALTER TABLE call_bookings ADD COLUMN adult_confirmed_at TEXT NOT NULL DEFAULT ''" },
   { table: 'enquiries', column: 'adult_confirmed_at', sql: "ALTER TABLE enquiries ADD COLUMN adult_confirmed_at TEXT NOT NULL DEFAULT ''" },
+  // The normalised e-mail key that the per-address caps count (src/shared/cap-key.ts). Filled for old rows when the column is added.
+  { table: 'call_bookings', column: 'cap_key', sql: "ALTER TABLE call_bookings ADD COLUMN cap_key TEXT NOT NULL DEFAULT ''" },
+  { table: 'enquiries', column: 'cap_key', sql: "ALTER TABLE enquiries ADD COLUMN cap_key TEXT NOT NULL DEFAULT ''" },
 ]
 
 /** Adds each missing column once. Running it again changes nothing, and two requests racing to add it are both fine. */
@@ -99,6 +103,15 @@ async function ensureColumns(env: Env): Promise<void> {
       // That means the column is there now, which is the result we want, so it is not an error.
       if (!/duplicate column/i.test(String((e as Error)?.message ?? e))) throw e
     }
+    if (c.column === 'cap_key') await fillCapKeys(env, c.table)
+  }
+}
+
+/** Fills the cap key for rows written before the column existed, so their e-mail counts toward the per-address caps. Small table; runs once. */
+async function fillCapKeys(env: Env, table: string): Promise<void> {
+  const rows = await env.DB.prepare(`SELECT DISTINCT email FROM ${table} WHERE cap_key = ''`).all<{ email: string }>()
+  for (const r of rows.results ?? []) {
+    await env.DB.prepare(`UPDATE ${table} SET cap_key = ?1 WHERE email = ?2 AND cap_key = ''`).bind(capKey(r.email), r.email).run()
   }
 }
 

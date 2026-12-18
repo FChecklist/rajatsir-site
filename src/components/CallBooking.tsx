@@ -130,9 +130,9 @@ export function CallBooking() {
         {done.switchOn ? (
           <p>Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         ) : (
-          // Without the owner alert, the request is only saved. Say so, and point to the contacts already on this page (audit P09-B6 MAJOR-7).
+          // Plain words for the visitor: no internal wording. The contacts are the ones already on this page.
           <p>
-            Your request is saved. Rajat Sir is not yet alerted to each request automatically, so please also write to him with your booking number, on WhatsApp ({CONTACT.phoneDisplay}) or by e-mail ({CONTACT.email}).
+            Your request is saved. Please also write to Rajat Sir with your booking number, on WhatsApp ({CONTACT.phoneDisplay}) or by e-mail ({CONTACT.email}), so that he knows to expect your call.
           </p>
         )}
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}

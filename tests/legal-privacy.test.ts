@@ -40,7 +40,7 @@ const PHRASE: Record<string, string> = {
   'enquiries.id': 'enquiry number', 'enquiries.kind': 'kind of request', 'enquiries.name': 'name', 'enquiries.email': 'verified e-mail address', 'enquiries.phone': 'phone',
   'enquiries.institute': 'institute', 'enquiries.role': 'role', 'enquiries.message': 'message', 'enquiries.preferred_date': 'optional date', 'enquiries.preferred_slot': 'time of day',
   'enquiries.mode': 'mode of meeting', 'enquiries.consent_at': 'consent time', 'enquiries.ip_hash': 'connection address', 'enquiries.created_at': 'time the request was received',
-  'enquiries.email_status': 'whether the confirmation e-mail was sent', 'enquiries.adult_confirmed_at': '18 or older',
+  'enquiries.email_status': 'whether the confirmation e-mail was sent', 'enquiries.adult_confirmed_at': '18 or older', 'enquiries.cap_key': 'normalised e-mail key',
   'rate_hits.bucket': 'bucket name', 'rate_hits.window_start': 'time window', 'rate_hits.hits': 'count of recent tries',
   'outbox_emails.id': 'outbox number', 'outbox_emails.to_addr': 'the address the test mail was sent to', 'outbox_emails.subject': 'test mail subject',
   'outbox_emails.body': 'test mail text', 'outbox_emails.created_at': 'time created',
@@ -51,7 +51,7 @@ const PHRASE: Record<string, string> = {
   'email_login_log.event': 'event label', 'email_login_log.ip_hash': 'keyed hash of your connection address',
   'call_bookings.id': 'your booking number', 'call_bookings.slot_date': 'day and time you picked', 'call_bookings.slot_time': 'day and time you picked',
   'call_bookings.name': 'your name', 'call_bookings.mobile': 'mobile number', 'call_bookings.email': 'e-mail address', 'call_bookings.purpose': 'project line',
-  'call_bookings.ip_hash': 'connection address', 'call_bookings.created_at': 'time the server received your request', 'call_bookings.adult_confirmed_at': '18 or older',
+  'call_bookings.ip_hash': 'connection address', 'call_bookings.created_at': 'time the server received your request', 'call_bookings.adult_confirmed_at': '18 or older', 'call_bookings.cap_key': 'normalised e-mail key', 
 }
 
 /** For each table: the words its own row in the notice must contain about how long the data is kept (matched in lower case). */
@@ -127,9 +127,9 @@ describe('1.4.6 B5-M2 / B6 / A6: the Privacy Notice names every table and column
   const cols = allColumns()
   const tables = Object.keys(cols).sort()
 
-  test('the parser finds the 14 tables and the 131 columns (the CHANGELOG states the same numbers)', () => {
+  test('the parser finds the 14 tables and the 133 columns (the CHANGELOG states the same numbers)', () => {
     expect(tables).toEqual(['call_bookings', 'checkout_hit', 'consent_record', 'email_login', 'email_login_log', 'enquiries', 'event_seen', 'ledger_state', 'outbox_emails', 'payment', 'payment_attempt', 'payment_refund', 'rate_hits', 'webhook_log'])
-    expect(Object.values(cols).reduce((n, c) => n + c.length, 0)).toBe(131)
+    expect(Object.values(cols).reduce((n, c) => n + c.length, 0)).toBe(133)
   })
   test('every table has its own row in the notice, with a retention statement', () => {
     for (const t of tables) {

@@ -6,7 +6,7 @@ import type { Env } from './env'
 import { normalise, validateEnquiry } from '../../src/shared/enquiry'
 import { hashIp } from './security'
 import { sessionMatches } from './session'
-import { hit, saveEnquiry, setEmailStatus } from './db'
+import { hit, saveEnquiryCapped, setEmailStatus } from './db'
 import { sendOwnerMail } from './mail'
 import { ensureSchema } from './schema'
 import { APP_VERSION, ENQUIRY_OLD_PAGE_HINT } from '../../src/shared/enquiry'
@@ -67,13 +67,11 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
     return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
 
-  // A verified e-mail address may send only a few enquiries a day, whatever the number of addresses it uses. Refused before anything is saved or mailed.
-  const since = new Date(now.getTime() - 86_400_000).toISOString()
-  const sent = await env.DB.prepare('SELECT COUNT(*) AS n FROM enquiries WHERE email = ?1 AND created_at >= ?2').bind(v.email, since).first<{ n: number }>()
-  if ((sent?.n ?? 0) >= ENQUIRIES_PER_EMAIL_PER_DAY) return json(429, { ok: false, error: 'too_many_today' })
-
+  // A verified e-mail address may send only a few enquiries in 24 hours, whatever addresses it uses. The count and the save are one statement
+  // (saveEnquiryCapped), so nothing is saved or mailed beyond the cap, even for requests that arrive together.
   const id = crypto.randomUUID()
-  await saveEnquiry(env, id, v, ipHash, now)
+  const saved = await saveEnquiryCapped(env, id, v, ipHash, now, ENQUIRIES_PER_EMAIL_PER_DAY)
+  if (!saved) return json(429, { ok: false, error: 'too_many_today' })
   const status = await sendOwnerMail(env, v, id, now)
   await setEmailStatus(env, id, status)
   return json(200, { ok: true, ref: id.slice(0, 8) })

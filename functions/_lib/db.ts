@@ -4,6 +4,7 @@
  */
 import type { Env } from './env'
 import type { EnquiryInput } from '../../src/shared/enquiry'
+import { capKey } from '../../src/shared/cap-key'
 
 export const RETENTION_MONTHS = 18
 
@@ -38,15 +39,21 @@ export async function hit(env: Env, bucket: string, windowSeconds: number, nowMs
 }
 
 
-export async function saveEnquiry(env: Env, id: string, v: EnquiryInput, ipHash: string, now: Date): Promise<void> {
+/**
+ * Saves an enquiry only while this e-mail address (its capKey) has fewer than `cap` enquiries in the last 24 hours. The count and the insert are
+ * ONE statement, so parallel requests cannot both pass the cap (audit P09-B7 F-B7-01). Returns false when nothing was saved.
+ */
+export async function saveEnquiryCapped(env: Env, id: string, v: EnquiryInput, ipHash: string, now: Date, cap: number): Promise<boolean> {
   const ts = now.toISOString()
-  // adult_confirmed_at is the server receipt time of the request that carried the 18-or-older tick (the browser sends no tick time).
-  await env.DB.prepare(
-    `INSERT INTO enquiries (id, kind, name, email, phone, institute, role, message, preferred_date, preferred_slot, mode, consent_at, ip_hash, created_at, adult_confirmed_at)
-     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)`,
+  const since = new Date(now.getTime() - 86_400_000).toISOString()
+  const r = await env.DB.prepare(
+    `INSERT INTO enquiries (id, kind, name, email, phone, institute, role, message, preferred_date, preferred_slot, mode, consent_at, ip_hash, created_at, adult_confirmed_at, cap_key)
+     SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16
+     WHERE (SELECT COUNT(*) FROM enquiries WHERE cap_key = ?16 AND created_at >= ?17) < ?18`,
   )
-    .bind(id, v.kind, v.name, v.email, v.phone, v.institute, v.role, v.message, v.preferredDate, v.preferredSlot, v.mode, ts, ipHash, ts, ts)
+    .bind(id, v.kind, v.name, v.email, v.phone, v.institute, v.role, v.message, v.preferredDate, v.preferredSlot, v.mode, ts, ipHash, ts, ts, capKey(v.email), since, cap)
     .run()
+  return (r?.meta?.changes ?? 0) === 1
 }
 
 export async function setEmailStatus(env: Env, id: string, status: string): Promise<void> {
