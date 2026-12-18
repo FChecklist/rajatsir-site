@@ -23,7 +23,7 @@ Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were on
 6. **Checkout is closed (owner decision, 10 Dec 2026).** `/api/checkout` answers 410 whatever `PAYMENT_LIVE` is set to, so no order can be opened from this site. `PAYMENT_LIVE` no longer has any effect. Payments go only through IT Services by Rajat Agarwal.
 
 ## 6. First live sign-in (owner, 2 minutes, normal browser)
-Open the page, press "Book your seat", type your e-mail, press "E-mail me the code". Check: the e-mail arrives (code and link), the code or the link signs you in, the pay form appears. Automated tests cannot do this on the live site because Cloudflare's real bot check does not accept automated browsers (the same flow is tested end to end locally with Cloudflare's test key). If the code e-mail does not arrive, check Resend's dashboard and that `coaching@veridian-aios.com` is still a verified sender.
+Open the page, pick a day, type your e-mail, press "E-mail me the code". Check: the e-mail arrives (code and link), and the code or the link signs you in (the page then shows "E-mail verified"). There is no payment form: payments are closed. Automated tests cannot do this on the live site because Cloudflare's real bot check does not accept automated browsers (the same flow is tested end to end locally with Cloudflare's test key). If the code e-mail does not arrive, check Resend's dashboard and that `coaching@veridian-aios.com` is still a verified sender.
 
 ## 7. Real payment test (owner only)
 Use the footer's "Test a payment (₹1)" and one real booking or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.

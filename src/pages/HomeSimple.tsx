@@ -154,8 +154,8 @@ export function HomeSimple() {
           <dl className="qa">
             <dt>What do I get?</dt>
             <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
-            <dt>When is the call?</dt>
-            <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Your request is saved and holds that time. To confirm the call, write to Rajat Sir on WhatsApp or by e-mail with your booking number.</dd>
+            <dt>When is the call time?</dt>
+            <dd>11:00 to 11:30 AM India time (IST), on the day you pick. Your request is saved and holds that time. To confirm the call, write to Rajat Sir on WhatsApp or by e-mail with your booking number.</dd>
             <dt>I am in Bangladesh. What time is that for me?</dt>
             <dd>Bangladesh time is 30 minutes ahead of India time. The time 11:00 AM IST is 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</dd>
           </dl>

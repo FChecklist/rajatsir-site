@@ -6,7 +6,7 @@
 // What this website removes, and the job that does it (data audit item 7, 14 Oct 2026). NOT SWITCHED ON: nothing calls it on a schedule, and even when called it only
 // COUNTS (dry run) unless the request says apply=1 AND the secret RETENTION_LIVE is "1".
 // NOTE (14 Dec 2026): the site takes no payment now; these rules describe rows from earlier payments (owner item B-31).
-// RULE: billing data is never removed. A booking that has a payment attempt, a Razorpay payment id or a paid status is part of ledger C and is kept for audit and tax
+// RULE: paid and attempted payments are never removed by this job. A payment record that has a payment attempt, a Razorpay payment id or a paid status is part of ledger C and is kept for audit and tax
 // reasons, with its attempts, refunds, consent rows and the Razorpay message log. This job does not touch them, and the tests prove it.
 // What it removes (stated in the Privacy Notice, legal/privacy.frag.html). This is the 1.4.6 state: it covers the tables listed in the notice; the job is not scheduled and needs RETENTION_LIVE = "1" to delete anything.
 //   - an unpaid payment (status created or void) with no payment attempt or refund: 30 days, then the payment and its consent rows are deleted (paid and attempted payments are kept)

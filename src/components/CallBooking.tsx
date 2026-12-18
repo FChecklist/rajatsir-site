@@ -243,7 +243,7 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 2)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">These details are used to reach you about this discussion, and to count requests per e-mail address and per connection address to limit misuse, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
+      <p className="small">These details are used to reach you about this discussion. To limit misuse, requests are counted per e-mail address and per connection address, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>
   )
 }

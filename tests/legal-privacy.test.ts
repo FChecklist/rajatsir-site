@@ -40,7 +40,7 @@ const PHRASE: Record<string, string> = {
   'enquiries.id': 'enquiry number', 'enquiries.kind': 'kind of request', 'enquiries.name': 'name', 'enquiries.email': 'verified e-mail address', 'enquiries.phone': 'phone',
   'enquiries.institute': 'institute', 'enquiries.role': 'role', 'enquiries.message': 'message', 'enquiries.preferred_date': 'optional date', 'enquiries.preferred_slot': 'time of day',
   'enquiries.mode': 'mode of meeting', 'enquiries.consent_at': 'consent time', 'enquiries.ip_hash': 'connection address', 'enquiries.created_at': 'time the request was received',
-  'enquiries.email_status': 'whether the confirmation e-mail was sent', 'enquiries.adult_confirmed_at': '18 or older', 'enquiries.cap_key': 'your e-mail address in normalised form',
+  'enquiries.email_status': 'whether the owner alert was accepted by the mail service', 'enquiries.adult_confirmed_at': '18 or older', 'enquiries.cap_key': 'your e-mail address in normalised form',
   'rate_hits.bucket': 'bucket name', 'rate_hits.window_start': 'time window', 'rate_hits.hits': 'count of recent tries',
   'outbox_emails.id': 'outbox number', 'outbox_emails.to_addr': 'the address the test mail was sent to', 'outbox_emails.subject': 'test mail subject',
   'outbox_emails.body': 'test mail text', 'outbox_emails.created_at': 'time created',
