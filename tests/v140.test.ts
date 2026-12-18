@@ -143,10 +143,13 @@ describe('RS-10: footer', () => {
   })
   test('every page footer shows "Version X, released date", the same as /version.json, with a link to it', () => {
     const v = JSON.parse(raw('version.json')) as { version: string; released: string }
-    const [y, m, d] = v.released.split('-').map(Number) as [number, number, number]
+    // 1.4.6 (audit P09-B2 m9): a release that is not deployed yet has no "released" date; the footer then says so.
+    const dated = /^\d{4}-\d{2}-\d{2}$/.test(v.released)
+    const [y, m, d] = dated ? (v.released.split('-').map(Number) as [number, number, number]) : [0, 1, 0]
     const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]
+    const expected = dated ? `Version ${v.version}, released ${d} ${month} ${y}` : `Version ${v.version}, ${v.released}`
     for (const f of PAGES) {
-      expect([f, visible(f).includes(`Version ${v.version}, released ${d} ${month} ${y}`)]).toEqual([f, true])
+      expect([f, visible(f).includes(expected)]).toEqual([f, true])
       expect(raw(f)).toContain('href="/version.json"')
     }
   })
