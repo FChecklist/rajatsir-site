@@ -13,6 +13,7 @@ import { hit } from './db'
 import { sendMail } from './mail'
 import { ensureSchema } from './schema'
 import { capKey } from '../../src/shared/cap-key'
+import { readLimited } from './body'
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/
 export const LIMIT_START_PER_EMAIL_HOUR = 3
@@ -253,7 +254,9 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
   if (request.method !== 'POST') return handleLinkPage(request, env, now)
   if (!env.AUTH_SECRET) return json(500, { ok: false, error: 'misconfigured' })
   await ensureSchema(env)
-  const form = new URLSearchParams(await request.text())
+  const bodyText = await readLimited(request, 4_000) // the confirm form is small; a larger body is refused before it is read in full (audit P09-B9 m-2)
+  if (bodyText === null) return json(413, { ok: false, error: 'too_large' })
+  const form = new URLSearchParams(bodyText)
   const nonce = form.get('n') ?? ''
   const cookieNonce = cookieValue(request.headers.get('cookie'), NONCE_COOKIE)
   if (!fromThisSite(request) || !nonce || !safeEqual(nonce, cookieNonce)) {

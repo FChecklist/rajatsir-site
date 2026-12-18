@@ -47,13 +47,18 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
       // A newer release than this page: ask for a reload (same rule as the booking form).
       const stale = newerVersionNotice(j.version)
       if (r.ok && j.ok) {
-        // The server said the owner's alert did not go out: say the enquiry is saved, and ask the visitor to write too.
-        if (j.owner_alerted === false) {
-          setBanner(`Your enquiry is saved. Please also write to Rajat Sir on WhatsApp (${CONTACT.phoneDisplay}) or by e-mail (${CONTACT.email}).`)
-          setStatus('idle')
+        // Only an answer that says the owner's alert went out may reach the thank-you page (which says the message reached Rajat Sir).
+        // A filled honeypot answer has no such flag, so it never reaches that page (audit P09-B9 m-1).
+        if (j.owner_alerted === true) {
+          window.location.assign('/thank-you')
           return
         }
-        window.location.assign('/thank-you')
+        setBanner(
+          j.owner_alerted === false
+            ? `Your enquiry is saved. Please also write to Rajat Sir on WhatsApp (${CONTACT.phoneDisplay}) or by e-mail (${CONTACT.email}).`
+            : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
+        )
+        setStatus('idle')
         return
       }
       if (j.fields) setErrors(j.fields)

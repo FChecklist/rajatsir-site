@@ -24,6 +24,8 @@ interface Done {
   purposeNotSaved: boolean
   /** true only when the owner's alert really went out. The page promises a call only then. */
   ownerAlerted: boolean
+  /** true when this answer is the same booking sent again (a lost answer): no new alert, so no new promise either. */
+  again: boolean
 }
 
 const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
@@ -90,12 +92,12 @@ export function CallBooking() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors; version?: string; purpose_not_saved?: boolean; owner_alerted?: boolean }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors; version?: string; purpose_not_saved?: boolean; owner_alerted?: boolean; again?: boolean }
       // Same check on every answer: a newer release than this page means the page should be reloaded.
       const stale = newerVersionNotice(j.version)
       if (stale) setBanner(stale)
       if (r.ok && j.ok && j.ref) {
-        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email, purposeNotSaved: j.purpose_not_saved === true, ownerAlerted: j.owner_alerted === true })
+        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email, purposeNotSaved: j.purpose_not_saved === true, ownerAlerted: j.owner_alerted === true, again: j.again === true })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
@@ -127,7 +129,9 @@ export function CallBooking() {
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
         <p>Your booking number is <b>{done.ref}</b>.</p>
-        {done.ownerAlerted ? (
+        {done.again ? (
+          <p>This request was already received under this booking number. To change it, write to Rajat Sir on WhatsApp with your booking number.</p>
+        ) : done.ownerAlerted ? (
           <p>Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         ) : (
           // Plain words for the visitor: no internal wording. The contacts are the ones already on this page.

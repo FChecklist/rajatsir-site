@@ -91,9 +91,9 @@ const ADDED_COLUMNS: { table: string; column: string; sql: string }[] = [
 ]
 
 /**
- * Adds each missing column once, then fills the cap key of old rows. The fill runs on every first use of an isolate, not only when the column is
- * added, so a fill that failed once (a transient error) is retried until no row with an empty key remains (audit P09-A8 MAJ-1 / B8 MAJ-1).
- * Two requests racing to add a column: the second gets "duplicate column", which means the column is there.
+ * Adds each missing column once, then fills the cap key of old rows. The fill runs on the first use of each isolate and again before every
+ * cap count (fillCapKeys), so a row that still has no key is filled by the next request that counts it. A fill that fails throws, and the
+ * next request tries again. Two requests racing to add a column: the second gets "duplicate column", which means the column is there.
  */
 async function ensureColumns(env: Env): Promise<void> {
   for (const c of ADDED_COLUMNS) {
@@ -110,8 +110,11 @@ async function ensureColumns(env: Env): Promise<void> {
   }
 }
 
-/** Fills the cap key for rows written before the column existed, so their e-mail counts toward the per-address caps. Small table; runs once. */
-async function fillCapKeys(env: Env, table: string): Promise<void> {
+/**
+ * Fills the cap key for rows that still have an empty one (rows written before the column existed, or by an older release during a rollback).
+ * Called on the first use of each isolate and before every cap count, so such a row is filled by the next request that counts.
+ */
+export async function fillCapKeys(env: Env, table: string): Promise<void> {
   const rows = await env.DB.prepare(`SELECT DISTINCT email FROM ${table} WHERE cap_key = ''`).all<{ email: string }>()
   for (const r of rows.results ?? []) {
     await env.DB.prepare(`UPDATE ${table} SET cap_key = ?1 WHERE email = ?2 AND cap_key = ''`).bind(capKey(r.email), r.email).run()

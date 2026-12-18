@@ -7,6 +7,8 @@ import { normalise, validateEnquiry } from '../../src/shared/enquiry'
 import { hashIp } from './security'
 import { sessionMatches } from './session'
 import { hit, saveEnquiryCapped, setEmailStatus } from './db'
+import { readLimited } from './body'
+import { fillCapKeys } from './schema'
 import { sendOwnerMail } from './mail'
 import { ensureSchema } from './schema'
 import { APP_VERSION, ENQUIRY_OLD_PAGE_HINT } from '../../src/shared/enquiry'
@@ -30,8 +32,8 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   if (len > 20_000) return json(413, { ok: false, error: 'too_large' })
 
   // The size of the bytes actually read is checked too: a request can be large without a Content-Length header (audit P09-A8).
-  const text = await request.text()
-  if (new TextEncoder().encode(text).length > 20_000) return json(413, { ok: false, error: 'too_large' })
+  const text = await readLimited(request, 20_000)
+  if (text === null) return json(413, { ok: false, error: 'too_large' })
   let raw: Record<string, unknown>
   try {
     const parsed = JSON.parse(text) as unknown
@@ -72,6 +74,7 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
 
   // A verified e-mail address may send only a few enquiries in 24 hours, whatever addresses it uses. The count and the save are one statement
   // (saveEnquiryCapped), so nothing is saved or mailed beyond the cap, even for requests that arrive together.
+  await fillCapKeys(env, 'enquiries') // legacy rows get their key before the count (audit P09-A9 m-1)
   const id = crypto.randomUUID()
   const saved = await saveEnquiryCapped(env, id, v, ipHash, now, ENQUIRIES_PER_EMAIL_PER_DAY)
   if (!saved) return json(429, { ok: false, error: 'too_many_today' })

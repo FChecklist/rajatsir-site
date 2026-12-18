@@ -12,10 +12,11 @@ import type { Env } from './env'
 import { hashIp } from './security'
 import { sessionMatches } from './session'
 import { hit } from './db'
-import { ensureSchema } from './schema'
+import { ensureSchema, fillCapKeys } from './schema'
 import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
 import { CONTACT } from '../../src/content/site'
 import { capKey } from '../../src/shared/cap-key'
+import { readLimited } from './body'
 import {
   APP_VERSION,
   OLD_PAGE_HINT,
@@ -42,14 +43,17 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
   })
 
 /** The confirmation the booker gets. Plain text; no "we"; the booking number is the same one shown on the screen. */
-export function renderBookerMail(v: BookingInput, ref: string): { subject: string; text: string } {
+export function renderBookerMail(v: BookingInput, ref: string, ownerAlerted: boolean): { subject: string; text: string } {
+  // The call promise is made only when the owner's alert really went out (audit P09-A9 M-1). Otherwise the mail says the request is saved.
+  const promise = ownerAlerted
+    ? [`Rajat Sir will call you at the time you chose, on ${normaliseMobile(v.mobile)}.`, 'Please keep your phone with you at that time.']
+    : ['Your request is saved. Please also write to Rajat Sir with your booking number, on WhatsApp or by e-mail, so that he knows to expect your call.']
   const lines = [
     `Dear ${v.name},`,
     '',
     `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time (11:30 AM in Bangladesh), is received.`,
-    `Rajat Sir will call you at the time you chose, on ${normaliseMobile(v.mobile)}.`,
+    ...promise,
     `Your booking number is ${ref}.`,
-    'Please keep your phone with you at that time.',
     '',
     'No payment has been taken.',
     `Questions: reply to this e-mail or write on WhatsApp, ${CONTACT.phoneDisplay}.`,
@@ -79,28 +83,23 @@ export function renderOwnerBookingMail(v: BookingInput, ref: string): { subject:
  */
 export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<{ booker: boolean; owner: boolean }> {
   if (env.BOOKING_MAIL_LIVE !== '1') return { booker: false, owner: false }
-  // Both mails are started together and each gives up after 5 seconds (cf-mail.ts), so the booking answer waits 5 seconds at most.
-  // They are awaited, not sent after the answer: the page may say "a confirmation is on its way" only if Cloudflare really accepted it, and that is known only after the send.
-  const toBooker = (async () => {
-    try {
-      const m = renderBookerMail(v, ref)
-      const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
-      // Only a real send counts. A local stub (MAIL_MODE=stub) writes to the outbox table and is never said to be "on its way" (audit P09-A4 F-A4-05).
-      return r === 'sent'
-    } catch {
-      return false
-    }
-  })()
-  // The owner alert is reported too: the page may say "Rajat Sir will call you" only when this really went out (audit P09-A8 MAJ-1).
-  const toOwner = (async () => {
-    try {
-      const m = renderOwnerBookingMail(v, ref)
-      return (await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)) === 'sent'
-    } catch {
-      return false // the owner can still read the booking in the database
-    }
-  })()
-  const [booker, owner] = await Promise.all([toBooker, toOwner])
+  // The owner's alert is sent FIRST, so the booker's mail can say whether a call is promised (audit P09-A9 M-1). Each send gives up after 5 seconds
+  // (cf-mail.ts), so the booking answer waits at most about 10 seconds when both are slow. Both are awaited: "on its way" is said only when it really was sent.
+  let owner = false
+  try {
+    const m = renderOwnerBookingMail(v, ref)
+    owner = (await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)) === 'sent'
+  } catch {
+    owner = false // the owner can still read the booking in the database
+  }
+  let booker = false
+  try {
+    const m = renderBookerMail(v, ref, owner)
+    // Only a real send counts. A local stub (MAIL_MODE=stub) writes to the outbox table and is never said to be "on its way" (audit P09-A4 F-A4-05).
+    booker = (await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)) === 'sent'
+  } catch {
+    booker = false
+  }
   return { booker, owner }
 }
 
@@ -147,8 +146,8 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   if (Number(request.headers.get('content-length') ?? '0') > 5_000) return json(413, { ok: false, error: 'too_large' })
 
   // The size of the bytes actually read is checked too: a request can be large without a Content-Length header (audit P09-A8).
-  const text = await request.text()
-  if (new TextEncoder().encode(text).length > 5_000) return json(413, { ok: false, error: 'too_large' })
+  const text = await readLimited(request, 5_000)
+  if (text === null) return json(413, { ok: false, error: 'too_large' })
   let raw: Record<string, unknown>
   try {
     const parsed = JSON.parse(text) as unknown
@@ -192,6 +191,8 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   // One verified e-mail may hold only a few open bookings. The count and the insert are ONE statement (INSERT ... SELECT ... WHERE count < cap),
   // so two requests arriving together cannot both pass the cap (audit P09-B7 F-B7-01). The slot being asked for is left out of the count,
   // so a repeat of THIS booking is still answered as before.
+  // Legacy rows that still have no key are given one before the count (audit P09-A9 m-1).
+  await fillCapKeys(env, 'call_bookings')
   const id = crypto.randomUUID()
   const ts = now.toISOString()
   let saved = 0

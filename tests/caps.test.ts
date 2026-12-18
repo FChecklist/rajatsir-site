@@ -46,6 +46,7 @@ describe('1.4.6 B7-F02: the cap key counts one mailbox once', () => {
     expect(capKey('N.A.M.E+x@GoogleMail.com')).toBe('name@gmail.com')
     expect(capKey('  Asha@Example.COM ')).toBe('asha@example.com')
     expect(capKey('a+b@outlook.com')).toBe('a@outlook.com')
+    expect(capKey('ｎａｍｅ@gmail.com')).toBe('name@gmail.com') // full-width letters are the same mailbox after NFKC
     expect(capKey('a.b@outlook.com')).toBe('a.b@outlook.com')
   })
   test('gmail aliases share the two open booking dates: a third alias is refused', async () => {

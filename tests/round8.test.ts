@@ -156,3 +156,57 @@ describe('round 8 / A8 minor: a large body is refused even without a Content-Len
   })
 })
 
+describe('round 9 / A9 M-1: the booker mail promises a call only when the owner alert went out', () => {
+  /** Cloudflare answers per recipient: the owner's address can be made to fail, the booker's to succeed. */
+  function perRecipient(ownerOk: boolean) {
+    const real = globalThis.fetch
+    const sent: { to: string[]; text: string }[] = []
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url)
+      if (u.includes('api.cloudflare.com')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { to: string[]; text: string }
+        sent.push({ to: body.to, text: body.text })
+        const toOwner = body.to[0] === 'rajatsiroffice@gmail.com'
+        if (toOwner && !ownerOk) return new Response('{}', { status: 500 })
+        return new Response(JSON.stringify({ success: true, errors: [], result: { delivered: body.to, queued: [] } }), { status: 200 })
+      }
+      return real(url as never)
+    }) as typeof fetch
+    return { sent, restore: () => { globalThis.fetch = real } }
+  }
+  test('owner alert failed, booker mail sent: the booker mail does NOT say Rajat Sir will call', async () => {
+    const m = perRecipient(false)
+    try {
+      const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: undefined, ...CF })
+      const j = (await (await handleBooking(await bookAs('asha@startup.test', {}, '203.0.113.50'), env, NOW)).json()) as { owner_alerted: boolean; mailed: boolean }
+      expect(j.owner_alerted).toBe(false)
+      expect(j.mailed).toBe(true)
+      const booker = m.sent.find((x) => x.to[0] === 'asha@startup.test')!
+      expect(booker.text).not.toContain('will call you')
+      expect(booker.text).toContain('Your request is saved')
+    } finally {
+      m.restore()
+    }
+  })
+  test('owner alert and booker mail both sent: the booker mail keeps the call promise', async () => {
+    const m = perRecipient(true)
+    try {
+      const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: undefined, ...CF })
+      await handleBooking(await bookAs('asha@startup.test', {}, '203.0.113.51'), env, NOW)
+      const booker = m.sent.find((x) => x.to[0] === 'asha@startup.test')!
+      expect(booker.text).toContain('Rajat Sir will call you at the time you chose')
+    } finally {
+      m.restore()
+    }
+  })
+})
+
+describe('round 9 / B9 m-2: the confirm POST has a size cap', () => {
+  test('a confirm body over 4000 bytes is refused with 413 (read stops at the cap)', async () => {
+    const { env } = makeEnv()
+    const big = 'a=' + 'x'.repeat(6000)
+    const r = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: 'rs_link_nonce=abc' }, body: big }), env, NOW.getTime())
+    expect(r.status).toBe(413)
+  })
+})
+

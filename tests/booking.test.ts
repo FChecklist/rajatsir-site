@@ -300,13 +300,15 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     expect(toBooker.subject).toBe('Your 1st discussion request with Rajat Sir is received')
     expect(toBooker.body).toContain('Dear Asha Verma,')
     expect(toBooker.body).toContain('Thank you. Your request for a 1st discussion (30 minutes) on')
-    expect(toBooker.body).toContain('Rajat Sir will call you at the time you chose, on 9876543210.')
+    // The owner alert is not really sent in the stub, so the booker mail must not promise a call (audit P09-A9 M-1).
+    expect(toBooker.body).not.toContain('will call you')
+    expect(toBooker.body).toContain('Your request is saved.')
     expect(toBooker.body).not.toMatch(/is booked|\bare booked\b/)
     expect(toBooker.body).toContain('11:00 to 11:30 AM India time (11:30 AM in Bangladesh)')
     expect(toBooker.body).toContain(`Your booking number is ${j.ref}.`)
     expect(toBooker.body).not.toContain('After that')
     expect(toBooker.body).not.toMatch(/office|confirm(s|ed|ation)?\s+(of\s+)?(your|the)\s+booking|booking\s+(is|was)\s+confirmed/i) // audit M1: no office, no promise of a later confirmation
-    expect([...toBooker.body.matchAll(/Rajat Sir will call you/g)].length).toBe(1)
+    expect([...toBooker.body.matchAll(/Rajat Sir will call you/g)].length).toBe(0) // no call promise unless the owner alert went out (stub: it did not)
     expect(toBooker.body).not.toMatch(/\b(we|our|us)\b/i)
     expect(toBooker.body).not.toMatch(/\bRs\b|\bfree\b/i)
     expect(toOwner.subject).toBe(`New 1st discussion: ${addDays(T, 40)} - Asha Verma`)
@@ -433,7 +435,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     }
   })
 
-  test('Cloudflare hangs: the booking answers within about 5 seconds (both mails together, each cut at 5 s), the booking is stored and the page is not told a confirmation went out', async () => {
+  test('Cloudflare hangs: the booking answers within about 10 seconds (the two mails one after the other, each cut at 5 s), the booking is stored and the page is not told a confirmation went out', async () => {
     const real = globalThis.fetch
     let started = 0
     globalThis.fetch = ((_url: string, init: RequestInit) => {
@@ -449,7 +451,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
       expect(((await r.json()) as { mailed: boolean }).mailed).toBe(false)
       expect(started).toBe(2)
       expect(took).toBeGreaterThan(4000) // it really waited for the answer ...
-      expect(took).toBeLessThan(7000) // ... but sequential sends (10 s) or the old 10 s limit would fail this
+      expect(took).toBeLessThan(11000) // ... the two sends now run one after the other (each gives up after 5 s), so about 10 s is the limit
       expect(rows(sqlite).length).toBe(1)
     } finally {
       globalThis.fetch = real

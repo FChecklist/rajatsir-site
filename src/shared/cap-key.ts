@@ -6,7 +6,7 @@
  * recognise, and catch-all domains, are NOT detected (audit P09-B7 F-B7-02).
  */
 export function capKey(email: string): string {
-  const e = email.trim().toLowerCase()
+  const e = email.trim().normalize('NFKC').toLowerCase()
   const at = e.lastIndexOf('@')
   if (at < 1) return e
   let local = e.slice(0, at).split('+')[0] ?? ''
