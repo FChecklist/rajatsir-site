@@ -194,7 +194,7 @@ describe('round 9 / A9 M-1: the booker mail promises a call only when the owner 
       const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: undefined, ...CF })
       await handleBooking(await bookAs('asha@startup.test', {}, '203.0.113.51'), env, NOW)
       const booker = m.sent.find((x) => x.to[0] === 'asha@startup.test')!
-      expect(booker.text).toContain('Rajat Sir will call you at the time you chose')
+      expect(booker.text).toContain('Rajat Sir will call you on ')
     } finally {
       m.restore()
     }

@@ -5,8 +5,8 @@ Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were on
 
 ## Where things are
 - Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the 1.4.2 deploy: deployment `97ca550b` (version 1.4.1, the deployment before 1.4.2; Pages Functions working; checked with `wrangler pages deployment list`). Earlier: `ca7eb05f` (1.4.0 from commit e9a0fa1). Do not roll back to `4ec6c6f2` (no Pages Functions).**
-- Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The new tables (`enquiries`, `rate_hits`, `outbox_emails`, `email_login`, `email_login_log`) are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). `migrations/0004` and `0005` are the same statements; `tests/schema.test.ts` fails if the two ever differ.
-- Proof Forge: its own project `proof-forge` (https://proof-forge.pages.dev, live, HTTP 200). The confirmation e-mail's access link points there via `APP_URL` (default). Not changed by this work.
+- Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The tables are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). Tables created this way include `call_bookings`, `enquiries`, `rate_hits`, `outbox_emails`, `email_login` and `email_login_log`. The migration files in `migrations/` are kept for reference.
+- Proof Forge: its own project `proof-forge`. This site is not connected to it: it sends no Proof Forge access link, and there is no `APP_URL` setting in this code (round 15 removed the old statement).
 
 ## Done (for the record)
 1. Free Turnstile widget `rajatsir-one-page` created for rajatsir.com, www.rajatsir.com and the pages.dev address. Its site key is baked into the build (`VITE_TURNSTILE_SITEKEY`); its secret is a Pages secret.
@@ -19,8 +19,10 @@ Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were on
 2. **Pages secrets** on project `rajat-agarwal-startup-coach` (names only here, values never in git): `CLOUDFLARE_EMAIL_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. **The switch.** Set `BOOKING_MAIL_LIVE` to exactly `1` only at deploy time. Any other value, or unset, means no booking e-mail is sent and the page does not say a confirmation is on its way.
 4. **After deploy:** make one real test booking and check that the booker gets the confirmation, `rajatsiroffice@gmail.com` gets the alert, and a reply to the booker's mail reaches that Gmail.
-5. **Retention job (owner runs it).** The 365-day promise in the Terms and the Privacy Notice (booking details deleted 365 days after the date of the discussion) is kept only if the job runs. The owner calls `POST /api/owner/retention` with the header `Authorization: Bearer <OWNER_LEDGER_KEY>`; without `?apply=1` it only counts, and it deletes only when the call has `?apply=1` **and** the secret `RETENTION_LIVE` is `1`. It is **not scheduled yet**: schedule it (for example weekly) before the 365-day promise is relied on, and until then run it by hand at least monthly.
+5. **Retention job (owner runs it).** The periods in the Privacy Notice are kept only if the owner deletes the rows. The owner calls `POST /api/owner/retention` with the header `Authorization: Bearer <OWNER_LEDGER_KEY>`; without `?apply=1` it only counts, and it deletes only when the call has `?apply=1` **and** the secret `RETENTION_LIVE` is `1`. It is **not scheduled**. Until it is verified and scheduled, the owner deletes rows by hand.
 6. **Checkout is closed (owner decision, 10 Dec 2026).** `/api/checkout` answers 410 whatever `PAYMENT_LIVE` is set to, so no order can be opened from this site. `PAYMENT_LIVE` no longer has any effect. Payments go only through IT Services by Rajat Agarwal.
+7. **Deploy-time edit to `public/version.json` (owner or BOSS, exact).** Set `"released"` to the deploy date (`YYYY-MM-DD`) and replace `"status"` with the deployed text. If this is missed, the live footer keeps saying "not yet deployed". Not done by this branch.
+8. **Sign-in sender.** Set `MAIL_FROM` to a verified rajatsir.com sender. The code default is still `coaching@veridian-aios.com`. Name only here; the value is set in Cloudflare.
 
 ## 6. First live sign-in (owner, 2 minutes, normal browser)
 Open the page, pick a day, type your e-mail, press "E-mail me the code". Check: the e-mail arrives (code and link), and the code or the link signs you in (the page then shows "E-mail verified"). There is no payment form: payments are closed. Automated tests cannot do this on the live site because Cloudflare's real bot check does not accept automated browsers (the same flow is tested end to end locally with Cloudflare's test key). If the code e-mail does not arrive, check Resend's dashboard and that `coaching@veridian-aios.com` is still a verified sender.
@@ -32,16 +34,14 @@ Payments are closed: `/api/checkout`, `/api/verify` and `/api/webhook` answer 41
 The DNS host and zone for rajatsir.com are not checked in this release (owner to confirm). Pick one:
 - **Recommended:** add the zone `rajatsir.com` to Cloudflare (free), copy every existing record first (**especially MX/TXT for e-mail**), then change the nameservers at the current DNS host to the two Cloudflare gives you. Then in the Pages project, Custom domains: add `rajatsir.com` and `www.rajatsir.com` (Cloudflare creates the records). Add `app.rajatsir.com` to the `proof-forge` project the same way.
 - Or keep the current DNS host DNS: CNAME `www` to `rajat-agarwal-startup-coach.pages.dev` and forward the bare domain to `www` (the current DNS host cannot CNAME the apex).
-**Payments are closed, so the pay-frame step below is not needed. Do step 2 only:**
-(Step 1, the pay-frame allow-list on the IT Services site, is not needed while payments are closed.)
-2. Proof Forge: if `app.rajatsir.com` should be its address, set `APP_URL=https://app.rajatsir.com` on the coach project (secret/var) so the access link uses it.
+Payments are closed, so no pay-frame allow-list step is needed.
 After cutover: submit `https://startup.rajatsir.com/sitemap.xml` in Google Search Console (the site's canonical origin); keep the current DNS host hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
 
 ## Rollback
 Pages project, Deployments, open the rollback target for the deploy in question (for the 1.4.2 deploy: `97ca550b`, version 1.4.1), then "Rollback to this deployment". Older deployments: `ca7eb05f` (1.4.0 from commit e9a0fa1), `b7ce5d11` (1.3.x era, commit 067ecc4, live 11 Dec 2026). Never `4ec6c6f2` (no Pages Functions). Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)
-In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).
+In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention route with `?apply=1` and `RETENTION_LIVE=1` (not scheduled).
 
 ## Local run
 ```

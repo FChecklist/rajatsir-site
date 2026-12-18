@@ -46,7 +46,7 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
 export function renderBookerMail(v: BookingInput, ref: string, ownerAlerted: boolean): { subject: string; text: string } {
   // The call promise is made only when the owner's alert really went out (audit P09-A9 M-1). Otherwise the mail says the request is saved.
   const promise = ownerAlerted
-    ? [`Rajat Sir will call you at the time you chose, on ${normaliseMobile(v.mobile)}.`, 'Please keep your phone with you at that time.']
+    ? [`Rajat Sir will call you on ${normaliseMobile(v.mobile)}, on the day above, between 11:00 and 11:30 AM India time.`, 'Please keep your phone with you at that time.']
     : ['Your request is saved. Please also write to Rajat Sir with your booking number, on WhatsApp or by e-mail, so that he knows to expect your call.']
   const lines = [
     `Dear ${v.name},`,

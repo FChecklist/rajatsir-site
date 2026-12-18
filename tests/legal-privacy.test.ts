@@ -49,7 +49,7 @@ const PHRASE: Record<string, string> = {
   'email_login.locked_until_ms': 'time any lock ends', 'email_login.used_ms': 'time it was used',
   'email_login_log.id': 'log number', 'email_login_log.at_ms': 'time of each sign-in event', 'email_login_log.email_hash': 'keyed hash of your e-mail address',
   'email_login_log.event': 'event label', 'email_login_log.ip_hash': 'keyed hash of your connection address',
-  'call_bookings.id': 'your booking number', 'call_bookings.slot_date': 'day and time you picked', 'call_bookings.slot_time': 'day and time you picked',
+  'call_bookings.id': 'your booking number', 'call_bookings.slot_date': 'day you picked', 'call_bookings.slot_time': 'day you picked',
   'call_bookings.name': 'your name', 'call_bookings.mobile': 'mobile number', 'call_bookings.email': 'e-mail address', 'call_bookings.purpose': 'project line',
   'call_bookings.ip_hash': 'connection address', 'call_bookings.created_at': 'time the server received your request', 'call_bookings.adult_confirmed_at': '18 or older', 'call_bookings.cap_key': 'your e-mail address in normalised form', 
 }
