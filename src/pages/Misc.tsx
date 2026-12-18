@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the thank-you page after an enquiry. 1.4.6: says only that the message is saved and handed to the mail service (no promise of a reply).
+ */
 import legalPosition from '../../legal/legal-position.frag.html?raw'
 import privacy from '../../legal/privacy.frag.html?raw'
 import terms from '../../legal/terms.frag.html?raw'
@@ -25,7 +29,7 @@ export function ThankYou() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>Thank you</h1>
-        <p className="lead">Your message has reached Rajat Sir. You will get a reply by e-mail.</p>
+        <p className="lead">Your message is saved, and it has been handed to the mail service for Rajat Sir.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Back to home

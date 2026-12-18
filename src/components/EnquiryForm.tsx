@@ -47,7 +47,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
       // A newer release than this page: ask for a reload (same rule as the booking form).
       const stale = newerVersionNotice(j.version)
       if (r.ok && j.ok) {
-        // Only an answer that says the owner's alert went out may reach the thank-you page (which says the message reached Rajat Sir).
+        // Only an answer that says the mail service accepted the message may reach the thank-you page (it says the message was handed to the mail service).
         // A filled honeypot answer has no such flag, so it never reaches that page (audit P09-B9 m-1).
         if (j.owner_alerted === true) {
           window.location.assign('/thank-you')

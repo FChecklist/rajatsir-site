@@ -9,7 +9,10 @@ export function capKey(email: string): string {
   const e = email.trim().normalize('NFKC').toLowerCase()
   const at = e.lastIndexOf('@')
   if (at < 1) return e
-  let local = e.slice(0, at).split('+')[0] ?? ''
+  // Only a "+" after the first character is a tag; a local part that starts with "+" keeps its own key (no collapse of all such addresses).
+  const raw = e.slice(0, at)
+  const plus = raw.indexOf('+', 1)
+  let local = plus > 0 ? raw.slice(0, plus) : raw
   let domain = e.slice(at + 1)
   if (domain === 'gmail.com' || domain === 'googlemail.com') {
     local = local.replace(/\./g, '')

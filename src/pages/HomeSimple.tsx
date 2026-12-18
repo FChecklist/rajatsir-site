@@ -131,10 +131,10 @@ export function HomeSimple() {
             <li>Pick a day in the calendar below.</li>
             <li>Verify your e-mail with the 6-digit code or the sign-in link.</li>
             <li>Write your name, mobile number and e-mail, and tick "I confirm I am 18 or older".</li>
-            <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
+            <li>Press the book button. Your request is saved with the time you chose.</li>
           </ol>
           <p className="lead">
-            Book your discussion. Rajat Sir calls you on the mobile number you give, at the time you choose.
+            Book your discussion. Your request holds the time you choose, on the mobile number you give.
           </p>
           <Island name="call">
             <p className="small">Loading the calendar…</p>
@@ -155,7 +155,7 @@ export function HomeSimple() {
             <dt>What do I get?</dt>
             <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
             <dt>When is the call?</dt>
-            <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
+            <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. The time you pick is reserved for a call to the mobile number you give.</dd>
             <dt>I am in Bangladesh. What time is that for me?</dt>
             <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</dd>
           </dl>

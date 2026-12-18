@@ -1,7 +1,7 @@
 /**
  * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
  * Purpose: the booking calendar and form of the one-page home. A visitor picks a free day, verifies an e-mail, gives name, mobile and project line,
- * confirms they are 18 or older, and sends a request for the 1st discussion. Rajat Sir then calls on the mobile number. No price and no payment appear here.
+ * confirms they are 18 or older, and sends a request for the 1st discussion. The request is saved; a call is promised only when the owner's alert went out. No price and no payment appear here.
  * 1.4.6 (audit P09-A1): a neutral message when the answer was lost (F02), the 18-or-older tick box (F03), and a fallback if the form cannot load (F07, in main.tsx).
  */
 import { useEffect, useState } from 'react'

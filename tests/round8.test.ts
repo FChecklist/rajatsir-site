@@ -210,3 +210,17 @@ describe('round 9 / B9 m-2: the confirm POST has a size cap', () => {
   })
 })
 
+
+describe('round 10 / B10: text-true limits and the cap key', () => {
+  test('a local part that starts with "+" keeps its own key (no collapse of all such addresses to one)', () => {
+    expect(capKey('+a@outlook.com')).not.toBe(capKey('+b@outlook.com'))
+    expect(capKey('name+tag@outlook.com')).toBe('name@outlook.com')
+    expect(capKey('+a@gmail.com')).toBe('+a@gmail.com')
+  })
+  test('a sign-in start body over 4,000 bytes is refused (400), not read in full', async () => {
+    const { env } = makeEnv()
+    const big = JSON.stringify({ email: 'a@b.test', turnstileToken: 'x', pad: 'y'.repeat(5000) })
+    const r = await handleStart(new Request('https://x.test/api/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: big }), env, NOW.getTime())
+    expect(r.status).toBe(400)
+  })
+})

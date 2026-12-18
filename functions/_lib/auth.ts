@@ -43,8 +43,11 @@ async function log(env: Env, now: number, email: string, event: string, ipHash =
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
   if (!(request.headers.get('content-type') ?? '').includes('application/json')) return null
+  // Size-capped: the body is read only up to 4,000 bytes (audit P09-B10: the sign-in start and code check had no cap).
+  const text = await readLimited(request, 4_000)
+  if (text === null) return null
   try {
-    const j = await request.json()
+    const j = JSON.parse(text) as unknown
     return j && typeof j === 'object' && !Array.isArray(j) ? (j as Record<string, unknown>) : null
   } catch {
     return null

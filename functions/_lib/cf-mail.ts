@@ -14,7 +14,7 @@ import type { MailResult } from './mail'
 export const BOOKING_FROM = { address: 'booking@rajatsir.com', name: 'Rajat Agarwal, Startup Coach' } as const
 /** Replies to the booker's confirmation land here, and the owner's booking alert goes here. */
 export const BOOKING_OWNER = 'rajatsiroffice@gmail.com'
-/** The booking page waits for the answer (so "on its way" is said only when true): at most 5 seconds, and the two mails go out together, so the wait is never more than 5 seconds in all. */
+/** The booking page waits for the answer (so "on its way" is said only when true). Each send gives up after this many milliseconds; the owner's alert and the booker's mail go one after the other, so a booking answer can wait about twice this. */
 export const MAIL_TIMEOUT_MS = 5_000
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').slice(0, 120)

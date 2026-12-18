@@ -46,8 +46,9 @@ describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payme
     expect(existsSync('dist/pricing.html')).toBe(false)
     expect(LLMS()).not.toContain('/pricing')
   })
-  test('the booking form still tells the visitor that Rajat Sir calls them at the time they choose (no e-mail promise while the mail switch is off)', () => {
-    expect(visible('index.html')).toContain("Rajat Sir calls you on the mobile number you give")
+  test('the booking form says the time chosen is reserved for a call (round 10: no unconditional call promise on the page)', () => {
+    expect(visible('index.html')).toContain('The time you pick is reserved for a call to the mobile number you give')
+    expect(visible('index.html')).not.toContain('Rajat Sir calls you')
   })
 })
 
