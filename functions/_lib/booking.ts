@@ -77,8 +77,8 @@ export function renderOwnerBookingMail(v: BookingInput, ref: string): { subject:
  * Sends the two booking e-mails when, and only when, the owner has switched them on. Returns true when the booker's confirmation really went out
  * (so the page can say "a confirmation is on its way" only when it is true). Never throws.
  */
-export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<boolean> {
-  if (env.BOOKING_MAIL_LIVE !== '1') return false
+export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<{ booker: boolean; owner: boolean }> {
+  if (env.BOOKING_MAIL_LIVE !== '1') return { booker: false, owner: false }
   // Both mails are started together and each gives up after 5 seconds (cf-mail.ts), so the booking answer waits 5 seconds at most.
   // They are awaited, not sent after the answer: the page may say "a confirmation is on its way" only if Cloudflare really accepted it, and that is known only after the send.
   const toBooker = (async () => {
@@ -91,16 +91,17 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
       return false
     }
   })()
+  // The owner alert is reported too: the page may say "Rajat Sir will call you" only when this really went out (audit P09-A8 MAJ-1).
   const toOwner = (async () => {
     try {
       const m = renderOwnerBookingMail(v, ref)
-      await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
+      return (await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)) === 'sent'
     } catch {
-      /* the owner can still read the booking in the database */
+      return false // the owner can still read the booking in the database
     }
   })()
-  const [booker] = await Promise.all([toBooker, toOwner])
-  return booker
+  const [booker, owner] = await Promise.all([toBooker, toOwner])
+  return { booker, owner }
 }
 
 /**
@@ -118,7 +119,7 @@ async function answerTakenSlot(env: Env, v: BookingInput): Promise<Response> {
   if (row && sameBooker) {
     // A retry cannot change the saved booking. If the project line is different, it is not saved, and we say so.
     const purposeNotSaved = (row as { purpose?: string }).purpose !== v.purpose
-    return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, again: true, purpose_not_saved: purposeNotSaved, switch_on: env.BOOKING_MAIL_LIVE === '1' })
+    return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, again: true, purpose_not_saved: purposeNotSaved, owner_alerted: false })
   }
   if (row) return json(409, { ok: false, error: 'slot_taken' })
   return json(409, { ok: false, error: 'try_again' })
@@ -145,9 +146,12 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   if (!ct.includes('application/json')) return json(415, { ok: false, error: 'unsupported_media_type' })
   if (Number(request.headers.get('content-length') ?? '0') > 5_000) return json(413, { ok: false, error: 'too_large' })
 
+  // The size of the bytes actually read is checked too: a request can be large without a Content-Length header (audit P09-A8).
+  const text = await request.text()
+  if (new TextEncoder().encode(text).length > 5_000) return json(413, { ok: false, error: 'too_large' })
   let raw: Record<string, unknown>
   try {
-    const parsed = await request.json()
+    const parsed = JSON.parse(text) as unknown
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('shape')
     raw = parsed as Record<string, unknown>
   } catch {
@@ -198,7 +202,7 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
     const r = await env.DB.prepare(
       `INSERT INTO call_bookings (id, slot_date, slot_time, name, mobile, email, purpose, ip_hash, created_at, adult_confirmed_at, cap_key)
        SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11
-       WHERE (SELECT COUNT(*) FROM call_bookings WHERE cap_key = ?11 AND slot_date >= ?12 AND NOT (slot_date = ?2 AND slot_time = ?3)) < ?13`,
+       WHERE (SELECT COUNT(*) FROM call_bookings WHERE (cap_key = ?11 OR (cap_key = '' AND email = ?6)) AND slot_date >= ?12 AND NOT (slot_date = ?2 AND slot_time = ?3)) < ?13`,
     )
       .bind(id, v.date, OPEN_SLOT, v.name, normaliseMobile(v.mobile), v.email, v.purpose, ipHash, ts, ts, capKey(v.email), istToday(now), OPEN_BOOKINGS_PER_EMAIL)
       .run()
@@ -214,7 +218,7 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
     return json(429, { ok: false, error: 'too_many_open' })
   }
   const ref = id.slice(0, 8).toUpperCase()
-  const mailed = await sendBookingMails(env, v, ref, now)
-  // switch_on tells the page whether the owner is alerted for each request (BOOKING_MAIL_LIVE). The success text depends on it (audit P09-B6 MAJOR-7).
-  return json(200, { ok: true, ref, date: v.date, slot: OPEN_SLOT, mailed, switch_on: env.BOOKING_MAIL_LIVE === '1' })
+  const mails = await sendBookingMails(env, v, ref, now)
+  // owner_alerted: the owner's alert really went out. The page says "Rajat Sir will call you" only when this is true (audit P09-A8 MAJ-1).
+  return json(200, { ok: true, ref, date: v.date, slot: OPEN_SLOT, mailed: mails.booker, owner_alerted: mails.owner })
 }

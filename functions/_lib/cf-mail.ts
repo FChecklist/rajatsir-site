@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: sends the two booking mails through Cloudflare. 1.4.6 (audit P09-A8 MAJ-1): a send counts as "sent" only when Cloudflare names a recipient.
+ */
 // Sends one plain-text e-mail through Cloudflare Email Sending (the owner's default mail provider), for the two 1st-discussion booking mails only.
 // Same request shape as the other FChecklist sites (marketing-ledger email/scripts/sender.gs, voter-list src/auth.ts):
 //   POST https://api.cloudflare.com/client/v4/accounts/<account id>/email/sending/send, header "Authorization: Bearer <token>",
@@ -36,8 +40,10 @@ export async function sendCloudflareMail(env: Env, to: string, subject: string, 
     if (!r.ok) return 'failed'
     const j = (await r.json().catch(() => null)) as { success?: boolean; result?: { delivered?: unknown; queued?: unknown } } | null
     if (j?.success !== true) return 'failed'
-    const res = j.result // when the answer lists who was delivered or queued, at least one must be there
-    return Array.isArray(res?.delivered) && Array.isArray(res?.queued) && res.delivered.length + res.queued.length === 0 ? 'failed' : 'sent'
+    // "sent" only when Cloudflare names at least one recipient as delivered or queued. A bare success with no recipients is not a send (audit P09-A8 MAJ-1).
+    const res = j.result
+    const named = (Array.isArray(res?.delivered) ? res.delivered.length : 0) + (Array.isArray(res?.queued) ? res.queued.length : 0)
+    return named > 0 ? 'sent' : 'failed'
   } catch {
     return 'failed'
   } finally {

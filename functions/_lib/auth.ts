@@ -12,6 +12,7 @@ import { hashIp, verifyTurnstile } from './security'
 import { hit } from './db'
 import { sendMail } from './mail'
 import { ensureSchema } from './schema'
+import { capKey } from '../../src/shared/cap-key'
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/
 export const LIMIT_START_PER_EMAIL_HOUR = 3
@@ -65,7 +66,8 @@ export async function handleStart(request: Request, env: Env, now: number = Date
   if (!(await verifyTurnstile(env, typeof b.turnstileToken === 'string' ? b.turnstileToken : '', ip))) {
     return json(403, { ok: false, error: 'bot_check_failed' })
   }
-  const eh = (await hashSecret(env.AUTH_SECRET, 'link', 'rl', email)).slice(0, 24)
+  // Limits count one mailbox once: gmail aliases (dots, +tags) share one key. Mail is still sent to the address written (audit P09-A8).
+  const eh = (await hashSecret(env.AUTH_SECRET, 'link', 'rl', capKey(email))).slice(0, 24)
   const over =
     (await hit(env, `auth:e:${eh}`, 3600, now)) > LIMIT_START_PER_EMAIL_HOUR ||
     (await hit(env, `auth:d:${eh}`, 86400, now)) > LIMIT_START_PER_EMAIL_DAY ||
@@ -262,7 +264,12 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
     })
   }
   // Limit first, before anything is written to the log (counter rows are one per address per hour).
-  const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
+  let ipHash: string
+  try {
+    ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP') ?? '0.0.0.0', new Date(now))
+  } catch {
+    return json(500, { ok: false, error: 'misconfigured' })
+  }
   // Per visitor address only. There is deliberately no all-address cap: one client could use it to lock out every visitor (audit P09-A6 MAJOR-1).
   if ((await hit(env, `link:ip:${ipHash}`, 3600, now)) > LIMIT_LINK_POST_PER_IP_HOUR) return limitedPage()
   const email = normEmail(form.get('e'))

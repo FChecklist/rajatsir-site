@@ -248,11 +248,12 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect(again.status).toBe(200)
     expect(((await again.json()) as { again: boolean }).again).toBe(true)
   })
-  test('the success answer says whether the owner is alerted for each request (the page text depends on it)', async () => {
-    const off = makeEnv()
-    expect(((await (await handleBooking(req(body()), off.env, NOW)).json()) as { switch_on: boolean }).switch_on).toBe(false)
+  test('the success answer says whether the owner alert really went out (not merely whether the switch is on)', async () => {
+    // The test database uses the local stub: nothing is really sent, so the owner is not alerted and the page must not promise a call (audit P09-A8).
     const on = makeEnv({ BOOKING_MAIL_LIVE: '1' })
-    expect(((await (await handleBooking(req(body()), on.env, NOW)).json()) as { switch_on: boolean }).switch_on).toBe(true)
+    const j = (await (await handleBooking(req(body()), on.env, NOW)).json()) as { owner_alerted: boolean; mailed: boolean }
+    expect(j.owner_alerted).toBe(false)
+    expect(j.mailed).toBe(false)
   })
 
   test('honeypot, bad JSON and wrong content type are handled', async () => {

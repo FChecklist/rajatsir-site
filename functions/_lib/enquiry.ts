@@ -29,9 +29,12 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   const len = Number(request.headers.get('content-length') ?? '0')
   if (len > 20_000) return json(413, { ok: false, error: 'too_large' })
 
+  // The size of the bytes actually read is checked too: a request can be large without a Content-Length header (audit P09-A8).
+  const text = await request.text()
+  if (new TextEncoder().encode(text).length > 20_000) return json(413, { ok: false, error: 'too_large' })
   let raw: Record<string, unknown>
   try {
-    const parsed = await request.json()
+    const parsed = JSON.parse(text) as unknown
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('shape')
     raw = parsed as Record<string, unknown>
   } catch {
@@ -74,5 +77,6 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   if (!saved) return json(429, { ok: false, error: 'too_many_today' })
   const status = await sendOwnerMail(env, v, id, now)
   await setEmailStatus(env, id, status)
-  return json(200, { ok: true, ref: id.slice(0, 8) })
+  // owner_alerted: the owner's alert really went out. Otherwise the page says the enquiry is saved and asks the visitor to write too (audit P09-A8).
+  return json(200, { ok: true, ref: id.slice(0, 8), owner_alerted: status === 'sent' })
 }

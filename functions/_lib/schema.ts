@@ -90,18 +90,21 @@ const ADDED_COLUMNS: { table: string; column: string; sql: string }[] = [
   { table: 'enquiries', column: 'cap_key', sql: "ALTER TABLE enquiries ADD COLUMN cap_key TEXT NOT NULL DEFAULT ''" },
 ]
 
-/** Adds each missing column once. Running it again changes nothing, and two requests racing to add it are both fine. */
+/**
+ * Adds each missing column once, then fills the cap key of old rows. The fill runs on every first use of an isolate, not only when the column is
+ * added, so a fill that failed once (a transient error) is retried until no row with an empty key remains (audit P09-A8 MAJ-1 / B8 MAJ-1).
+ * Two requests racing to add a column: the second gets "duplicate column", which means the column is there.
+ */
 async function ensureColumns(env: Env): Promise<void> {
   for (const c of ADDED_COLUMNS) {
     // PRAGMA table_info lists the columns a table has today.
     const info = await env.DB.prepare(`PRAGMA table_info(${c.table})`).all<{ name: string }>()
-    if ((info.results ?? []).some((r) => r.name === c.column)) continue
-    try {
-      await env.DB.prepare(c.sql).run()
-    } catch (e) {
-      // Two first requests can both see the column missing and both add it. The second gets "duplicate column name".
-      // That means the column is there now, which is the result we want, so it is not an error.
-      if (!/duplicate column/i.test(String((e as Error)?.message ?? e))) throw e
+    if (!(info.results ?? []).some((r) => r.name === c.column)) {
+      try {
+        await env.DB.prepare(c.sql).run()
+      } catch (e) {
+        if (!/duplicate column/i.test(String((e as Error)?.message ?? e))) throw e
+      }
     }
     if (c.column === 'cap_key') await fillCapKeys(env, c.table)
   }

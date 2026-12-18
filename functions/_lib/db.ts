@@ -49,7 +49,7 @@ export async function saveEnquiryCapped(env: Env, id: string, v: EnquiryInput, i
   const r = await env.DB.prepare(
     `INSERT INTO enquiries (id, kind, name, email, phone, institute, role, message, preferred_date, preferred_slot, mode, consent_at, ip_hash, created_at, adult_confirmed_at, cap_key)
      SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16
-     WHERE (SELECT COUNT(*) FROM enquiries WHERE cap_key = ?16 AND created_at >= ?17) < ?18`,
+     WHERE (SELECT COUNT(*) FROM enquiries WHERE (cap_key = ?16 OR (cap_key = '' AND email = ?4)) AND created_at >= ?17) < ?18`,
   )
     .bind(id, v.kind, v.name, v.email, v.phone, v.institute, v.role, v.message, v.preferredDate, v.preferredSlot, v.mode, ts, ipHash, ts, ts, capKey(v.email), since, cap)
     .run()
