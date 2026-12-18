@@ -36,7 +36,7 @@ const PHRASE: Record<string, string> = {
   'webhook_log.rzp_payment_id': 'razorpay payment id', 'webhook_log.payment_id': 'payment number',
   'consent_record.payment_id': 'payment number', 'consent_record.box': 'agreed box', 'consent_record.version': 'version of the wording', 'consent_record.text_sha256': 'text fingerprint',
   'consent_record.text': 'the text you agreed to', 'consent_record.accepted_ms': 'time you agreed',
-  'checkout_hit.who': 'keyed hash of a connection address', 'checkout_hit.hour': 'the hour', 'checkout_hit.n': 'a count of attempts',
+  'checkout_hit.who': 'hash of a connection address', 'checkout_hit.hour': 'the hour', 'checkout_hit.n': 'a count of attempts',
   'enquiries.id': 'enquiry number', 'enquiries.kind': 'kind of request', 'enquiries.name': 'name', 'enquiries.email': 'verified e-mail address', 'enquiries.phone': 'phone',
   'enquiries.institute': 'institute', 'enquiries.role': 'role', 'enquiries.message': 'message', 'enquiries.preferred_date': 'optional date', 'enquiries.preferred_slot': 'time of day',
   'enquiries.mode': 'mode of meeting', 'enquiries.consent_at': 'consent time', 'enquiries.ip_hash': 'connection address', 'enquiries.created_at': 'time the request was received',

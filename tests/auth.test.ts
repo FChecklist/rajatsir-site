@@ -77,6 +77,7 @@ describe('e-mail sign-in: start', () => {
     net.restore()
     net = mockNetwork()
     expect((await handleStart(post({ email: EMAIL, website: 'x' }, '1.1.1.1', { cookie: '' }, '/api/auth/start'), env, T0)).status).toBe(200)
+    expect(await (await handleStart(post({ email: EMAIL, website: 'x' }, '1.1.1.1', { cookie: '' }, '/api/auth/start'), env, T0)).json()).toEqual({ ok: false, error: 'honeypot' }) // round 16: the honeypot is not reported as a sent code
     expect((await start(env, 'not-an-email')).status).toBe(422)
     expect(sqlite.query('SELECT COUNT(*) n FROM outbox_emails').get()).toEqual({ n: 0 })
   })

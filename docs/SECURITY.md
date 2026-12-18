@@ -20,6 +20,6 @@ Round 15 (19 Dec 2026): this table was cut to the controls that were re-checked 
 ## Not covered (be aware)
 - **Sign-in link on another device:** the link works in any browser, so a code request can be finished on a phone. Anyone who is given someone else's live link within its short life could sign in as that address. Short expiry is the control.
 - Rate limits are per connection address (hashed) and per mailbox. Many addresses can together send more than one address can.
-- Turnstile, Cloudflare and Resend are third parties that see data in transit (named in the Privacy Notice).
+- Turnstile, Cloudflare, Resend and Google (the owner's mailbox) are third parties that see data in transit (named in the Privacy Notice).
 - Local D1 is an SQLite emulation; production D1 is SQLite-compatible, not byte-identical.
 - Known limits of the sign-in and booking limits are listed in `CHANGELOG.md` under "Known limits" (each marked unticketed).

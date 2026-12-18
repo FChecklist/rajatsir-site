@@ -134,7 +134,7 @@ export function HomeSimple() {
             <li>Press the book button. Your request is saved for the day you picked.</li>
           </ol>
           <p className="lead">
-            Book your discussion. The call is 11:00 to 11:30 AM India time (IST), on the day you pick, on the mobile number you give.
+            Book your discussion. If you book, your request is saved for the 11:00 to 11:30 AM India time (IST) slot on the day you pick. The page after you book tells you whether Rajat Sir has been alerted.
           </p>
           <Island name="call">
             <p className="small">Loading the calendar…</p>

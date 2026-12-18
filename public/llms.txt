@@ -15,7 +15,7 @@ Startup founders and college students of West Bengal, Odisha (Orissa), Assam and
 
 ## Privacy, in short
 
-The privacy notice lists what is kept, why and for how long. It says personal data is not sold, no advertising is shown, and data is not used to train artificial-intelligence models. Booking details are deleted 365 days after the date of the discussion, by the owner. This deletion is not yet automated.
+The privacy notice lists what is kept, why and for how long. It says personal data is never sold and is never used to train artificial-intelligence models (owner commitments), and that this website sets no advertising or analytics cookies. Booking details are meant to be deleted 365 days after the date of the discussion, by the owner; the deletion job is not yet switched on.
 
 ## Pages
 

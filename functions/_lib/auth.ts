@@ -60,7 +60,7 @@ export async function handleStart(request: Request, env: Env, now: number = Date
   await ensureSchema(env)
   const b = await readJson(request)
   if (!b) return json(400, { ok: false, error: 'bad_request' })
-  if (typeof b.website === 'string' && b.website.trim() !== '') return json(200, { ok: true }) // honeypot
+  if (typeof b.website === 'string' && b.website.trim() !== '') return json(200, { ok: false, error: 'honeypot' }) // honeypot: no mail, no row; the page shows its generic 'Something went wrong' text
   const email = normEmail(b.email)
   if (!EMAIL.test(email)) return json(422, { ok: false, error: 'bad_email' })
 
