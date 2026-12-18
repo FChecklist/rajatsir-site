@@ -21,7 +21,8 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fd = new FormData(e.currentTarget)
+    const formEl = e.currentTarget // kept: the event is gone after the first await
+    const fd = new FormData(formEl)
     const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
     raw.kind = kind
     raw.email = email
@@ -53,11 +54,13 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
           window.location.assign('/thank-you')
           return
         }
-        setBanner(
-          j.owner_alerted === false
-            ? `Your enquiry is saved. Please also write to Rajat Sir on WhatsApp (${CONTACT.phoneDisplay}) or by e-mail (${CONTACT.email}).`
-            : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
-        )
+        if (j.owner_alerted === false) {
+          // Saved: clear the form, so a second press does not send the same enquiry again by accident (a new enquiry needs new text).
+          formEl.reset()
+          setBanner(`Your enquiry is saved and the form is cleared. Please also write to Rajat Sir on WhatsApp (${CONTACT.phoneDisplay}) or by e-mail (${CONTACT.email}).`)
+        } else {
+          setBanner('Sorry, we could not send this. Please try again, or write to us by e-mail.')
+        }
         setStatus('idle')
         return
       }
