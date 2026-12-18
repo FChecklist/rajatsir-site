@@ -1,5 +1,5 @@
 -- Enquiries from the contact and appointment forms.
--- Retention: rows older than 18 months are deleted automatically (see functions/_lib/db.ts).
+-- Retention: the owner's retention route (functions/api/_retention.js) deletes rows older than 18 months, but only when it is switched on; until then rows are deleted by hand.
 -- The raw IP address is never stored; ip_hash is a salted, daily-rotating HMAC.
 CREATE TABLE IF NOT EXISTS enquiries (
   id TEXT PRIMARY KEY,

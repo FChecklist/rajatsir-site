@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: wording and page checks from release 1.4.0. 1.4.6: the booking form has one tick box (18 or older) and still no consent "I agree" box.
+ */
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
 // rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
@@ -24,7 +28,10 @@ const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
   const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b|Payment is due|\bPrice:? ?[\d,]+|\bFee:? ?[\d,]+|\bcosts? [\d,]+|Pay to book|\bINR ?[\d,]+|[\d,]+ ?INR\b/i
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
-    for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    // 1.4.6 (audit P09-B5 M2, M3): the Privacy Notice describes the old payment records by name ("Razorpay", "refund") and says that no
+    // online payment is taken today. That page is checked for that sentence instead of the payment-path words.
+    for (const f of PAGES.filter((x) => x !== 'privacy.html')) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    expect(visible('privacy.html')).toContain('No online payment is taken on this site today')
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
   })
   test('the page-level scan (same strip and PAY pattern) catches a plain price injected into a built page', () => {
@@ -39,8 +46,9 @@ describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payme
     expect(existsSync('dist/pricing.html')).toBe(false)
     expect(LLMS()).not.toContain('/pricing')
   })
-  test('the booking form still tells the visitor that Rajat Sir calls them at the time they choose (no e-mail promise while the mail switch is off)', () => {
-    expect(visible('index.html')).toContain("Rajat Sir calls you on the mobile number you give")
+  test('the FAQ says the page after booking tells the visitor whether Rajat Sir will call, and the home page has no "Rajat Sir calls you" text (only these two checks; the lead line is not checked)', () => {
+    expect(visible('index.html')).toContain('The page after you book says whether Rajat Sir will call you')
+    expect(visible('index.html')).not.toContain('Rajat Sir calls you')
   })
 })
 
@@ -139,10 +147,13 @@ describe('RS-10: footer', () => {
   })
   test('every page footer shows "Version X, released date", the same as /version.json, with a link to it', () => {
     const v = JSON.parse(raw('version.json')) as { version: string; released: string }
-    const [y, m, d] = v.released.split('-').map(Number) as [number, number, number]
+    // 1.4.6 (audit P09-B2 m9): a release that is not deployed yet has no "released" date; the footer then says so.
+    const dated = /^\d{4}-\d{2}-\d{2}$/.test(v.released)
+    const [y, m, d] = dated ? (v.released.split('-').map(Number) as [number, number, number]) : [0, 1, 0]
     const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]
+    const expected = dated ? `Version ${v.version}, released ${d} ${month} ${y}` : `Version ${v.version}, ${v.released}`
     for (const f of PAGES) {
-      expect([f, visible(f).includes(`Version ${v.version}, released ${d} ${month} ${y}`)]).toEqual([f, true])
+      expect([f, visible(f).includes(expected)]).toEqual([f, true])
       expect(raw(f)).toContain('href="/version.json"')
     }
   })
@@ -219,12 +230,15 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')
-    const i = s.indexOf('These details are used only to reach you')
+    const i = s.indexOf('These details are used to reach you')
     expect(i).toBeGreaterThan(s.indexOf('Book my 1st discussion'))
     const line = s.slice(i, s.indexOf('</p>', i))
     expect(line).toContain('href="/privacy"')
     expect(line).toContain('href="/terms"')
-    expect(/type="checkbox"|I agree/.test(s)).toBe(false)
+    expect(/I agree/.test(s)).toBe(false) // no consent agree box
+    // 1.4.6 (audit F03): the only tick box is "I confirm I am 18 or older" (required by the server).
+    expect(s.match(/type="checkbox"/g)?.length).toBe(1)
+    expect(s).toContain('I confirm I am 18 or older')
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })

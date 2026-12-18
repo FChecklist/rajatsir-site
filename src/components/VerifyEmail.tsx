@@ -1,19 +1,24 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the e-mail check for the booking and enquiry forms. 1.4.6: shows a plain message when a sign-in link failed (audit P09-B2 m4).
+ */
 import { useEffect, useRef, useState } from 'react'
 import { whoAmI } from '../lib/session'
 import { SITEKEY, loadTurnstile } from '../lib/turnstile'
+import { signInMessage } from '../lib/signin-message'
 
 type Phase = 'idle' | 'sending' | 'sent' | 'checking'
 
 const MESSAGES: Record<string, string> = {
   bad_email: 'Please type your full e-mail address, including the @ sign and the part after it.',
-  rate_limited: 'Too many tries. Please wait an hour, or write to us.',
+  rate_limited: 'Too many tries for now. Please try again later, or write to us.',
   bot_check_failed: 'The security check did not pass. Please try again.',
   mail_failed: 'We could not send the e-mail. Please try again in a minute.',
   wrong_code: 'That code is not right, or it has expired. Check the e-mail, or ask for a new one.',
-  locked: 'Too many wrong tries. Please ask for a new code in a few minutes.',
+  locked: 'Too many wrong tries for this code. Please ask for a new code and try again.',
 }
 
-export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: string | null; onVerified: (e: string | null) => void; idp: string; next?: 'book' | 'contact' }) {
+export function VerifyEmail({ email, onVerified, idp, next = 'book', heading = 'First, verify your e-mail' }: { email: string | null; onVerified: (e: string | null) => void; idp: string; next?: 'book' | 'contact'; heading?: string }) {
   const uid = idp // fixed, unique per form: each island is hydrated on its own, so no generated ids
   const [phase, setPhase] = useState<Phase>('idle')
   const [typed, setTyped] = useState('')
@@ -39,6 +44,12 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
       })
       .catch(() => setMsg('The security check could not load. Please check your connection and try again.'))
   }
+
+  // A sign-in link that failed sends the visitor back with ?signin=failed: say so in plain words (it was silent before 1.4.6).
+  useEffect(() => {
+    const m = signInMessage(window.location.search)
+    if (m) setMsg(m)
+  }, [])
 
   // While the "we sent you an e-mail" box is open, notice a sign-in done through the link (it may open in another tab).
   useEffect(() => {
@@ -122,7 +133,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
 
   return (
     <div className="verify" onFocus={startBot} onPointerEnter={startBot}>
-      <h3>First, verify your e-mail</h3>
+      <h3>{heading}</h3>
       {phase === 'sent' || phase === 'checking' ? (
         <form onSubmit={check} noValidate>
           <p>
@@ -142,7 +153,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
               </div>
             </li>
             <li>
-              Or open the <b>sign-in link</b> in the same e-mail. This page will notice.
+              Or open the <b>sign-in link</b> in the same e-mail, in this same browser. This page will notice.
             </li>
           </ol>
           <button type="button" className="linklike" onClick={() => { setPhase('idle'); setCode(''); setMsg('') }}>

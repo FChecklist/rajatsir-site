@@ -1,6 +1,6 @@
 # rajatsir.com: one page for Startup Coach and the Student Success Workshop
 
-One installable React 19 + TypeScript + Vite page (pre-rendered to static HTML) for Rajat Sir's startup coaching: a free booking form for the 1st discussion, and e-mail sign-in (6-digit code or sign-in link). No product, no price and no payment on this site; the payment routes answer 410. Cloudflare Pages Functions + D1; Resend for e-mail; Turnstile bot check.
+One installable React 19 + TypeScript + Vite page (pre-rendered to static HTML) for Rajat Sir's startup coaching: a free booking form for the 1st discussion, and e-mail sign-in (6-digit code or sign-in link). No product, no price and no payment on this site; the payment routes answer 410. Cloudflare Pages Functions + D1; Resend for the sign-in and enquiry e-mails; Cloudflare Email Sending for the booking e-mails (off until `BOOKING_MAIL_LIVE` is `1`); Turnstile bot check.
 
 **Deployed (pages.dev only; DNS not switched):** https://rajat-agarwal-startup-coach.pages.dev . See `docs/DEPLOY-RUNBOOK.md`.
 
@@ -13,12 +13,12 @@ bun run db:migrate:local      # local D1 (wrangler 3 at C:\ct\tools\wrangler3)
 bun run preview               # http://127.0.0.1:8788  (static pages + real Function + local D1)
 bun run dev                   # Vite dev server for pure front-end work (no /api)
 ```
-Locally, mail goes to the `outbox_emails` table instead of Resend: `wrangler d1 execute rajat-startup-coach-ledger --local --command "SELECT * FROM outbox_emails"`.
+Locally, with `MAIL_MODE=stub`, mail goes to the `outbox_emails` table instead of the mail provider: `wrangler d1 execute rajat-startup-coach-ledger --local --command "SELECT * FROM outbox_emails"`.
 
 ## Test it
 ```
 bun test test tests           # closed payment routes (410), sign-in, booking, enquiry, validation, redirects, built dist/ (build first)
-node scripts/mutation-check.mjs # seen-to-fail check: breaks 19 behaviours on purpose, expects a failing test for each
+node scripts/mutation-check.mjs # seen-to-fail check: breaks several behaviours on purpose, expects a failing test for each
 bun run e2e                   # one Playwright smoke + axe (needs `bun run preview` running; heavy)
 node scripts/lighthouse.mjs   # mobile Lighthouse on 6 pages (heavy)
 ```

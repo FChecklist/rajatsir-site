@@ -1,7 +1,12 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: 1st discussion booking tests. 1.4.6 adds: a lost answer is answered with the same booking (F02); the 18-or-older tick is required and recorded (F03).
+ */
 // 1st discussion (30-minute call) booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
-import { addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
+import { APP_VERSION, compareVersions, newerVersionNotice, addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
 import { makeEnv } from './d1-shim'
 import { mintSession, COOKIE } from '../functions/_lib/session'
 
@@ -15,6 +20,7 @@ const body = (over: Record<string, unknown> = {}) => ({
   mobile: '98765 43210',
   email: 'Asha@Startup.test',
   purpose: 'Seed round for a farm-tech app',
+  adult: true, // 1.4.6: the visitor ticked "I confirm I am 18 or older"
   ...over,
 })
 // A verified-e-mail session for each address the tests book with (makeEnv's AUTH_SECRET is 'test-auth').
@@ -168,10 +174,20 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect(saved[0]!.name).toBe('Asha Verma')
   })
 
-  test('two bookings arriving together: exactly one wins', async () => {
+  test('two different people arriving together: exactly one wins, the other is told the day is taken', async () => {
+    const { env, sqlite } = makeEnv()
+    const [a, b] = await Promise.all([
+      handleBooking(req(body(), '198.51.100.1'), env, NOW),
+      handleBooking(req(body({ name: 'Someone Else' }), '198.51.100.2'), env, NOW),
+    ])
+    expect([a.status, b.status].sort()).toEqual([200, 409])
+    expect(rows(sqlite).length).toBe(1)
+  })
+  test('1.4.6 F02: the same request sent twice at once (a double press) gives the same booking both times, one row', async () => {
     const { env, sqlite } = makeEnv()
     const [a, b] = await Promise.all([handleBooking(req(body(), '198.51.100.1'), env, NOW), handleBooking(req(body(), '198.51.100.2'), env, NOW)])
-    expect([a.status, b.status].sort()).toEqual([200, 409])
+    expect([a.status, b.status]).toEqual([200, 200])
+    expect(((await a.json()) as { ref: string }).ref).toBe(((await b.json()) as { ref: string }).ref)
     expect(rows(sqlite).length).toBe(1)
   })
 
@@ -184,24 +200,60 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect(rows(sqlite).length).toBe(0)
   })
 
-  test('edges are enforced by the server: today+30 refused, today+31 and today+61 accepted, today+62 refused; IST rollover moves the edge', async () => {
+  test('edges are enforced by the server: today+30 refused, today+31 and today+61 accepted, today+62 refused (IST midnight rolls the window)', async () => {
     const { env } = makeEnv()
     const ip = (n: number) => `198.51.100.${n}`
-    expect((await handleBooking(req(body({ date: addDays(T, 30) }), ip(1)), env, NOW)).status).toBe(422)
-    expect((await handleBooking(req(body({ date: addDays(T, 31) }), ip(2)), env, NOW)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: addDays(T, 61) }), ip(3)), env, NOW)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: addDays(T, 62) }), ip(4)), env, NOW)).status).toBe(422)
+    // A different verified e-mail for each booking: one e-mail may hold only 2 open bookings (1.4.6 cap).
+    const as = async (n: number, over: Record<string, unknown>, when: Date = NOW) => {
+      const email = `visitor${n}@startup.test`
+      const cookie = `${COOKIE}=${await mintSession('test-auth', email, Date.now())}`
+      return handleBooking(req({ ...body(over), email }, ip(n), 'application/json', cookie), env, when)
+    }
+    expect((await as(1, { date: addDays(T, 30) })).status).toBe(422)
+    expect((await as(2, { date: addDays(T, 31) })).status).toBe(200)
+    expect((await as(3, { date: addDays(T, 61) })).status).toBe(200)
+    expect((await as(4, { date: addDays(T, 62) })).status).toBe(422)
     const after = new Date('2026-11-28T18:30:00Z') // 29 Nov in India: 29 Dec is now today+30
-    expect((await handleBooking(req(body({ date: '2026-12-29' }), ip(5)), env, after)).status).toBe(422)
-    expect((await handleBooking(req(body({ date: '2026-12-30' }), ip(6)), env, after)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: '2027-01-29' }), ip(7)), env, after)).status).toBe(200) // new last day
+    expect((await as(5, { date: '2026-12-29' }, after)).status).toBe(422)
+    expect((await as(6, { date: '2026-12-30' }, after)).status).toBe(200)
+    expect((await as(7, { date: '2027-01-29' }, after)).status).toBe(200)
   })
 
   test('rate limit by IP: the 4th try in an hour is refused, another IP is fine', async () => {
     const { env } = makeEnv()
-    for (let i = 0; i < BOOKINGS_PER_IP_PER_HOUR; i++) expect((await handleBooking(req(body({ date: addDays(T, 35 + i) })), env, NOW)).status).toBe(200)
-    expect((await handleBooking(req(body({ date: addDays(T, 50) })), env, NOW)).status).toBe(429)
-    expect((await handleBooking(req(body({ date: addDays(T, 50) }), '198.51.100.77'), env, NOW)).status).toBe(200)
+    const as = async (n: number, date: string, ip: string) => {
+      const email = `ip${n}@startup.test`
+      const cookie = `${COOKIE}=${await mintSession('test-auth', email, Date.now())}`
+      return handleBooking(req({ ...body({ date }), email }, ip, 'application/json', cookie), env, NOW)
+    }
+    for (let i = 0; i < BOOKINGS_PER_IP_PER_HOUR; i++) expect((await as(i, addDays(T, 35 + i), '198.51.100.1')).status).toBe(200)
+    expect((await as(90, addDays(T, 50), '198.51.100.1')).status).toBe(429)
+    expect((await as(91, addDays(T, 50), '198.51.100.77')).status).toBe(200)
+  })
+
+  // 1.4.6 after audit P09-A6 MAJOR-2 / P09-B6 MAJOR-1: one verified e-mail cannot take every open date.
+  test('one verified e-mail with rotating addresses books at most 2 dates (the other dates stay open for visitors)', async () => {
+    const { env, sqlite } = makeEnv()
+    const cookie = `${COOKIE}=${await mintSession('test-auth', 'greedy@startup.test', Date.now())}`
+    const statuses: number[] = []
+    for (let i = 0; i < 31; i++) statuses.push((await handleBooking(req(body({ date: addDays(T, 31 + i), email: 'greedy@startup.test' }), `203.0.113.${100 + i}`, 'application/json', cookie), env, NOW)).status)
+    expect(statuses.filter((x) => x === 200).length).toBe(2)
+    expect(rows(sqlite).length).toBe(2)
+  })
+  test('the two-open-bookings cap does not block a repeat of one of them (a lost answer)', async () => {
+    const { env } = makeEnv()
+    expect((await handleBooking(req(body({ date: addDays(T, 31) })), env, NOW)).status).toBe(200)
+    expect((await handleBooking(req(body({ date: addDays(T, 32) }), '198.51.100.5'), env, NOW)).status).toBe(200)
+    const again = await handleBooking(req(body({ date: addDays(T, 31) }), '198.51.100.6'), env, NOW)
+    expect(again.status).toBe(200)
+    expect(((await again.json()) as { again: boolean }).again).toBe(true)
+  })
+  test('the success answer says whether the owner alert really went out (not merely whether the switch is on)', async () => {
+    // The test database uses the local stub: nothing is really sent, so the owner is not alerted and the page must not promise a call (audit P09-A8).
+    const on = makeEnv({ BOOKING_MAIL_LIVE: '1' })
+    const j = (await (await handleBooking(req(body()), on.env, NOW)).json()) as { owner_alerted: boolean; mailed: boolean }
+    expect(j.owner_alerted).toBe(false)
+    expect(j.mailed).toBe(false)
   })
 
   test('honeypot, bad JSON and wrong content type are handled', async () => {
@@ -240,20 +292,23 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     const r = await handleBooking(req(body()), env, NOW)
     const j = (await r.json()) as { ok: boolean; ref: string; mailed: boolean }
     expect(r.status).toBe(200)
-    expect(j.mailed).toBe(true)
+    // The test database uses the local stub: the mail goes to the outbox table, which is not a real send, so the page must not say "on its way" (1.4.6 A4).
+    expect(j.mailed).toBe(false)
     const mails = outbox(sqlite)
     expect(mails.length).toBe(2)
     const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === 'rajatsiroffice@gmail.com')!]
     expect(toBooker.subject).toBe('Your 1st discussion request with Rajat Sir is received')
     expect(toBooker.body).toContain('Dear Asha Verma,')
     expect(toBooker.body).toContain('Thank you. Your request for a 1st discussion (30 minutes) on')
-    expect(toBooker.body).toContain('Rajat Sir will call you at the time you chose, on 9876543210.')
+    // The owner alert is not really sent in the stub, so the booker mail must not promise a call (audit P09-A9 M-1).
+    expect(toBooker.body).not.toContain('will call you')
+    expect(toBooker.body).toContain('Your request is saved.')
     expect(toBooker.body).not.toMatch(/is booked|\bare booked\b/)
     expect(toBooker.body).toContain('11:00 to 11:30 AM India time (11:30 AM in Bangladesh)')
     expect(toBooker.body).toContain(`Your booking number is ${j.ref}.`)
     expect(toBooker.body).not.toContain('After that')
     expect(toBooker.body).not.toMatch(/office|confirm(s|ed|ation)?\s+(of\s+)?(your|the)\s+booking|booking\s+(is|was)\s+confirmed/i) // audit M1: no office, no promise of a later confirmation
-    expect([...toBooker.body.matchAll(/Rajat Sir will call you/g)].length).toBe(1)
+    expect([...toBooker.body.matchAll(/Rajat Sir will call you/g)].length).toBe(0) // no call promise unless the owner alert went out (stub: it did not)
     expect(toBooker.body).not.toMatch(/\b(we|our|us)\b/i)
     expect(toBooker.body).not.toMatch(/\bRs\b|\bfree\b/i)
     expect(toOwner.subject).toBe(`New 1st discussion: ${addDays(T, 40)} - Asha Verma`)
@@ -380,7 +435,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     }
   })
 
-  test('Cloudflare hangs: the booking answers within about 5 seconds (both mails together, each cut at 5 s), the booking is stored and the page is not told a confirmation went out', async () => {
+  test('Cloudflare hangs: the booking answers within about 10 seconds (the two mails one after the other, each cut at 5 s), the booking is stored and the page is not told a confirmation went out', async () => {
     const real = globalThis.fetch
     let started = 0
     globalThis.fetch = ((_url: string, init: RequestInit) => {
@@ -396,7 +451,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
       expect(((await r.json()) as { mailed: boolean }).mailed).toBe(false)
       expect(started).toBe(2)
       expect(took).toBeGreaterThan(4000) // it really waited for the answer ...
-      expect(took).toBeLessThan(7000) // ... but sequential sends (10 s) or the old 10 s limit would fail this
+      expect(took).toBeLessThan(11000) // ... the two sends now run one after the other (each gives up after 5 s), so about 10 s is the limit
       expect(rows(sqlite).length).toBe(1)
     } finally {
       globalThis.fetch = real
@@ -438,3 +493,152 @@ describe('verified e-mail gate (audit B blocker)', () => {
     expect(rows(sqlite).length).toBe(1)
   })
 })
+
+// Release 1.4.6 (audit P09-A1). These tests were written to FAIL on 1.4.5 and PASS on this branch.
+describe('1.4.6 F02: a lost answer does not say "day just taken"', () => {
+  test('the same booker sending the same request again gets their own booking back (200, same booking number, one row)', async () => {
+    const { env, sqlite } = makeEnv()
+    const first = await handleBooking(req(body(), '198.51.100.1'), env, NOW)
+    expect(first.status).toBe(200)
+    const ref = ((await first.json()) as { ref: string }).ref
+    const again = await handleBooking(req(body(), '198.51.100.1'), env, NOW)
+    expect(again.status).toBe(200)
+    const j = (await again.json()) as { ok: boolean; ref: string; error?: string; mailed: boolean }
+    expect(j.ok).toBe(true)
+    expect(j.error).toBeUndefined()
+    expect(j.ref).toBe(ref)
+    expect(j.mailed).toBe(false) // no second mail is sent, so the page does not promise one
+    expect(rows(sqlite).length).toBe(1)
+  })
+  test('someone else (different name or mobile) for the same day is still told the day is taken', async () => {
+    const { env } = makeEnv()
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    const other = await handleBooking(req(body({ name: 'Someone Else' })), env, NOW)
+    expect(other.status).toBe(409)
+    expect(((await other.json()) as { error: string }).error).toBe('slot_taken')
+    const otherMobile = await handleBooking(req(body({ mobile: '9123456789' })), env, NOW)
+    expect(((await otherMobile.json()) as { error: string }).error).toBe('slot_taken')
+  })
+})
+
+describe('1.4.6 F03: the "18 or older" tick', () => {
+  test('a request without the tick is refused (422) and nothing is saved', async () => {
+    const { env, sqlite } = makeEnv()
+    const r = await handleBooking(req(body({ adult: false })), env, NOW)
+    expect(r.status).toBe(422)
+    expect(((await r.json()) as { fields: Record<string, string> }).fields.adult).toContain('18 or older')
+    const missing = await handleBooking(req({ ...body(), adult: undefined }), env, NOW)
+    expect(missing.status).toBe(422)
+    expect(rows(sqlite).length).toBe(0)
+  })
+  test('with the tick, the booking is saved and the time of the confirmation is recorded', async () => {
+    const { env, sqlite } = makeEnv()
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    const saved = rows(sqlite)
+    expect(saved.length).toBe(1)
+    expect(saved[0]!.adult_confirmed_at).toBe(NOW.toISOString())
+  })
+  test('the shared rules: "on" from a tick box counts as ticked; no value counts as not ticked', () => {
+    expect(normaliseBooking({ adult: 'on' }).adult).toBe(true)
+    expect(normaliseBooking({}).adult).toBe(false)
+    expect(validateBooking(normaliseBooking(body({ adult: false })), NOW).adult).toBeDefined()
+    expect(validateBooking(normaliseBooking(body()), NOW)).toEqual({})
+  })
+  test('an older database without the column gets it on first use (no manual migration)', async () => {
+    const { env, sqlite } = makeEnv() // the migration files do not have the column, so the first use must add it
+    expect((await handleBooking(req(body()), env, NOW)).status).toBe(200)
+    expect(rows(sqlite)[0]!.adult_confirmed_at).toBe(NOW.toISOString())
+  })
+})
+
+// Release 1.4.6, fixes after audit P09-A2 / P09-B2. Each test was written to fail on 1.4.5 or on the first 1.4.6 commit.
+describe('1.4.6 after audit: old page, names, retries, versions', () => {
+  test('an old page (1.4.5, no 18-or-older box) is answered with a message it shows: the reload hint under the day and time', async () => {
+    const { env } = makeEnv()
+    const oldBody = body()
+    delete (oldBody as Record<string, unknown>).adult // exactly what the 1.4.5 form sends
+    const r = await handleBooking(req(oldBody), env, NOW)
+    expect(r.status).toBe(422)
+    const j = (await r.json()) as { error: string; fields: Record<string, string>; version: string }
+    expect(j.error).toBe('validation')
+    expect(j.fields.date).toMatch(/reload this page/i)
+    expect(j.fields.adult).toContain('18 or older')
+    expect(j.version).toBe(APP_VERSION)
+  })
+  test('the same visitor with a different capital letter or extra spaces in the name gets their own booking back', async () => {
+    const { env, sqlite } = makeEnv()
+    const first = (await (await handleBooking(req(body()), env, NOW)).json()) as { ref: string }
+    const again = await handleBooking(req(body({ name: '  asha   VERMA ' })), env, NOW)
+    expect(again.status).toBe(200)
+    expect(((await again.json()) as { ref: string }).ref).toBe(first.ref)
+    expect(rows(sqlite).length).toBe(1)
+  })
+  test('a retry with a changed project line is answered as saved-but-not-changed, and the saved line stays', async () => {
+    const { env, sqlite } = makeEnv()
+    await handleBooking(req(body()), env, NOW)
+    const changed = (await (await handleBooking(req(body({ purpose: 'A different idea' })), env, NOW)).json()) as { ok: boolean; purpose_not_saved: boolean }
+    expect(changed.ok).toBe(true)
+    expect(changed.purpose_not_saved).toBe(true)
+    expect(rows(sqlite)[0]!.purpose).toBe('Seed round for a farm-tech app')
+    const same = (await (await handleBooking(req(body()), env, NOW)).json()) as { purpose_not_saved: boolean }
+    expect(same.purpose_not_saved).toBe(false)
+  })
+  test('the availability answer and every booking answer say which release answered', async () => {
+    const { env } = makeEnv()
+    const av = (await (await handleAvailability(env, NOW)).json()) as { version: string }
+    expect(av.version).toBe(APP_VERSION)
+    const bad = (await (await handleBooking(req(body({ mobile: '1' })), env, NOW)).json()) as { version: string }
+    expect(bad.version).toBe(APP_VERSION)
+  })
+  test('the release number in the shared code equals package.json, and a different server release asks for a reload', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+    expect(APP_VERSION).toBe(pkg.version)
+    expect(newerVersionNotice(APP_VERSION)).toBe('')
+    expect(newerVersionNotice(undefined)).toBe('')
+    expect(newerVersionNotice('1.4.7')).toContain('reload')
+  })
+})
+
+describe('1.4.6 after audit P09-A4: hints are never dropped; a stub mail is never "on its way"', () => {
+  test('an old page with a wrong date too: the reload hint AND the date message are both shown under the day', async () => {
+    const { env } = makeEnv()
+    const oldBody = body({ date: '2026-01-01' })
+    delete (oldBody as Record<string, unknown>).adult
+    const j = (await (await handleBooking(req(oldBody), env, NOW)).json()) as { fields: Record<string, string> }
+    expect(j.fields.date).toMatch(/reload this page/i)
+    expect(j.fields.date).toContain('Please pick a date from the calendar.')
+  })
+  test('a booking with the mail switch on but only the local stub: it is saved and NOT said to be on its way', async () => {
+    const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', MAIL_MODE: 'stub' })
+    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { ok: boolean; mailed: boolean }
+    expect(j.ok).toBe(true)
+    expect(j.mailed).toBe(false)
+    expect(rows(sqlite).length).toBe(1)
+  })
+})
+
+// 1.4.6 after audit P09-B5 M5: the reload notice only when the SERVER is newer; a rollback shows nothing.
+describe('1.4.6 B5-M5: a rollback to an older server does not say "newer version"', () => {
+  test('the server is newer: the notice; the same or older: nothing', () => {
+    expect(newerVersionNotice('1.4.7')).toContain('newer version')
+    expect(newerVersionNotice('1.5.0')).toContain('newer version')
+    expect(newerVersionNotice('2.0.0')).toContain('newer version')
+    expect(newerVersionNotice(APP_VERSION)).toBe('')
+    expect(newerVersionNotice('1.4.5')).toBe('') // rollback: the server is older than this page
+    expect(newerVersionNotice('1.3.9')).toBe('')
+    expect(newerVersionNotice(undefined)).toBe('')
+    expect(newerVersionNotice('garbage')).toBe('')
+  })
+  test('numbers compare as numbers: 1.4.10 is newer than 1.4.9', () => {
+    expect(compareVersions('1.4.10', '1.4.9')).toBe(1)
+    expect(compareVersions('1.4.9', '1.4.10')).toBe(-1)
+    expect(compareVersions('1.4.6', '1.4.6')).toBe(0)
+    expect(newerVersionNotice('1.4.10')).toContain('newer version')
+  })
+  test('a booking answer from a 405 (wrong method) carries the release number too', async () => {
+    const { onRequest } = await import('../functions/api/booking')
+    const r = await (onRequest as unknown as () => Response)()
+    expect(((await r.json()) as { version: string }).version).toBe(APP_VERSION)
+  })
+})
+

@@ -1,5 +1,11 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the college enquiry / appointment form. 1.4.6 (audit F03): adds the required "I confirm I am 18 or older" tick box.
+ */
 import { useEffect, useState } from 'react'
 import { MODES, ROLES, SLOTS, normalise, validateEnquiry, type EnquiryKind, type FieldErrors } from '../shared/enquiry'
+import { newerVersionNotice } from '../shared/booking'
+import { CONTACT } from '../content/site'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -15,11 +21,13 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fd = new FormData(e.currentTarget)
+    const formEl = e.currentTarget // kept: the event is gone after the first await
+    const fd = new FormData(formEl)
     const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
     raw.kind = kind
     raw.email = email
     raw.consent = fd.get('consent') === 'on'
+    raw.adult = fd.get('adult') === 'on' // "I confirm I am 18 or older" (1.4.6)
     const v = normalise(raw)
     const errs = validateEnquiry(v)
     setErrors(errs)
@@ -36,19 +44,37 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: FieldErrors }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: FieldErrors; version?: string; owner_alerted?: boolean }
+      // A newer release than this page: ask for a reload (same rule as the booking form).
+      const stale = newerVersionNotice(j.version)
       if (r.ok && j.ok) {
-        window.location.assign('/thank-you')
+        // Only an answer that says the mail service accepted the message may reach the thank-you page (it says the message was handed to the mail service).
+        // A filled honeypot answer has no such flag, so it never reaches that page (audit P09-B9 m-1).
+        if (j.owner_alerted === true) {
+          window.location.assign('/thank-you')
+          return
+        }
+        if (j.owner_alerted === false) {
+          // Saved: clear the form, so a second press does not send the same enquiry again by accident (a new enquiry needs new text).
+          formEl.reset()
+          setBanner(`Your enquiry is saved and the form is cleared. Please also write to Rajat Sir on WhatsApp (${CONTACT.phoneDisplay}) or by e-mail (${CONTACT.email}).`)
+        } else {
+          setBanner('Sorry, we could not send this. Please try again, or write to us by e-mail.')
+        }
+        setStatus('idle')
         return
       }
       if (j.fields) setErrors(j.fields)
       setBanner(
-        j.error === 'rate_limited'
-          ? 'Too many requests from your network. Please try again in an hour, or write to us by e-mail.'
+        j.error === 'too_many_today'
+          ? 'This e-mail address has sent the maximum of five enquiries in the last 24 hours. Please write to Rajat Sir on WhatsApp or by e-mail instead.'
+          : j.error === 'rate_limited'
+          ? 'Too many requests from your network for now. Please try again later, or write to us by e-mail.'
           : j.error === 'email_not_verified'
             ? 'Please verify your e-mail address again.'
             : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
       )
+      if (stale) setBanner(stale) // shown last, so the reload notice is not replaced by the generic message
       if (j.error === 'email_not_verified') setEmail(null)
       setStatus('error')
     } catch {
@@ -158,6 +184,14 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
             </span>
           </label>
           {err('consent')}
+        </div>
+
+        <div className="field consent">
+          <label className="radio">
+            <input {...f('adult')} type="checkbox" />
+            <span>I confirm I am 18 or older</span>
+          </label>
+          {err('adult')}
         </div>
 
         <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">

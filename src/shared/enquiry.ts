@@ -1,5 +1,13 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: rules for the college enquiry form, shared by the browser and the Function. 1.4.6 (audit F03): the "18 or older" tick is required.
+ */
 // Shared by the browser form and the Pages Function so both apply the same rules.
 export type EnquiryKind = 'contact' | 'appointment'
+/** The release this code belongs to. Keep equal to package.json (checked by tests/validate.test.ts). */
+export const APP_VERSION = '1.4.6'
+/** Shown under a field on a page from before 1.4.6 (it has no 18-or-older box): tells the visitor to reload. */
+export const ENQUIRY_OLD_PAGE_HINT = 'Please reload this page, then tick "I confirm I am 18 or older" and press Send again.'
 export const ROLES = ['Faculty-Staff', 'Student'] as const
 export const SLOTS = ['morning', 'afternoon', 'evening'] as const
 export const MODES = ['On campus', 'Online'] as const
@@ -16,6 +24,8 @@ export interface EnquiryInput {
   preferredSlot: string
   mode: string
   consent: boolean
+  /** The visitor ticked "I confirm I am 18 or older" (1.4.6, audit F03). */
+  adult: boolean
 }
 
 export type FieldErrors = Partial<Record<keyof EnquiryInput, string>>
@@ -42,6 +52,7 @@ export function normalise(raw: Record<string, unknown>): EnquiryInput {
     preferredSlot: clean(raw.preferredSlot, 12),
     mode: clean(raw.mode, 12),
     consent: raw.consent === true || raw.consent === 'true' || raw.consent === 'on',
+    adult: raw.adult === true || raw.adult === 'true' || raw.adult === 'on',
   }
 }
 
@@ -67,5 +78,6 @@ export function validateEnquiry(v: EnquiryInput, today: Date = new Date()): Fiel
     e.message = 'Please write a short message or give your institute name.'
   }
   if (!v.consent) e.consent = 'Please tick the box to agree to the privacy notice.'
+  if (!v.adult) e.adult = 'Please tick the box to confirm you are 18 or older.'
   return e
 }

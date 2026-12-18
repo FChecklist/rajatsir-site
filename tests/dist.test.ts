@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: checks of the built pages in dist/. 1.4.6: privacy notice and llms.txt expectations follow the 18-or-older tick (audit P09-A4).
+ */
 // Runs against the real build output: `bun run build` first, then `bun test`.
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -47,9 +51,9 @@ describe('pre-rendered output', () => {
     for (const id of ['programme', 'book', 'about', 'founders', 'colleges', 'faq']) expect(html).toContain('id="' + id + '"')
   })
 
-  simple('owner order 1 Dec 2026: a slot that cannot be chosen says For Existing Clients, not Booked', () => {
+  simple('owner order 1 Dec 2026: a slot that cannot be chosen says Not open for booking, not Booked', () => {
     const src = readFileSync(new URL('../src/components/CallBooking.tsx', import.meta.url), 'utf8')
-    expect(src).toContain("s.state === 'available' ? 'Available' : 'For Existing Clients'")
+    expect(src).toContain("s.state === 'available' ? 'Available' : 'Not open for booking'")
     expect(src).not.toContain("'Booked'")
   })
   simple('owner order 1 Dec 2026 (v1.3.0): focus on West Bengal, Odisha (Orissa), Assam, Bangladesh; IST; no invented claims', () => {
@@ -224,9 +228,9 @@ describe('source component text', () => {
     expect(files).toContain('functions/_lib/booking.ts')
     expect(files.length).toBeGreaterThan(15)
   })
-  test('public/llms.txt and the built llms.txt have no "18 or older" sentence', () => {
-    expect(readFileSync('public/llms.txt', 'utf8')).not.toMatch(/18 or older/i)
-    expect(read('llms.txt')).not.toMatch(/18 or older/i)
+  test('public/llms.txt and the built llms.txt name the 18-or-older tick (1.4.6; the tick now exists on the booking form)', () => {
+    expect(readFileSync('public/llms.txt', 'utf8')).toContain('I confirm I am 18 or older')
+    expect(read('llms.txt')).toContain('I confirm I am 18 or older')
   })
   test('no "office" wording in functions/ (mail, route and error text; the owner e-mail address is allowed)', () => {
     for (const f of walk('functions')) {
@@ -234,13 +238,13 @@ describe('source component text', () => {
       expect([f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([f, null])
     }
   })
-  test('footer has no "A product of" line; privacy notice has no unenforced age sentence and states the monthly summary push and the rate-limit counters', () => {
+  test('footer has no "A product of" line; privacy notice states the 18-or-older confirmation (1.4.6) and the monthly summary push and the rate-limit counters', () => {
     expect(readFileSync('src/components/Layout.tsx', 'utf8')).not.toContain('A product of')
     const p = readFileSync('dist/privacy.html', 'utf8')
-    expect(p).not.toContain('18 or older')
+    expect(p).toContain('18 or older')
     expect(p).toContain('IT Services central ledger')
     expect(p).toContain('renewed at most once a day')
-    expect(p).toContain('hashed connection address')
+    expect(p).toContain('keyed hash of your connection address') // 1.4.6 wording
     expect(p).not.toContain('renewed on each visit')
     expect(p).toContain('Rate-limit counters')
   })

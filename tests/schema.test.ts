@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: first-use schema tests. 1.4.6: the test database answers the column check (PRAGMA table_info) that adds the 18-or-older column.
+ */
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { SCHEMA_SQL, ensureSchema } from '../functions/_lib/schema'
@@ -20,7 +24,7 @@ describe('first-use schema', () => {
   test('creates the tables on an empty database, and running it again changes nothing', async () => {
     const { Database } = await import('bun:sqlite')
     const raw = new Database(':memory:')
-    const stmt = (sql: string) => ({ run: () => raw.query(sql).run() })
+    const stmt = (sql: string) => ({ run: () => raw.query(sql).run(), all: () => ({ results: raw.query(sql).all() }) })
     const db = { prepare: (s: string) => stmt(s), batch: async (xs: { run: () => void }[]) => xs.forEach((x) => x.run()) }
     const env = { DB: db } as never
     await ensureSchema(env)
@@ -55,5 +59,25 @@ describe('first-use schema', () => {
     } finally {
       globalThis.fetch = real
     }
+  })
+  // 1.4.6 (audit P09-A2 M-04): two first requests can both add the column; the second gets "duplicate column" and must not fail.
+  test('two first requests racing to add the 18-or-older column: the second one is fine', async () => {
+    const added = new Set<string>()
+    const db = {
+      prepare: (sql: string) => ({
+        run: async () => {
+          if (sql.startsWith('ALTER')) {
+            const t = sql.split(' ')[2]!
+            if (added.has(t)) throw new Error('duplicate column name: adult_confirmed_at')
+            added.add(t)
+          }
+          return { success: true }
+        },
+        all: async () => ({ results: [] }), // this instance still sees the column missing
+      }),
+      batch: async () => [],
+    }
+    await expect(ensureSchema({ DB: db } as never)).resolves.toBeUndefined()
+    expect(added.size).toBe(2)
   })
 })

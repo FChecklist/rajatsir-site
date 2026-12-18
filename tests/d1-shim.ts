@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: shared test helpers (a real SQLite database for the handlers). 1.4.6: the sample enquiry ticks the 18-or-older box.
+ */
 // Test boundary: a real SQLite database (bun:sqlite) running the real migration file,
 // exposed through the small part of the D1 API the handlers use.
 import { Database } from 'bun:sqlite'
@@ -9,7 +13,8 @@ class Stmt {
   private args: unknown[] = []
   constructor(private db: Database, private sql: string) {}
   bind(...a: unknown[]) { this.args = a; return this }
-  async run() { this.db.query(this.sql).run(...(this.args as never[])); return { success: true } }
+  // Like D1: run() reports how many rows changed, so a conditional UPDATE can tell whether it won.
+  async run() { const r = this.db.query(this.sql).run(...(this.args as never[])); return { success: true, meta: { changes: r.changes } } }
   async first<T>() { return (this.db.query(this.sql).get(...(this.args as never[])) as T) ?? null }
   async all<T>() { return { results: this.db.query(this.sql).all(...(this.args as never[])) as T[] } }
   exec() { this.db.query(this.sql).run(...(this.args as never[])) }
@@ -50,6 +55,7 @@ export const GOOD = {
   role: 'Faculty-Staff',
   message: 'Please call about a campus workshop.',
   consent: true,
+  adult: true, // 1.4.6: the "18 or older" tick is required
 }
 
 export const NOW_MS = Date.parse('2026-10-23T10:00:00Z')

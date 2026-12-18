@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the list of pages and their titles and descriptions. 1.4.6: the thank-you description says the message is saved (no promise of a reply).
+ */
 import type { ReactElement } from 'react'
 import { HomeSimple } from './pages/HomeSimple'
 import { LegalPosition, NotFound, Offline, Privacy, Terms, ThankYou } from './pages/Misc'
@@ -46,7 +50,7 @@ export const ROUTES: Route[] = [
     path: '/thank-you',
     file: 'thank-you.html',
     title: 'Thank you | Rajat Sir',
-    description: 'Your message has reached Rajat Sir.',
+    description: 'Your message is saved.',
     noindex: true,
     element: () => <ThankYou />,
   },
