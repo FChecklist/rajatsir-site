@@ -25,7 +25,7 @@
 
 ## Phase 6 Audit, test, gap fix, test
 - [x] Unit/integration: **176 pass, 0 fail** (`evidence/bun-test-all.txt`); typecheck clean (`evidence/typecheck.txt`).
-- [ ] Seen-to-fail: `scripts/mutation-check.mjs` plants 19 breaks and expects a failing test for each. The result is in the CI run log named in CHANGELOG.md (1.4.6), not in a saved file.
+- [x] Seen-to-fail: `scripts/mutation-check.mjs` plants 19 breaks; all 19 were caught by a failing test in CI run 50623854266 (CHANGELOG.md, 1.4.6). No saved output file.
 - [x] Browser tests on the real Functions + local D1: **6 of 6 pass** (`evidence/playwright-e2e.txt`): both sign-in options, enquiry stored + mailed, booking gate and polite failure, in-page anchors, axe (WCAG 2 A/AA/2.1 AA: no serious or critical).
 - [x] Gaps found by the audit and fixed (each with a test or a recorded measurement): public bank details removed; duplicate form ids (a real accessibility bug) fixed; Turnstile loading race fixed; hero layout shift CLS 0.17 found with a recorder and fixed; `content-visibility` broke in-page links (found on the live site) and was narrowed; form pressed before it woke up could submit natively (put details in the address bar): submit guard added; privacy notice updated for sign-in cookie and college forms; first-use table creation added because the deploy token has no D1 rights.
 - [x] Security review: `docs/SECURITY.md` (threat table + what is not covered).
