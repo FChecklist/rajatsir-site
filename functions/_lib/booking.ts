@@ -41,7 +41,6 @@ export function renderBookerMail(v: BookingInput, ref: string): { subject: strin
     'Please keep your phone with you at that time.',
     '',
     'No payment has been taken.',
-    'Questions: reply to this e-mail.',
     '',
     'Rajat Sir, Startup Coach',
   ]

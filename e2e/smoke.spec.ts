@@ -88,7 +88,7 @@ test('sign-in LINK works too, and the browser stays signed in after a reload', a
   expect(sql(`SELECT used_ms FROM email_login WHERE email='pw.link@example.com'`)[0]!.used_ms).toBeGreaterThan(0)
 })
 
-test('axe finds no serious or critical accessibility violations on the key pages', async ({ page }) => {
+test('axe finds no serious or critical accessibility violations on the home page', async ({ page }) => {
   for (const path of ['/']) {
     await page.goto(path)
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()

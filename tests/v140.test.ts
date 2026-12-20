@@ -1,5 +1,5 @@
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
-// rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
+// rupee sign, no we/our/us, 44 px footer links, footer version, Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
@@ -113,7 +113,7 @@ describe('RS-7: home wording', () => {
     expect(LLMS()).toContain(`"${HEADING}"`)
     expect(visible('index.html')).toContain('The programme is focused on startup founders')
   })
-  test('1.4.5.1: the home page has no WhatsApp link (the prefilled-line check moved to tests/draft-legal-removed.test.ts)', () => {
+  test('1.4.5.1: the home page has no WhatsApp link (wa.me)', () => {
     expect(raw('index.html')).not.toMatch(/wa\.me/)
   })
   test('the heading that said "Where we focus" now says "Who the programme is for"', () => {
@@ -202,7 +202,7 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(notes()).not.toContain('₹')
     expect(notes()).toContain('India')
   })
-  test('the booking button is followed by one line with a Privacy link AND a Terms link (so "a link sits under the booking button" is true), and no agree box', () => {
+  test('the booking form has no link to the draft Privacy or Terms pages and no agree box (1.4.5.1)', () => {
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')

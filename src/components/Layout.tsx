@@ -87,7 +87,6 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
               <p className="uft">Help</p>
               <ul>
                 <li><a href={`${ITS}/about/`}>About</a></li>
-                <li><a href={`${ITS}/contact/`}>Contact and grievance</a></li>
               </ul>
 
             </div>

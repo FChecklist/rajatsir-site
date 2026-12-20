@@ -104,12 +104,14 @@ describe('pre-rendered output', () => {
     expect(v.site).toBe('startup.rajatsir.com')
   })
 
-  test('no WhatsApp link (wa.me) and no bank or UPI account numbers are published', () => {
+  test('no WhatsApp link (wa.me), no payment-handle domain and no bank account or branch code is published', () => {
     const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
     // 1.4.5.1: the WhatsApp link is removed from every built page (src/content/site.ts no longer has it).
     expect(all).not.toMatch(/wa\.me/)
     // The bank name is built from pieces so that no search of the repository finds it as a literal.
     for (const bad of ['api.whatsapp', ['hd', 'fc'].join('')]) expect(all).not.toContain(bad)
+    // Generic UPI payment-handle domains (no owner value is written here): a handle such as name@<bank-or-wallet> is not published.
+    expect(all.match(/@(paytm|ybl|upi|okhdfcbank|okicici|oksbi|okaxis|axl|ibl)\b/)?.[0] ?? null).toBeNull()
     expect(all.match(/\b\d{14}\b/)?.[0] ?? null).toBeNull() // no 14-digit bank account number
     expect(all.match(/\b[a-z]{4}0[a-z0-9]{6}\b/)?.[0] ?? null).toBeNull() // no bank branch (IFSC) code
   })

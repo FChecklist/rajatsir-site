@@ -113,13 +113,14 @@ describe('1.4.5.1: no visible claim relies on the unapproved drafts, and no plac
     }
   })
 
-  test('version.json says the hotfix is not deployed and carries no number of days', () => {
-    const v = JSON.parse(readFileSync('public/version.json', 'utf8')) as { status: string; notes: string }
-    expect(v.status).toContain('not deployed')
+  test('version.json names version 1.4.5.1 and carries no number of days', () => {
+    const v = JSON.parse(readFileSync('public/version.json', 'utf8')) as { version: string; status: string; notes: string }
+    expect(v.version).toBe('1.4.5.1')
+    expect(v.status).toContain('1.4.5.1')
     expect(v.notes).not.toMatch(/\b\d+ days\b/)
   })
 
-  test('no built page shows approval-pending, TODO, lorem or [insert placeholder text (4 strings)', () => {
+  test('no built page shows approval-pending, TODO, lorem or [insert placeholder text (five patterns)', () => {
     for (const f of readdirSync('dist').filter((n) => n.endsWith('.html'))) {
       const html = readFileSync(join('dist', f), 'utf8')
       expect([f, html.match(/owner to approve|to be approved|TODO|lorem ipsum|\[insert/i)?.[0] ?? null]).toEqual([f, null])

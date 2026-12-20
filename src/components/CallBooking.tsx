@@ -1,5 +1,5 @@
 /**
- * Project: RAJATSIR (rajatsir-site) | Version: 1.4.3 | Change ID: PR #20 (copy/remove-price-payment-no-product) | Date: 2026-12-14
+ * Project: RAJATSIR (rajatsir-site) | Version: 1.4.5.1 | Change ID: CHG-P09-20261220-001 (PR 27, hotfix) | Date: 2026-12-20
  * Purpose: the booking calendar and form of the one-page home. A visitor picks a free day, verifies an e-mail, gives name, mobile and project line,
  * and sends a request for the 1st discussion. Rajat Sir then calls on the mobile number. No price and no payment appear here.
  */
