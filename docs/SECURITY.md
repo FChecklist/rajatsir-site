@@ -1,26 +1,25 @@
 # Security
 
-Scope: a static one-page site plus these Functions: `POST /api/auth/start`, `POST /api/auth/verify`, `GET /api/auth/link`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/enquiry`, and the closed payment routes (`/api/checkout`, `/api/verify`, `/api/webhook`, `/api/owner/*`).
+Scope: a static one-page site plus these Functions: `POST /api/auth/start`, `POST /api/auth/verify`, `GET /api/auth/link`, `POST /api/auth/link` (the Confirm sign-in button), `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/enquiry`, and the closed payment routes (`/api/checkout`, `/api/verify`, `/api/webhook`), plus the owner routes under `/api/owner/`.
+
+Round 15 (19 Dec 2026): this table was cut to the controls that were re-checked against the code. Each "Proof" column names a file, a test or a header file. Controls that were not re-checked were removed rather than kept on trust.
 
 ## Threats and mitigations
 | Threat | Mitigation | Proof |
 |---|---|---|
-| Fake or mistyped e-mail on a booking or enquiry | Booking and enquiry both need a verified e-mail session (`functions/_lib/booking.ts`, `functions/_lib/enquiry.ts`; tests in `tests/booking.test.ts` and `tests/enquiry.test.ts`). Booking is also behind the bot check as checkout is. |
-| Guessing the 6-digit code (1,000,000 combinations) | Policy not entropy: bound to one e-mail and one purpose, expires in 15 min, single use, 5 wrong tries lock it for 15 min, only an HMAC is stored, constant-time compare, new request replaces the old code | passcode and sign-in tests; mutations "never expires / replayed / no lockout / hash unbound" caught |
-| Sign-in link abuse | 24-byte random token, stored hashed, expires with the code, single use (also burns the code), `next` limited to three section names (no open redirect) | link tests; mutations "reusable" and "redirects anywhere" caught |
-| Mail bombing through "E-mail me the code" | Turnstile (fails closed), honeypot, 3 per e-mail, 10 per IP-hash and 300 overall per hour | start tests |
-| Forged or stolen session | HMAC-signed cookie (`AUTH_SECRET`), HttpOnly, SameSite=Lax, Secure on https, 400-day life renewed on use; wrong secret, tampered or expired cookie rejected | session tests; mutations "signature not checked / expiry ignored" caught |
-| Raw IP exposure | Never stored or logged: daily-rotating salted HMAC only (rate limits and audit) | tests: IP hash stable in a day, rotates next day, raw IP absent from every column |
-| Mail header injection / HTML in mail | Subject has newlines stripped; all mail is plain text | tests; mutations caught |
-| Payment tampering | Closed since 1.4.1: no payment route answers except 410, so nothing is charged | tests/payment-switch.test.ts |
-| Clickjacking, sniffing, third-party script | `_headers`: CSP (scripts only from this site + Cloudflare Turnstile, and the Turnstile frame is the only frame allowed), `X-Frame-Options: DENY`, `nosniff`, strict referrer, restrictive Permissions-Policy. Inline CSS allowed by exact hash, no `unsafe-inline` | `tests/dist.test.ts` forbids trackers/libraries; CSP built by `scripts/prerender.mjs` |
-| Pressing a form before its code has loaded | A submit guard stops a native submit (which would put details in the address bar) until the form is live | e2e |
-| Secret leakage | No secrets in git. Production secrets via `wrangler pages secret put`. `.dev.vars` is git-ignored | `.gitignore`, runbook |
+| Fake or mistyped e-mail on a booking or enquiry | Booking and enquiry need a verified e-mail session. Booking needs a session that was created after the bot check on the sign-in step. | `functions/_lib/booking.ts`, `functions/_lib/enquiry.ts`; `tests/booking.test.ts`, `tests/enquiry.test.ts` |
+| Guessing the 6-digit code | The code is bound to one e-mail address, expires after 15 minutes, works once, and only an HMAC of it is stored. After five wrong tries the code is locked, and the lock is cleared only when a new code is requested. | `functions/_lib/passcode.ts`, `functions/_lib/auth.ts` (verify route); `tests/auth.test.ts` ("expires after 15 minutes", "5 wrong tries lock the code") |
+| Sign-in link abuse | The link carries a random token that is stored only as a hash. It works once and expires with the code. `GET` only reads the link; the sign-in happens on the `POST` button, which checks the Origin or Sec-Fetch-Site header and a value set on the confirm page. | `functions/_lib/auth.ts` (link and confirm routes); `tests/auth.test.ts` |
+| Mail bombing through "E-mail me the code" | Turnstile check on the start step, plus per-address, per-mailbox and global limits on starts. The Turnstile check gives up after 5 seconds. | `functions/_lib/auth.ts` (start route, global key `auth:all`); `functions/_lib/security.ts:30` (5 s timeout) |
+| Forged or stolen session | The sign-in cookie is signed with a server secret, so a changed cookie is rejected. It is not encrypted. | `functions/_lib/session.ts`; `tests/auth.test.ts` |
+| Raw IP exposure | The raw connection address is not stored. A salted hash that changes each day is stored instead. | `functions/_lib/security.ts:15-17` (`hashIp`) |
+| Clickjacking, sniffing, referrer leaks | Response headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a referrer policy, and a Content-Security-Policy that allows scripts and frames only from this site and Cloudflare Turnstile. | `public/_headers` |
+| Payment tampering | The payment routes refuse every request, so no payment can be taken from this site. | `tests/payment-switch.test.ts` |
+| Secret leakage | Secret values are not in git. Production secrets are set in Cloudflare by name. `.dev.vars` is git-ignored. | `.gitignore`; `docs/DEPLOY-RUNBOOK.md` |
 
 ## Not covered (be aware)
-- **Sign-in link on another device:** the link works in any browser (so a code request can be finished on a phone). Anyone who is given someone else's live link (not just the code) within 15 minutes could sign in as that address. Binding the link to the requesting browser would remove this and break the phone case; left as is, short expiry is the control.
-- Rate limits are per IP-hash; many IPs can send more. Global per-hour caps and Turnstile bound it.
-- Turnstile, Cloudflare and Resend are third parties that see data in transit (named in the Privacy Notice).
-- Historic (2 Dec 2026): the Rs 1 "Test a payment" link and the real Razorpay payment were **not** exercised end to end by this session (card/UPI entry is owner-only); payment code is tested with a stand-in for Razorpay.
-- Local D1 is SQLite emulation; production D1 is SQLite-compatible, not byte-identical.
-- No automated dependency scanning is configured.
+- **Sign-in link on another device:** the link works in any browser, so a code request can be finished on a phone. Anyone who is given someone else's live link within its short life could sign in as that address. Short expiry is the control.
+- Rate limits are per connection address (hashed) and per mailbox. Many addresses can together send more than one address can.
+- Turnstile, Cloudflare, Resend and Google (the owner's mailbox) are third parties that see data in transit (named in the Privacy Notice).
+- Local D1 is an SQLite emulation; production D1 is SQLite-compatible, not byte-identical.
+- Known limits of the sign-in and booking limits are listed in `CHANGELOG.md` under "Known limits" (each marked unticketed).

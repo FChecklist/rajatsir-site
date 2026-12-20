@@ -25,7 +25,7 @@ async function askForCode(page: Page, email: string, scope = '#contact') {
   const area = page.locator(scope)
   await area.getByLabel('Your e-mail').fill(email)
   await area.getByRole('button', { name: 'E-mail me the code' }).click()
-  await expect(area.getByText('We sent an e-mail to')).toBeVisible({ timeout: 45_000 }) // the bot check is a real network call
+  await expect(area.getByText('An e-mail was sent to')).toBeVisible({ timeout: 45_000 }) // the bot check is a real network call
 }
 
 test('home is one page; legacy URLs redirect; no WhatsApp', async ({ page }) => {
@@ -70,7 +70,7 @@ test('college enquiry: e-mail is verified with the 6-digit code, then the reques
   const rows = sql(`SELECT name, email, institute, email_status FROM enquiries WHERE email='pw.college@example.com'`)
   expect(rows.length).toBe(1)
   expect(rows[0]).toMatchObject({ name: 'Playwright Test', institute: 'Test Institute', email_status: 'stub' })
-  expect(lastMail('rajatsiroffice@gmail.com').body).toContain('Smoke test message')
+  expect(lastMail('owner@example.test').body).toContain('Smoke test message')
 })
 
 test('sign-in LINK works too, and the browser stays signed in after a reload', async ({ page }) => {

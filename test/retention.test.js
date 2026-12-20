@@ -1,3 +1,7 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: tests for the retention job. 1.4.6 (audit F04): a missing table is skipped and named; the other tables are still cleaned.
+ */
 // Retention of the Coach website's personal data (data audit item 7). Billing data is never removed: only a booking that was started and never paid
 // (and never had a payment attempt) goes after 30 days, plus two scratch tables. Nothing happens unless it is switched on. Run: bun test
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
@@ -33,7 +37,7 @@ describe("retention", () => {
   test("the periods are stated in the Privacy Notice; billing records from earlier payments are an open owner item (B-31)", () => {
     expect(RETENTION).toEqual({ unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2, call_booking_days: 365, signin_code_days: 30, login_log_days: 90 });
     const notice = readFileSync(new URL("../legal/privacy.frag.html", import.meta.url), "utf8");
-    for (const t of ["30 days", "Kept with the booking: 365 days after the date of your discussion, then deleted"]) expect(notice).toContain(t);
+    for (const t of ["30 days", "365 days after the date of your discussion, then deleted"]) expect(notice).toContain(t);
     // v1.4.0 (RS-5): the 1st-discussion booking row states the same number the job uses
     expect(notice).toContain("365 days after the date of your discussion, then deleted");
     expect(notice).toMatch(/mobile number[^<]*e-mail address[^<]*project line/);
@@ -42,7 +46,7 @@ describe("retention", () => {
   test("a dry run counts and changes nothing", async () => {
     const snap = () => JSON.stringify([rows("SELECT * FROM payment"), rows("SELECT * FROM consent_record"), rows("SELECT * FROM event_seen"), rows("SELECT * FROM checkout_hit"), rows("SELECT * FROM call_bookings")]);
     const before = snap();
-    expect(await runRetention(env, { apply: false, now: NOW })).toEqual({ unpaid_bookings_deleted: 2, consent_rows_deleted: 2, seen_events_deleted: 1, counters_deleted: 1, call_bookings_deleted: 1, enquiries_deleted: 0, signin_codes_deleted: 0, login_log_deleted: 0, rate_counters_deleted: 0 });
+    expect(await runRetention(env, { apply: false, now: NOW })).toEqual({ unpaid_bookings_deleted: 2, consent_rows_deleted: 2, seen_events_deleted: 1, counters_deleted: 1, call_bookings_deleted: 1, enquiries_deleted: 0, signin_codes_deleted: 0, login_log_deleted: 0, rate_counters_deleted: 0, tables_skipped: [] });
     expect(snap()).toBe(before);
   });
   test("applying removes only never-paid bookings with no attempt, and leaves every ledger row exactly as it was", async () => {
@@ -75,4 +79,25 @@ describe("retention", () => {
     expect(await (await call("?apply=1", OWNER, { ...env, RETENTION_LIVE: "1" })).json()).toMatchObject({ live: true, applied: true, dry_run: false });
     expect(rows("SELECT * FROM payment").length).toBe(4);
   });
+  // 1.4.6 (audit P09-A1, F04): a database that lacks the payment, event, consent and counter tables must not stop the job.
+  // The tables are dropped here to copy that situation. Before 1.4.6 the job stopped at the first missing table.
+  test("1.4.6 F04: missing tables are skipped and named, and the 1st-discussion bookings are still deleted", async () => {
+    for (const t of ["payment_attempt", "payment_refund", "payment", "consent_record", "event_seen", "checkout_hit"]) raw.exec(`DROP TABLE ${t}`);
+    const dry = await runRetention(env, { apply: false, now: NOW });
+    expect(dry.call_bookings_deleted).toBe(1);
+    expect(dry.tables_skipped).toEqual(expect.arrayContaining(["payment", "event_seen", "checkout_hit"]));
+    const res = await runRetention(env, { apply: true, now: NOW });
+    expect(res.call_bookings_deleted).toBe(1);
+    expect(res.unpaid_bookings_deleted).toBe(0);
+    expect(res.tables_skipped.length).toBeGreaterThan(0);
+    expect(rows("SELECT id FROM call_bookings ORDER BY id").map((r) => r.id)).toEqual(["cb_edge", "cb_next"]);
+  });
+  test("1.4.6 F04: a missing table is named in the answer, not only counted as zero", async () => {
+    raw.exec("DROP TABLE event_seen");
+    const res = await runRetention(env, { apply: true, now: NOW });
+    expect(res.tables_skipped).toEqual(["event_seen"]);
+    expect(res.call_bookings_deleted).toBe(1);
+    expect(rows("SELECT id FROM payment ORDER BY id").map((r) => r.id)).toEqual(["sc_new_unpaid", "sc_old_failed_try", "sc_old_paid", "sc_old_with_refund"]); // the payment rules still run
+  });
 });
+

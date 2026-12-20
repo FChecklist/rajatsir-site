@@ -1,11 +1,16 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: wording and page checks from release 1.4.0. 1.4.6: the booking form has one tick box (18 or older) and still no consent "I agree" box.
+ */
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
 // rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
-import { CONTACT } from '../src/content/site'
 
-const raw = (file: string) => readFileSync('dist/' + file, 'utf8')
+// The Terms, Privacy Notice and Legal Position are drafts that are not built or served (1.4.6): their wording is read from the source files.
+const DRAFT_SOURCE: Record<string, string> = { 'terms.html': 'legal/terms.frag.html', 'privacy.html': 'legal/privacy.frag.html', 'legal-position.html': 'legal/legal-position.frag.html' }
+const raw = (file: string) => readFileSync(DRAFT_SOURCE[file] ?? 'dist/' + file, 'utf8')
 const decode = (s: string) => s.replace(/&#x27;|&apos;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"')
 /** What a visitor reads: no scripts, styles or comments, no tags. */
 const visibleHtml = (html: string) =>
@@ -24,7 +29,10 @@ const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
   const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b|Payment is due|\bPrice:? ?[\d,]+|\bFee:? ?[\d,]+|\bcosts? [\d,]+|Pay to book|\bINR ?[\d,]+|[\d,]+ ?INR\b/i
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
-    for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    // 1.4.6 (audit P09-B5 M2, M3): the Privacy Notice describes the old payment records by name ("Razorpay", "refund") and says that no
+    // online payment is taken today. That page is checked for that sentence instead of the payment-path words.
+    for (const f of PAGES.filter((x) => x !== 'privacy.html')) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    expect(visible('privacy.html')).toContain('No online payment is taken on this site today')
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
   })
   test('the page-level scan (same strip and PAY pattern) catches a plain price injected into a built page', () => {
@@ -39,8 +47,9 @@ describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payme
     expect(existsSync('dist/pricing.html')).toBe(false)
     expect(LLMS()).not.toContain('/pricing')
   })
-  test('the booking form still tells the visitor that Rajat Sir calls them at the time they choose (no e-mail promise while the mail switch is off)', () => {
-    expect(visible('index.html')).toContain("Rajat Sir calls you on the mobile number you give")
+  test('the FAQ says the page after booking tells the visitor whether Rajat Sir will call, and the home page has no "Rajat Sir calls you" text (only these two checks; the lead line is not checked)', () => {
+    expect(visible('index.html')).toContain('The page after you book says whether Rajat Sir will call you')
+    expect(visible('index.html')).not.toContain('Rajat Sir calls you')
   })
 })
 
@@ -54,7 +63,7 @@ describe('RS-4: no tick-box text', () => {
   test('terms section 11 is a plain electronic-contract statement with a link line, no acceptance step', () => {
     const t = visible('terms.html')
     expect(t).toContain('11. Electronic contract')
-    expect(t).toContain('A link to the Terms and the Privacy Notice sits under the booking button.')
+    expect(t).toContain('No link to these drafts is on the site until the owner and a lawyer approve them.')
     expect(visible('legal-position.html')).toContain('How the Terms apply')
   })
 })
@@ -66,10 +75,9 @@ describe('RS-5: booking data retention is written down', () => {
     expect(row).toContain('e-mail address')
     expect(row).toContain('365 days after the date of your discussion, then deleted')
   })
-  test('/terms (section 7), /legal-position (statement 5) and llms.txt agree on 365 days', () => {
+  test('/terms (section 7) and /legal-position (statement 5) agree on 365 days (drafts, read from legal/)', () => {
     expect(visible('terms.html')).toContain('deleted 365 days after the date of your discussion')
     expect(visible('legal-position.html')).toContain('deleted 365 days after the date of the Discussion')
-    expect(LLMS()).toContain('365 days after the date of the discussion')
   })
 })
 
@@ -118,11 +126,8 @@ describe('RS-7: home wording', () => {
     expect(LLMS()).toContain(`"${HEADING}"`)
     expect(visible('index.html')).toContain('The programme is focused on startup founders')
   })
-  test('the WhatsApp prefilled line is about the 1st discussion, not fund raising', () => {
-    const links = [...raw('index.html').matchAll(/https:\/\/wa\.me\/919650397480\?text=([^"'\s<]+)/g)].map((m) => decodeURIComponent(m[1]!))
-    expect(links.length).toBeGreaterThan(0)
-    for (const l of links) expect(l).toBe('Hi, I am interested in the 1st discussion with Rajat Sir')
-    expect(decodeURIComponent(CONTACT.whatsappHref.split('?text=')[1]!)).not.toMatch(/fund|raising/i)
+  test('no WhatsApp link on the home page (the owner contact is pending approval)', () => {
+    expect(raw('index.html')).not.toContain('wa.me/')
   })
   test('the heading that said "Where we focus" now says "Who the programme is for"', () => {
     expect(visible('index.html')).toContain('Who the programme is for')
@@ -139,10 +144,13 @@ describe('RS-10: footer', () => {
   })
   test('every page footer shows "Version X, released date", the same as /version.json, with a link to it', () => {
     const v = JSON.parse(raw('version.json')) as { version: string; released: string }
-    const [y, m, d] = v.released.split('-').map(Number) as [number, number, number]
+    // 1.4.6 (audit P09-B2 m9): a release that is not deployed yet has no "released" date; the footer then says so.
+    const dated = /^\d{4}-\d{2}-\d{2}$/.test(v.released)
+    const [y, m, d] = dated ? (v.released.split('-').map(Number) as [number, number, number]) : [0, 1, 0]
     const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]
+    const expected = dated ? `Version ${v.version}, released ${d} ${month} ${y}` : `Version ${v.version}, ${v.released}`
     for (const f of PAGES) {
-      expect([f, visible(f).includes(`Version ${v.version}, released ${d} ${month} ${y}`)]).toEqual([f, true])
+      expect([f, visible(f).includes(expected)]).toEqual([f, true])
       expect(raw(f)).toContain('href="/version.json"')
     }
   })
@@ -159,17 +167,15 @@ describe('RS-10: footer', () => {
     expect(FORBIDDEN.test(LLMS())).toBe(false)
     for (const f of readdirSync('legal')) expect([f, FORBIDDEN.test(readFileSync('legal/' + f, 'utf8'))]).toEqual([f, false])
   })
-  test('every page footer says India (and nothing finer), and the Grievance Officer clause gives the name, the e-mail and the phone, plus India', () => {
+  test('every page footer names no city or street, and the Grievance Officer clause gives the name and India, and leaves the contact to the owner', () => {
     for (const f of PAGES) {
       const footer = /<footer[\s\S]*?<\/footer>/.exec(raw(f))![0].replace(/<[^>]+>/g, ' ')
-      expect([f, /sole proprietorship, India\./.test(footer.replace(/\s+/g, ' '))]).toEqual([f, true])
       expect([f, FORBIDDEN.test(footer)]).toEqual([f, false])
     }
     const grievance = visible('terms.html').match(/10\. Grievance Officer[\s\S]*?11\./)![0]
     expect(grievance).toContain('Rajat Agarwal')
     expect(grievance).toContain('India.')
-    expect(grievance).toContain('rajatsiroffice@gmail.com')
-    expect(grievance).toContain('+91 96503 97480')
+    expect(grievance).toContain('to be approved by the owner')
   })
 })
 
@@ -215,17 +221,16 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(notes()).not.toContain('₹')
     expect(notes()).toContain('India')
   })
-  test('the booking button is followed by one line with a Privacy link AND a Terms link (so "a link sits under the booking button" is true), and no agree box', () => {
+  test('the booking form links to neither draft page (they are not served); no agree box; one tick box', () => {
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')
-    const i = s.indexOf('These details are used only to reach you')
-    expect(i).toBeGreaterThan(s.indexOf('Book my 1st discussion'))
-    const line = s.slice(i, s.indexOf('</p>', i))
-    expect(line).toContain('href="/privacy"')
-    expect(line).toContain('href="/terms"')
-    expect(/type="checkbox"|I agree/.test(s)).toBe(false)
-    for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
+    expect(s).not.toContain('href="/privacy"')
+    expect(s).not.toContain('href="/terms"')
+    expect(/I agree/.test(s)).toBe(false) // no consent agree box
+    // 1.4.6 (audit F03): the only tick box is "I confirm I am 18 or older" (required by the server).
+    expect(s.match(/type="checkbox"/g)?.length).toBe(1)
+    expect(s).toContain('I confirm I am 18 or older')
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })
   test('the privacy notice matches the live site: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {

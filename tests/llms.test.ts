@@ -1,8 +1,8 @@
 // /llms.txt: present in the built dist, honest, and not swallowed by the app page. Run `bun run build` first.
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
-import { ROUTES } from '../src/routes'
-import { SITE, CONTACT } from '../src/content/site'
+import { ROUTES, findRoute } from '../src/routes'
+import { SITE } from '../src/content/site'
 
 const txt = () => readFileSync('dist/llms.txt', 'utf8')
 
@@ -53,8 +53,8 @@ describe('llms.txt', () => {
 
   test('says nothing new: no contact details, no private routes, no promises', () => {
     const t = txt()
-    expect(t).not.toContain(CONTACT.email)
-    expect(t).not.toContain('96503')
+    expect(t).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/)
+    expect(t).not.toMatch(/(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/)
     expect(t).not.toMatch(/@|\/api\/|\/owner|\/auth|thank-you|offline/)
     expect(t).not.toMatch(/guarantee/i)
   })
@@ -80,5 +80,22 @@ describe('llms.txt', () => {
     const sw = readFileSync('dist/sw.js', 'utf8')
     expect(sw).not.toContain('llms.txt')
     expect(sw).not.toContain('createHandlerBoundToURL')
+  })
+})
+
+// 1.4.6: the Terms, Privacy Notice and Legal Position are drafts (owner and lawyer approval pending). They have no route, no built
+// file, and no entry in the sitemap or in llms.txt.
+describe('draft legal pages are not served (1.4.6)', () => {
+  const DRAFTS = ['/terms', '/privacy', '/legal-position']
+  test('each draft path resolves to the not-found page, and no built file exists for it', () => {
+    for (const p of DRAFTS) expect([p, findRoute(p).path]).toEqual([p, '/404'])
+    for (const f of ['terms.html', 'privacy.html', 'legal-position.html']) expect(existsSync('dist/' + f)).toBe(false)
+  })
+  test('the sitemap and llms.txt name none of the draft paths', () => {
+    const sm = readFileSync('dist/sitemap.xml', 'utf8')
+    for (const p of DRAFTS) {
+      expect(sm).not.toContain(p)
+      expect(txt()).not.toContain(p)
+    }
   })
 })

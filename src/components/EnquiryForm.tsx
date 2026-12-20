@@ -1,5 +1,10 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the college enquiry / appointment form. 1.4.6 (audit F03): adds the required "I confirm I am 18 or older" tick box.
+ */
 import { useEffect, useState } from 'react'
 import { MODES, ROLES, SLOTS, normalise, validateEnquiry, type EnquiryKind, type FieldErrors } from '../shared/enquiry'
+import { newerVersionNotice } from '../shared/booking'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -15,11 +20,13 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fd = new FormData(e.currentTarget)
+    const formEl = e.currentTarget // kept: the event is gone after the first await
+    const fd = new FormData(formEl)
     const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
     raw.kind = kind
     raw.email = email
     raw.consent = fd.get('consent') === 'on'
+    raw.adult = fd.get('adult') === 'on' // "I confirm I am 18 or older" (1.4.6)
     const v = normalise(raw)
     const errs = validateEnquiry(v)
     setErrors(errs)
@@ -36,19 +43,37 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: FieldErrors }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: FieldErrors; version?: string; owner_alerted?: boolean }
+      // A newer release than this page: ask for a reload (same rule as the booking form).
+      const stale = newerVersionNotice(j.version)
       if (r.ok && j.ok) {
-        window.location.assign('/thank-you')
+        // Only an answer that says the mail service accepted the message may reach the thank-you page (the thank-you page says that a sent message is saved).
+        // A filled honeypot answer has no such flag, so it never reaches that page (audit P09-B9 m-1).
+        if (j.owner_alerted === true) {
+          window.location.assign('/thank-you')
+          return
+        }
+        if (j.owner_alerted === false) {
+          // Saved: clear the form, so a second press does not send the same enquiry again by accident (a new enquiry needs new text).
+          formEl.reset()
+          setBanner(`Your enquiry is saved and the form is cleared.`)
+        } else {
+          setBanner('This could not be sent. Please try again.')
+        }
+        setStatus('idle')
         return
       }
       if (j.fields) setErrors(j.fields)
       setBanner(
-        j.error === 'rate_limited'
-          ? 'Too many requests from your network. Please try again in an hour, or write to us by e-mail.'
+        j.error === 'too_many_today'
+          ? 'This e-mail address has sent the maximum of five enquiries in the last 24 hours. Please try again later.'
+          : j.error === 'rate_limited'
+          ? 'Too many requests from your network for now. Please try again later.'
           : j.error === 'email_not_verified'
             ? 'Please verify your e-mail address again.'
-            : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
+            : 'This could not be sent. Please try again.',
       )
+      if (stale) setBanner(stale) // shown last, so the reload notice is not replaced by the generic message
       if (j.error === 'email_not_verified') setEmail(null)
       setStatus('error')
     } catch {
@@ -138,7 +163,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         )}
 
         <div className="field">
-          <label htmlFor={`${uid}-message`}>{appt ? 'Anything we should know?' : 'Leave a comment here'}</label>
+          <label htmlFor={`${uid}-message`}>{appt ? 'Anything to add?' : 'Leave a comment here'}</label>
           <textarea {...f('message')} rows={4} maxLength={2000} />
           {err('message')}
         </div>
@@ -154,10 +179,18 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
           <label className="radio">
             <input {...f('consent')} type="checkbox" />
             <span>
-              I agree that Rajat Sir may contact me about this request and store these details as described in the <a href="/privacy">privacy notice</a>.
+              I agree that Rajat Sir may contact me about this request and store these details.
             </span>
           </label>
           {err('consent')}
+        </div>
+
+        <div className="field consent">
+          <label className="radio">
+            <input {...f('adult')} type="checkbox" />
+            <span>I confirm I am 18 or older</span>
+          </label>
+          {err('adult')}
         </div>
 
         <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">

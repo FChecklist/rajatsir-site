@@ -1,7 +1,12 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: e-mail sign-in tests (6-digit code and sign-in link). 1.4.6 (audit F05): the link needs one button press; a mail scanner's GET no longer uses it up.
+ */
 import { afterEach, describe, expect, test } from 'bun:test'
-import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
+import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_LINK_LOG_PER_HOUR, LIMIT_LINK_POST_PER_IP_HOUR, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
 import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
 import { readSession } from '../functions/_lib/session'
+import { sendMail } from '../functions/_lib/mail'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
 import { makeEnv, mockNetwork, post } from './d1-shim'
 
@@ -73,6 +78,7 @@ describe('e-mail sign-in: start', () => {
     net.restore()
     net = mockNetwork()
     expect((await handleStart(post({ email: EMAIL, website: 'x' }, '1.1.1.1', { cookie: '' }, '/api/auth/start'), env, T0)).status).toBe(200)
+    expect(await (await handleStart(post({ email: EMAIL, website: 'x' }, '1.1.1.1', { cookie: '' }, '/api/auth/start'), env, T0)).json()).toEqual({ ok: false, error: 'honeypot' }) // round 16: the honeypot is not reported as a sent code
     expect((await start(env, 'not-an-email')).status).toBe(422)
     expect(sqlite.query('SELECT COUNT(*) n FROM outbox_emails').get()).toEqual({ n: 0 })
   })
@@ -117,6 +123,15 @@ describe('e-mail sign-in: the 6-digit code', () => {
     expect((await verify(env, code)).status).toBe(200)
     expect((await verify(env, code)).status).toBe(401)
   })
+  test('1.4.6 mutation check: a used code replayed 6 times gets 401 each time, never the lockout 429', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const code = codeOf(mail(sqlite))
+    expect((await verify(env, code)).status).toBe(200)
+    // Without the used-code check each replay would count as a wrong try, and the 6th would be locked (MAX_TRIES is 5).
+    for (let i = 1; i <= MAX_TRIES + 1; i++) expect((await verify(env, code, EMAIL, T0 + i)).status).toBe(401)
+  })
   test('expires after 15 minutes', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
@@ -152,19 +167,249 @@ describe('e-mail sign-in: the 6-digit code', () => {
   })
 })
 
+describe('mail fails closed without configuration (1.4.6 round 20)', () => {
+  test('with Resend set but no MAIL_FROM, nothing is sent and the answer is not_configured', async () => {
+    const realFetch = globalThis.fetch
+    let calls = 0
+    globalThis.fetch = (async () => { calls++; return new Response('{}') }) as unknown as typeof fetch
+    try {
+      const { env } = makeEnv({ RESEND_API_KEY: 're_test', MAIL_FROM: undefined, MAIL_MODE: undefined })
+      expect(await sendMail(env, 'visitor@example.test', 'Subject', 'Text', undefined, new Date(T0))).toBe('not_configured')
+      expect(calls).toBe(0)
+    } finally {
+      globalThis.fetch = realFetch
+    }
+  })
+})
+
 describe('e-mail sign-in: the link', () => {
-  test('opening the link signs in, redirects back to the page, and works once', async () => {
+  // 1.4.6 (audit P09-A1 F05; P09-B2 M2; P09-A2 M-05): the GET only shows the page; the button (POST) signs in once, and only from this site.
+  const CSRF = 'a1b2c3d4e5f6'
+  const press = (link: string, env: ReturnType<typeof makeEnv>['env'], now = T0 + 5) => {
+    const body = new URL(link).searchParams
+    body.set('n', CSRF)
+    return handleLink(
+      new Request('https://x.test/api/auth/link', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}` },
+        body: body.toString(),
+      }),
+      env,
+      now,
+    )
+  }
+  const nonceFrom = (page: Response, html: string) => ({
+    n: html.match(/name="n" value="([0-9a-f]+)"/)![1]!,
+    cookie: page.headers.get('set-cookie')!.split(';')[0]!,
+  })
+  test('the button signs in, redirects back to the page, and works once', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     await start(env)
     const link = linkOf(mail(sqlite))
-    const r = await handleLink(new Request(link), env, T0 + 5)
+    const r = await press(link, env)
     expect(r.status).toBe(302)
     expect(r.headers.get('location')).toBe('/?signin=ok#book')
     expect(r.headers.get('set-cookie')).toContain('rs_session=')
-    const again = await handleLink(new Request(link), env, T0 + 6)
+    const again = await press(link, env, T0 + 6)
     expect(again.headers.get('location')).toContain('signin=failed')
     expect(again.headers.get('set-cookie')).toBeNull()
+  })
+  test('1.4.6 F05: opening the link (GET) shows the button page, signs nobody in and does not use the link', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const page = await handleLink(new Request(link), env, T0 + 5)
+    expect(page.status).toBe(200)
+    expect(page.headers.get('content-type')).toContain('text/html')
+    expect(page.headers.get('set-cookie') ?? '').not.toContain('rs_session')
+    const html = await page.text()
+    expect(html).toContain('Confirm sign-in')
+    expect(html).toContain('action="/api/auth/link"')
+    expect((await handleLink(new Request(link), env, T0 + 6)).status).toBe(200)
+    expect((await press(link, env, T0 + 7)).headers.get('set-cookie')).toContain('rs_session=')
+  })
+  test('1.4.6 B2-M2: the button works only from this site, with the value the confirm page gave this browser', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const page = await handleLink(new Request(link), env, T0 + 5)
+    const { n, cookie } = nonceFrom(page, await page.text())
+    const post = (headers: Record<string, string>, value: string) => {
+      const body = new URL(link).searchParams
+      body.set('n', value)
+      return handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: body.toString() }), env, T0 + 6)
+    }
+    // A cross-site page: wrong origin, and the browser says cross-site. Refused, and the link is not used.
+    expect((await post({ origin: 'https://evil.example', 'sec-fetch-site': 'cross-site', cookie }, n)).status).toBe(403)
+    expect((await post({ origin: 'https://evil.example', cookie }, n)).status).toBe(403)
+    // Same site but no value from the confirm page in this browser: refused.
+    expect((await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin' }, n)).status).toBe(403)
+    expect((await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: 'rs_link_nonce=000' }, n)).status).toBe(403)
+    // Same site with the right value: signs in once.
+    const ok = await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie }, n)
+    expect(ok.status).toBe(302)
+    expect(ok.headers.get('set-cookie')).toContain('rs_session=')
+    expect((await post({ origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie }, n)).headers.get('location')).toContain('signin=failed')
+  })
+  // 1.4.6 after audit P09-B3 (M1, M2, m1). Written to fail on the head before this fix.
+  test('B3-M1: a POST with the nonce but NO Origin and NO Sec-Fetch-Site is refused, and the link is not used', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const page = await handleLink(new Request(link), env, T0 + 5)
+    const n = (await page.text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
+    const cookie = page.headers.get('set-cookie')!.split(';')[0]!
+    const body = new URL(link).searchParams
+    body.set('n', n)
+    const post = (headers: Record<string, string>) => handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', cookie, ...headers }, body: body.toString() }), env, T0 + 6)
+    expect((await post({})).status).toBe(403)
+    expect((await post({ origin: 'null' })).status).toBe(403)
+    expect((await post({ origin: 'https://evil.example' })).status).toBe(403)
+    expect((await post({ 'sec-fetch-site': 'none' })).status).toBe(403)
+    expect((sqlite.query('SELECT used_ms FROM email_login').get() as { used_ms: number }).used_ms).toBe(0)
+    expect((await post({ origin: 'https://x.test' })).status).toBe(302) // from this site: accepted
+  })
+  test('B3-M2: two requests racing with the same link: exactly one signs in; the other gets signin=failed', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    // A database that shows both requests the link as still unused (the race), then really updates the row.
+    const before = sqlite.query('SELECT * FROM email_login WHERE email=?1').get(EMAIL)
+    const racing = {
+      DB: {
+        prepare: (sql: string) => {
+          if (sql.startsWith('SELECT * FROM email_login WHERE')) return { bind: () => ({ first: async () => before }) }
+          return env.DB.prepare(sql)
+        },
+        batch: (xs: never) => env.DB.batch(xs),
+      },
+      AUTH_SECRET: env.AUTH_SECRET,
+      IP_SALT_SECRET: env.IP_SALT_SECRET,
+    } as unknown as typeof env
+    const body = new URL(link).searchParams
+    body.set('n', CSRF)
+    const req = () => new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}` }, body: body.toString() })
+    const [a, b] = await Promise.all([handleLink(req(), racing, T0 + 5), handleLink(req(), racing, T0 + 5)])
+    const cookies = [a, b].filter((r) => r.headers.get('set-cookie')).length
+    expect(cookies).toBe(1)
+    expect([a.headers.get('location'), b.headers.get('location')].filter((l) => l?.includes('signin=failed')).length).toBe(1)
+    expect(sqlite.query("SELECT COUNT(*) n FROM email_login_log WHERE event='success'").get()).toEqual({ n: 1 })
+  })
+  test('B3-m1: two tabs with the same link: the second page does not break the first tab\'s button', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const tabA = await handleLink(new Request(link), env, T0 + 5)
+    const cookieA = tabA.headers.get('set-cookie')!.split(';')[0]!
+    // The same browser opens the link in a second tab, so it sends back the cookie the first tab got.
+    const tabB = await handleLink(new Request(link, { headers: { cookie: cookieA } }), env, T0 + 6)
+    const nA = (await (await handleLink(new Request(link), env, T0 + 5)).text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
+    const nB = (await tabB.text()).match(/name="n" value="([0-9a-f]+)"/)![1]!
+    expect(nB).toBe(cookieA.split('=')[1] ?? '')
+    expect(nA).toBeDefined()
+    const body = new URL(link).searchParams
+    body.set('n', nB)
+    const r = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: cookieA }, body: body.toString() }), env, T0 + 7)
+    expect(r.status).toBe(302)
+    expect(r.headers.get('set-cookie')).toContain('rs_session=')
+  })
+  // 1.4.6 after audit P09-A4 F-A4-01: a flood of confirm POSTs writes only a few log rows and is refused over the limit.
+  test('A4-F01: 50 refused confirm POSTs from one address write at most a few log rows and get 429 after the limit', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite)).replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48)) // a link that will not work
+    const statuses: number[] = []
+    for (let i = 0; i < 50; i++) {
+      const body = new URL(link).searchParams
+      body.set('n', CSRF)
+      const r = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': '198.51.100.77' }, body: body.toString() }), env, T0 + 5)
+      statuses.push(r.status)
+    }
+    const logged = (sqlite.query("SELECT COUNT(*) n FROM email_login_log WHERE event='link-wrong'").get() as { n: number }).n
+    expect(logged).toBeLessThanOrEqual(LIMIT_LINK_LOG_PER_HOUR)
+    expect(statuses.filter((x) => x === 429).length).toBe(50 - LIMIT_LINK_POST_PER_IP_HOUR)
+    expect(statuses.filter((x) => x === 302).length).toBe(LIMIT_LINK_POST_PER_IP_HOUR)
+  })
+  // 1.4.6 after audit P09-A5 F2 / P09-B5 M1: the counter table has a hard bound, and old rows are pruned.
+  // 1.4.6 after audit P09-A6 MAJOR-1: the limits are per visitor address only. One client must not be able to lock out another address.
+  test('A6-1: 301 confirm POSTs from ONE address do not block a second address (it is refused only by its own limit, never 429 for the first)', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite)).replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48))
+    const post = (ip: string) => {
+      const body = new URL(link).searchParams
+      body.set('n', CSRF)
+      return handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': ip }, body: body.toString() }), env, T0 + 5)
+    }
+    for (let i = 0; i < 301; i++) await post('198.51.100.50')
+    const other = await post('198.51.100.51')
+    expect(other.status).toBe(302) // the other address is served (a wrong link, so "signin=failed"), not refused with 429
+    expect(other.headers.get('location')).toContain('signin=failed')
+  }, 60_000) // 60 s: this loops 301 times (one address, confirm POSTs). SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
+  test('A6-1: 700 code checks from ONE address do not block a second address', async () => {
+    const { env } = makeEnv()
+    for (let i = 0; i < 700; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.1', { cookie: '' }, '/api/auth/verify'), env, T0)
+    const r = await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.2', { cookie: '' }, '/api/auth/verify'), env, T0)
+    expect(r.status).toBe(401) // a wrong code from a fresh address: answered normally, not 429
+  }, 60_000) // 60 s: this loops 700 times (one address, code checks). SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
+  test('A6-1: many addresses: each address adds at most one counter row per window (the honest growth), and the rows are pruned later', async () => {
+    const { env, sqlite } = makeEnv()
+    for (let i = 0; i < 40; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, `198.19.0.${i + 1}`, { cookie: '' }, '/api/auth/verify'), env, T0)
+    const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'auth:v:%'").get() as { n: number }).n
+    expect(addressRows).toBe(40)
+  }, 60_000) // 60 s: this loops 40 times (40 addresses, one code check each). SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
+  test('the confirm limit answer is a readable page with a way back, not raw JSON', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    let last: Response | undefined
+    for (let i = 0; i < LIMIT_LINK_POST_PER_IP_HOUR + 1; i++) {
+      const body = new URL(link).searchParams
+      body.set('n', CSRF)
+      last = await handleLink(new Request('https://x.test/api/auth/link', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://x.test', 'sec-fetch-site': 'same-origin', cookie: `rs_link_nonce=${CSRF}`, 'CF-Connecting-IP': '198.51.100.91' }, body: body.toString() }), env, T0 + 5)
+    }
+    expect(last!.status).toBe(429)
+    expect(last!.headers.get('content-type')).toContain('text/html')
+    const html = await last!.text()
+    expect(html).toContain('Too many tries for now')
+    expect(html).toContain('href="/#book"')
+  })
+  test('A4-MINOR: the confirm page names the e-mail address being signed in', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const html = await (await handleLink(new Request(linkOf(mail(sqlite))), env, T0 + 5)).text()
+    expect(html).toContain(`Signing in as <b>${EMAIL}</b>`)
+  })
+  test('1.4.6 F05: an expired or used link shows no button, only a plain message', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const link = linkOf(mail(sqlite))
+    const expired = await (await handleLink(new Request(link), env, T0 + CODE_TTL_MS + 5)).text()
+    expect(expired).toContain('cannot be used')
+    expect(expired).not.toContain('<button')
+    await press(link, env)
+    const used = await (await handleLink(new Request(link), env, T0 + 6)).text()
+    expect(used).toContain('cannot be used')
+    expect(used).not.toContain('<button')
+  })
+  test('1.4.6 F05: a mail scanner that opens the link first does not stop the 6-digit code or the button', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const m = mail(sqlite)
+    await handleLink(new Request(linkOf(m)), env, T0 + 1) // the scanner
+    expect((await verify(env, codeOf(m), EMAIL, T0 + 2)).status).toBe(200)
   })
   test('a tampered token, wrong id, or expired link does not sign in', async () => {
     net = mockNetwork()
@@ -172,16 +417,16 @@ describe('e-mail sign-in: the link', () => {
     await start(env)
     const link = linkOf(mail(sqlite))
     const bad = link.replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48))
-    expect((await handleLink(new Request(bad), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
-    expect((await handleLink(new Request(link.replace(/id=[0-9a-f]+/, 'id=deadbeefdeadbeef')), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
-    expect((await handleLink(new Request(link), env, T0 + CODE_TTL_MS + 5)).headers.get('set-cookie')).toBeNull()
+    expect((await press(bad, env)).headers.get('set-cookie')).toBeNull()
+    expect((await press(link.replace(/id=[0-9a-f]+/, 'id=deadbeefdeadbeef'), env)).headers.get('set-cookie')).toBeNull()
+    expect((await press(link, env, T0 + CODE_TTL_MS + 5)).headers.get('set-cookie')).toBeNull()
   })
   test('signing in by the link burns the code too (one e-mail, one sign-in)', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     await start(env)
     const m = mail(sqlite)
-    await handleLink(new Request(linkOf(m)), env, T0 + 5)
+    await press(linkOf(m), env)
     expect((await verify(env, codeOf(m), EMAIL, T0 + 6)).status).toBe(401)
   })
   test('the link cannot redirect off-site: next is limited to known sections', async () => {
@@ -189,8 +434,19 @@ describe('e-mail sign-in: the link', () => {
     const { env, sqlite } = makeEnv()
     await start(env)
     const link = linkOf(mail(sqlite)).replace(/next=\w+/, 'next=//evil.test')
-    const r = await handleLink(new Request(link), env, T0 + 5)
+    const r = await press(link, env)
     expect(r.headers.get('location')).toBe('/?signin=ok#book')
+  })
+  test('1.4.6 F05: the page does not reflect anything from the address bar (no script can be injected)', async () => {
+    const page = await handleLink(new Request('https://x.test/api/auth/link?id=%22%3E%3Cscript%3E&e=a%40b.test&t=x&next=book'), makeEnv().env, T0)
+    const html = await page.text()
+    expect(html).not.toContain('<script')
+  })
+  test('1.4.6 A2-M-08: the sign-in e-mail tells the visitor to press Confirm sign-in', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    expect(mail(sqlite).body).toContain('press "Confirm sign-in"')
   })
 })
 

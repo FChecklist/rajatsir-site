@@ -1,6 +1,10 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: the one-page home. 1.4.6: the Book steps name the e-mail check and the 18-or-older tick (audit P09-A4).
+ */
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
-import { CONTACT, MARKETS } from '../content/site'
+import { MARKETS } from '../content/site'
 
 /**
  * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
@@ -96,7 +100,7 @@ export function HomeSimple() {
         <div className="wrap narrow">
           <p className="eyebrow">Who the programme is for</p>
           <h2>Founders and students of West Bengal, Odisha, Assam and Bangladesh</h2>
-          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</p>
+          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, the booking form does not take it.</p>
         </div>
       </section>
 
@@ -125,18 +129,19 @@ export function HomeSimple() {
           <h2>Book your 1st discussion</h2>
           <ol className="steps3">
             <li>Pick a day in the calendar below.</li>
-            <li>Write your name, mobile number and e-mail.</li>
-            <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
+            <li>Verify your e-mail with the 6-digit code or the sign-in link.</li>
+            <li>Write your name, mobile number and e-mail, and tick "I confirm I am 18 or older".</li>
+            <li>Press the book button. Your request is saved for the day you picked.</li>
           </ol>
           <p className="lead">
-            Book your discussion. Rajat Sir calls you on the mobile number you give, at the time you choose.
+            Book your discussion. If you book, your request is saved for the 11:00 to 11:30 AM India time (IST) slot on the day you pick. The page after you book tells you whether Rajat Sir has been alerted.
           </p>
           <Island name="call">
             <p className="small">Loading the calendar…</p>
           </Island>
           <noscript>
             <p className="banner">
-              The calendar needs JavaScript. Please message Rajat Sir on <a href={CONTACT.whatsappHref}>WhatsApp</a> or write to <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+              The calendar needs JavaScript to load. Please turn on JavaScript and reload this page.
             </p>
           </noscript>
         </div>
@@ -149,10 +154,10 @@ export function HomeSimple() {
           <dl className="qa">
             <dt>What do I get?</dt>
             <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
-            <dt>When is the call?</dt>
-            <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
+            <dt>When is the call time?</dt>
+            <dd>11:00 to 11:30 AM India time (IST), on the day you pick. That is the only time that can be booked; the other times on the calendar show as not open for booking. The page after you book says whether Rajat Sir will call you, or whether only your request is saved.</dd>
             <dt>I am in Bangladesh. What time is that for me?</dt>
-            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</dd>
+            <dd>Bangladesh time is 30 minutes ahead of India time. The time 11:00 AM IST is 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, the booking form does not take it.</dd>
           </dl>
         </div>
       </section>
@@ -160,12 +165,8 @@ export function HomeSimple() {
       <section className="section tint" id="contact">
         <div className="wrap narrow">
           <p className="eyebrow">Contact</p>
-          <h2>Write to Rajat Sir</h2>
-          <p>
-            E-mail: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-            <br />
-            WhatsApp: <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>
-          </p>
+          <h2>Book your 1st discussion</h2>
+          <p>Use the booking form above.</p>
         </div>
       </section>
     </>

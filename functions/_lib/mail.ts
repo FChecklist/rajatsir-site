@@ -1,8 +1,6 @@
 import type { Env } from './env'
 import type { EnquiryInput } from '../../src/shared/enquiry'
 
-export const DEFAULT_OWNER = 'rajatsiroffice@gmail.com'
-export const DEFAULT_FROM = 'Rajat Agarwal, Startup Coach <coaching@veridian-aios.com>'
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').slice(0, 120)
 
 export type MailResult = 'sent' | 'stub' | 'not_configured' | 'failed'
@@ -13,6 +11,8 @@ export type MailResult = 'sent' | 'stub' | 'not_configured' | 'failed'
  */
 export async function sendMail(env: Env, to: string, subject: string, text: string, replyTo: string | undefined, now: Date): Promise<MailResult> {
   const subj = oneLine(subject)
+  // No default sender (1.4.6 round 20): with Resend configured, nothing is sent until MAIL_FROM is set.
+  if (env.RESEND_API_KEY && !env.MAIL_FROM) return 'not_configured'
   if (!env.RESEND_API_KEY) {
     if (env.MAIL_MODE !== 'stub') return 'not_configured'
     await env.DB.prepare('INSERT INTO outbox_emails (to_addr, subject, body, created_at) VALUES (?1,?2,?3,?4)').bind(to, subj, text, now.toISOString()).run()
@@ -23,7 +23,7 @@ export async function sendMail(env: Env, to: string, subject: string, text: stri
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: env.MAIL_FROM ?? DEFAULT_FROM,
+        from: env.MAIL_FROM,
         to: [to],
         ...(replyTo ? { reply_to: replyTo } : {}),
         subject: subj,
@@ -56,5 +56,7 @@ export function renderOwnerMail(v: EnquiryInput, id: string): { subject: string;
 
 export function sendOwnerMail(env: Env, v: EnquiryInput, id: string, now: Date): Promise<MailResult> {
   const { subject, text } = renderOwnerMail(v, id)
-  return sendMail(env, env.OWNER_EMAIL ?? DEFAULT_OWNER, subject, text, v.email, now)
+  // No owner address configured: nothing is sent (the answer says so).
+  if (!env.OWNER_EMAIL) return Promise.resolve<MailResult>('not_configured')
+  return sendMail(env, env.OWNER_EMAIL, subject, text, v.email, now)
 }

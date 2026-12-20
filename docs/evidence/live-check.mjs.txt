@@ -12,7 +12,7 @@ for (const id of ['founders', 'book', 'colleges', 'about', 'contact']) {
 await p.goto(B + '/#book', { waitUntil: 'load' })
 await p.waitForSelector('[data-island="booking"][data-hydrated]', { timeout: 30000 })
 console.log('booking form live; pay form hidden until e-mail verified:', await p.locator('#pay').isHidden())
-await p.locator('#book').getByLabel('Your e-mail').fill('rajatsiroffice@gmail.com')
+await p.locator('#book').getByLabel('Your e-mail').fill('<owner test address>')
 await p.locator('#book').getByRole('button', { name: 'E-mail me the code' }).click()
 await Promise.race([p.getByText('We sent an e-mail to').first().waitFor({ timeout: 60000 }), p.locator('#book .banner:not(.empty)').first().waitFor({ timeout: 60000 })])
 console.log('after the code request:', (await p.locator('#book .verify').innerText()).replace(/\s+/g, ' ').slice(0, 200))

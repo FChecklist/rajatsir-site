@@ -1,10 +1,39 @@
-// Rules for the 1st discussion (30-minute call) booking. Pure functions only (no clock, no database), so the browser,
-// the Cloudflare Function and the tests all use the very same code. Dates are Indian Standard Time (Asia/Kolkata).
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: rules for the 1st discussion (30-minute call) booking. Pure functions only (no clock, no database), so the browser,
+ * the Cloudflare Function and the tests all use the very same code. Dates are Indian Standard Time (Asia/Kolkata).
+ * 1.4.6 (audit P09-A1, F03): the visitor must tick "I confirm I am 18 or older"; the booking is refused without it.
+ */
 
 export const FIRST_OFFSET_DAYS = 31 // the wait list is 4 weeks: the first bookable date is today + 31 (India)
 export const WINDOW_DAYS = 31 // 31 dates: today+31 through today+61
 export const IST_OFFSET_MIN = 330 // UTC+05:30, no daylight saving
 export const OPEN_SLOT = '11:00' // the only slot a visitor can pick
+/** The release this code belongs to. The server sends it with every answer; a page with another version asks the visitor to reload. Keep equal to package.json. */
+export const APP_VERSION = '1.4.6'
+/** Text shown when the server runs a different release from this page (the page is out of date). */
+export const RELOAD_NOTICE = 'A newer version of this booking page is available. Please reload the page before you book.'
+/** The message for a page that is out of date and did not tick the 18-or-older box (the answer shows it under the day and time). */
+export const OLD_PAGE_HINT = 'Please reload this page, then tick "I confirm I am 18 or older" and press the button again.'
+/**
+ * Compares two dotted release numbers (for example 1.4.10 and 1.4.9): returns 1 when a is greater, -1 when a is smaller, 0 when equal.
+ * Anything that is not a number like that compares as 0 (equal), so no notice is shown for it.
+ */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  if (![...pa, ...pb].every((n) => Number.isInteger(n) && n >= 0) || pa.length !== 3 || pb.length !== 3) return 0
+  for (let i = 0; i < 3; i++) if (pa[i]! !== pb[i]!) return pa[i]! > pb[i]! ? 1 : -1
+  return 0
+}
+
+/**
+ * Returns the reload text only when the SERVER runs a newer release than this page. An older server (for example after a rollback to 1.4.5)
+ * shows nothing, because this page is then the newer one (audit P09-B5 M5).
+ */
+export function newerVersionNotice(serverVersion: unknown): string {
+  return typeof serverVersion === 'string' && compareVersions(serverVersion, APP_VERSION) > 0 ? RELOAD_NOTICE : ''
+}
 
 export interface SlotDef {
   key: string
@@ -76,6 +105,8 @@ export interface BookingInput {
   mobile: string
   email: string
   purpose: string
+  /** The visitor ticked "I confirm I am 18 or older". Required: the Terms say the service is for adults. */
+  adult: boolean
 }
 export type BookingErrors = Partial<Record<keyof BookingInput, string>>
 
@@ -104,6 +135,8 @@ export function normaliseBooking(raw: Record<string, unknown>): BookingInput {
     mobile: clean(raw.mobile, 20),
     email: clean(raw.email, 150).toLowerCase(),
     purpose: clean(raw.purpose, 200),
+    // A tick box sends "on" (or true from the JSON body). Anything else means it was not ticked.
+    adult: raw.adult === true || raw.adult === 'true' || raw.adult === 'on',
   }
 }
 
@@ -117,6 +150,8 @@ export function validateBooking(v: BookingInput, now: Date): BookingErrors {
   if (v.name.length < 2) e.name = 'Please enter your name.'
   if (!normaliseMobile(v.mobile)) e.mobile = 'Please enter an Indian 10-digit mobile number, or a Bangladesh one (+880 or 01).'
   if (!EMAIL.test(v.email)) e.email = 'Please enter a valid e-mail address.'
+  // Plain-English check: the Terms say adults only, so the visitor must confirm it before the request is sent.
+  if (!v.adult) e.adult = 'Please tick the box to confirm you are 18 or older.'
   return e
 }
 

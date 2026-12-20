@@ -1,7 +1,12 @@
+/**
+ * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
+ * Purpose: college enquiry API tests. 1.4.6 adds the 18-or-older tick test (audit F03).
+ */
 import { runRetention } from '../functions/api/_retention.js'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { handleEnquiry, LIMIT_PER_IP_PER_HOUR } from '../functions/_lib/enquiry'
+import { ENQUIRIES_PER_EMAIL_PER_DAY, handleEnquiry, LIMIT_PER_IP_PER_HOUR } from '../functions/_lib/enquiry'
+import { APP_VERSION as ENQUIRY_APP_VERSION } from '../src/shared/enquiry'
 import { hashIp } from '../functions/_lib/security'
 import { onRequest } from '../functions/api/enquiry'
 import { ASHA_COOKIE, GOOD, cookieFor, makeEnv, mockNetwork, post } from './d1-shim'
@@ -88,11 +93,12 @@ describe('contact form handler', () => {
   test('rate limit: the 6th request from one IP is blocked, another IP is still served', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
+    const other = { ...GOOD, email: 'other@college.test' } // another verified e-mail, so the per-e-mail cap does not apply
     for (let i = 0; i < LIMIT_PER_IP_PER_HOUR; i++) expect((await handleEnquiry(post(GOOD, '198.51.100.1'), env, NOW)).status).toBe(200)
     const blocked = await handleEnquiry(post(GOOD, '198.51.100.1'), env, NOW)
     expect(blocked.status).toBe(429)
     expect(blocked.headers.get('Retry-After')).toBe('3600')
-    expect((await handleEnquiry(post(GOOD, '198.51.100.2'), env, NOW)).status).toBe(200)
+    expect((await handleEnquiry(post(other, '198.51.100.2', { cookie: await cookieFor(other.email) }), env, NOW)).status).toBe(200)
     expect(count(sqlite, 'enquiries')).toBe(LIMIT_PER_IP_PER_HOUR + 1)
   })
 
@@ -102,7 +108,55 @@ describe('contact form handler', () => {
     for (let i = 0; i < LIMIT_PER_IP_PER_HOUR; i++) await handleEnquiry(post(GOOD, '198.51.100.9'), env, NOW)
     expect((await handleEnquiry(post(GOOD, '198.51.100.9'), env, NOW)).status).toBe(429)
     const later = new Date(NOW.getTime() + 61 * 60 * 1000)
-    expect((await handleEnquiry(post(GOOD, '198.51.100.9'), env, later)).status).toBe(200)
+    const second = { ...GOOD, email: 'later@college.test' } // a different e-mail: the same one is capped for a day (1.4.6)
+    expect((await handleEnquiry(post(second, '198.51.100.9', { cookie: await cookieFor(second.email) }), env, later)).status).toBe(200)
+  })
+
+  // 1.4.6 after audit P09-A6 MAJOR-5: one verified e-mail may send only a few enquiries a day, whatever addresses it uses.
+  test('one verified e-mail with rotating addresses gets at most 5 enquiries saved in a day, and no owner mail beyond that', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    const statuses: number[] = []
+    for (let i = 0; i < 40; i++) statuses.push((await handleEnquiry(post(GOOD, `203.0.113.${i + 1}`), env, NOW)).status)
+    expect(statuses.filter((x) => x === 200).length).toBe(ENQUIRIES_PER_EMAIL_PER_DAY)
+    expect(count(sqlite, 'enquiries')).toBe(ENQUIRIES_PER_EMAIL_PER_DAY)
+    const refused = await handleEnquiry(post(GOOD, '203.0.113.99'), env, NOW)
+    expect(((await refused.json()) as { error: string }).error).toBe('too_many_today')
+  })
+
+  test('1.4.6 F03: the 18-or-older tick is mandatory and the server receipt time of the tick request is stored', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    const refused = await handleEnquiry(post({ ...GOOD, adult: false }), env, NOW)
+    expect(refused.status).toBe(422)
+    expect(count(sqlite, 'enquiries')).toBe(0)
+    expect((await handleEnquiry(post(GOOD), env, NOW)).status).toBe(200)
+    expect((sqlite.query('SELECT adult_confirmed_at FROM enquiries').get() as { adult_confirmed_at: string }).adult_confirmed_at).toBe(NOW.toISOString())
+  })
+
+  // 1.4.6 after audit P09-B3 M3: a cached 1.4.5 enquiry page sends no tick. The answer must say why, under a field the old page shows, and carry the release number.
+  test('B3-M3: the old enquiry request (no tick) gets a reload hint under a field the old page shows, and a version', async () => {
+    net = mockNetwork()
+    const { env } = makeEnv()
+    const oldBody: Record<string, unknown> = { ...GOOD }
+    delete oldBody.adult
+    const r = await handleEnquiry(post(oldBody), env, NOW)
+    expect(r.status).toBe(422)
+    const j = (await r.json()) as { fields: Record<string, string>; version: string }
+    expect(j.fields.adult).toContain('18 or older')
+    const shown = j.fields.message ?? j.fields.consent ?? ''
+    expect(shown).toMatch(/reload this page/i)
+    expect(j.version).toBe(ENQUIRY_APP_VERSION)
+  })
+
+  test('A4-F02: an old enquiry page with a short comment still gets the reload hint, in front of the message', async () => {
+    net = mockNetwork()
+    const { env } = makeEnv()
+    const oldBody: Record<string, unknown> = { ...GOOD, message: 'hi', institute: '' }
+    delete oldBody.adult
+    const j = (await (await handleEnquiry(post(oldBody), env, NOW)).json()) as { fields: Record<string, string> }
+    expect(j.fields.message).toMatch(/^Please reload this page/)
+    expect(j.fields.message).toContain('Please write a short message')
   })
 
   test('consent is mandatory', async () => {
