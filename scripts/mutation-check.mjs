@@ -1,5 +1,5 @@
 // Seen-to-fail check: break the behaviour on purpose, confirm the tests catch it, revert.
-// Usage: node scripts/mutation-check.mjs   (touched files must be committed; they are restored with git checkout)
+// Usage: node scripts/mutation-check.mjs   (refuses to run if a touched file has uncommitted changes; each is restored with git checkout afterwards)
 import { readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 
@@ -24,6 +24,11 @@ const MUTATIONS = [
   ['code hash not bound to e-mail or purpose', 'functions/_lib/passcode.ts', '`${purpose}|${subject}|${secret}`', 'secret'],
   ['IP salt never rotates', 'functions/_lib/security.ts', 'const day = now.toISOString().slice(0, 10)', "const day = 'fixed'"],
 ]
+
+// The restore step is `git checkout`, which would discard uncommitted edits. So the check refuses to start if any file it edits is dirty.
+const touched = [...new Set(MUTATIONS.map((m) => m[1]))]
+const dirty = spawnSync('git', ['status', '--porcelain', '--', ...touched], { encoding: 'utf8' }).stdout.trim()
+if (dirty) { console.error('refusing to run: uncommitted changes in files this check edits:\n' + dirty); process.exit(3) }
 
 const bun = process.env.BUN ?? 'bun'
 let caught = 0

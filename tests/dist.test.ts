@@ -67,7 +67,7 @@ describe('pre-rendered output', () => {
     expect(visible.match(/\(Orissa\)/g)!.length).toBe(1)
     expect(visible).toContain('India time (IST)')
     expect(visible).toContain('Bangladesh time is 30 minutes ahead of India time')
-    expect(visible).toContain("The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.")
+    expect(visible).toContain("The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, the booking form does not take it.")
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!)
     const svc = ld['@graph'].find((n: any) => n['@type'] === 'Service')
     expect(svc.areaServed.map((a: any) => a.name)).toEqual(['West Bengal', 'Odisha', 'Assam', 'Bangladesh'])
@@ -109,9 +109,8 @@ describe('pre-rendered output', () => {
 
   test('no WhatsApp anywhere, and no bank or UPI account numbers are published', () => {
     const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
-    // Owner order 4 Nov 2026: the one approved wa.me link is allowed (its line follows the site's positioning since v1.4.0: the 1st discussion); anything else with WhatsApp is not.
-    const approved = 'https://wa.me/919650397480?text=hi%2c%20i%20am%20interested%20in%20the%201st%20discussion%20with%20rajat%20sir'
-    for (const m of all.matchAll(/https:\/\/wa\.me\/[^"'\s<]+/g)) expect(m[0]).toBe(approved)
+    // 1.4.6: the owner contact is not published, so no wa.me link is on any built page.
+    expect(all).not.toContain('wa.me/')
     // The bank name and the UPI id are built from pieces so that no search of the repository finds them as literals.
     for (const bad of ['api.whatsapp', ['hd', 'fc'].join(''), ['9650397480', 'paytm'].join('@')]) expect(all).not.toContain(bad)
     expect(all.match(/\b\d{14}\b/)?.[0] ?? null).toBeNull() // no 14-digit bank account number
@@ -240,7 +239,7 @@ describe('source component text', () => {
   })
   test('footer has no "A product of" line; privacy notice states the 18-or-older confirmation (1.4.6) and the monthly summary push and the rate-limit counters', () => {
     expect(readFileSync('src/components/Layout.tsx', 'utf8')).not.toContain('A product of')
-    const p = readFileSync('dist/privacy.html', 'utf8')
+    const p = readFileSync('legal/privacy.frag.html', 'utf8') // the draft is not built (1.4.6); its wording is read from the source
     expect(p).toContain('18 or older')
     expect(p).toContain('IT Services central ledger')
     expect(p).toContain('renewed at most once a day')

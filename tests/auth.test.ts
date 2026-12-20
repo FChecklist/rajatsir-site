@@ -122,6 +122,15 @@ describe('e-mail sign-in: the 6-digit code', () => {
     expect((await verify(env, code)).status).toBe(200)
     expect((await verify(env, code)).status).toBe(401)
   })
+  test('1.4.6 mutation check: a used code replayed 6 times gets 401 each time, never the lockout 429', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const code = codeOf(mail(sqlite))
+    expect((await verify(env, code)).status).toBe(200)
+    // Without the used-code check each replay would count as a wrong try, and the 6th would be locked (MAX_TRIES is 5).
+    for (let i = 1; i <= MAX_TRIES + 1; i++) expect((await verify(env, code, EMAIL, T0 + i)).status).toBe(401)
+  })
   test('expires after 15 minutes', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
@@ -328,19 +337,19 @@ describe('e-mail sign-in: the link', () => {
     const other = await post('198.51.100.51')
     expect(other.status).toBe(302) // the other address is served (a wrong link, so "signin=failed"), not refused with 429
     expect(other.headers.get('location')).toContain('signin=failed')
-  }, 60_000) // round 18: these loop over hundreds of requests; the default 5 s timeout made them flaky under load
+  }, 60_000) // 60 s: these loop over hundreds of requests. SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
   test('A6-1: 700 code checks from ONE address do not block a second address', async () => {
     const { env } = makeEnv()
     for (let i = 0; i < 700; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.1', { cookie: '' }, '/api/auth/verify'), env, T0)
     const r = await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.2', { cookie: '' }, '/api/auth/verify'), env, T0)
     expect(r.status).toBe(401) // a wrong code from a fresh address: answered normally, not 429
-  }, 60_000) // round 18: these loop over hundreds of requests; the default 5 s timeout made them flaky under load
+  }, 60_000) // 60 s: these loop over hundreds of requests. SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
   test('A6-1: many addresses: each address adds at most one counter row per window (the honest growth), and the rows are pruned later', async () => {
     const { env, sqlite } = makeEnv()
     for (let i = 0; i < 40; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, `198.19.0.${i + 1}`, { cookie: '' }, '/api/auth/verify'), env, T0)
     const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'auth:v:%'").get() as { n: number }).n
     expect(addressRows).toBe(40)
-  }, 60_000) // round 18: these loop over hundreds of requests; the default 5 s timeout made them flaky under load
+  }, 60_000) // 60 s: these loop over hundreds of requests. SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
   test('the confirm limit answer is a readable page with a way back, not raw JSON', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()

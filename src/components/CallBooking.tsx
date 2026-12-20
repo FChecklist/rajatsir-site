@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, newerVersionNotice, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
-import { CONTACT } from '../content/site'
+import { CONTACT_NOTE } from '../content/site'
 
 interface Day {
   date: string
@@ -104,14 +104,14 @@ export function CallBooking() {
         await load()
       } else if (j.error === 'try_again') {
         // We cannot tell whether this slot is taken, so we do not say it is. The visitor can check the calendar again.
-        setBanner('We could not confirm this request. Please refresh the calendar and check the day again. If it still does not work, write to Rajat Sir on WhatsApp.')
+        setBanner('We could not confirm this request. Please refresh the calendar and check the day again. If it still does not work, try again later.')
         await load()
       } else if (j.error === 'email-not-verified') {
         setVerified(null)
         setBanner('Please verify the e-mail address you are booking with (step 2), then press the button again.')
       } else if (j.error === 'too_many_open') {
-        setBanner('This e-mail address already has two open bookings. To book another day, write to Rajat Sir on WhatsApp or by e-mail.')
-      } else if (j.error === 'rate_limited') setBanner('We cannot take more requests for now, from your connection or in total. Please try again later, or write to Rajat Sir on WhatsApp.')
+        setBanner('This e-mail address already has two open bookings, so another cannot be saved.')
+      } else if (j.error === 'rate_limited') setBanner('We cannot take more requests for now, from your connection or in total. Please try again later.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
     } catch {
@@ -130,17 +130,17 @@ export function CallBooking() {
         </p>
         <p>Your booking number is <b>{done.ref}</b>.</p>
         {done.again ? (
-          <p>This request was already received under this booking number. To change it, write to Rajat Sir on WhatsApp with your booking number.</p>
+          <p>This request was already received under this booking number. {CONTACT_NOTE}</p>
         ) : done.ownerAlerted ? (
           <p>Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         ) : (
-          // Plain words for the visitor: no internal wording. The contacts are the ones already on this page.
+          // Plain words for the visitor: no internal wording.
           <p>
-            Your request is saved. Please also write to Rajat Sir with your booking number, on WhatsApp ({CONTACT.phoneDisplay}) or by e-mail ({CONTACT.email}), so that he knows to expect your call.
+            Your request is saved. Please keep your booking number. {CONTACT_NOTE}
           </p>
         )}
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
-        {done.purposeNotSaved ? <p>Your booking was already saved, so the project line you changed was not saved. To change it, write on WhatsApp with your booking number.</p> : null}
+        {done.purposeNotSaved ? <p>Your booking was already saved, so the project line you changed was not saved. {CONTACT_NOTE}</p> : null}
       </div>
     )
   }
@@ -148,7 +148,7 @@ export function CallBooking() {
   if (loadError) {
     return (
       <p className="banner" role="alert">
-        The calendar could not be loaded. Please refresh the page, or write to Rajat Sir on WhatsApp from the footer.
+        The calendar could not be loaded. Please refresh the page. {CONTACT_NOTE}
       </p>
     )
   }
@@ -243,7 +243,7 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 2)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">These details are used to reach you about this discussion. To limit misuse, requests are counted per e-mail address and per connection address, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
+      <p className="small">These details are used to reach you about this discussion. To limit misuse, requests are counted per e-mail address and per connection address.</p>
     </form>
   )
 }

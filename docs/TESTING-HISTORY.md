@@ -10,7 +10,7 @@ Last updated 17 Dec 2026.
 - **Registry.** Rows 63, 71, 77, 100, 101, 108 to 111 in `tests.csv` (ops-register). "Row N" means line N of that file. Row text is in master note section 10.
 - **CI source.** Per-repo GitHub Actions snapshot taken 17 Dec 2026 (`gh run list`). Counts are runs, not test cases.
 - **Audit files.** Named in master note section 16 (folder `audit-reports-p09`). Not opened for this document.
-- **Saved outputs in the repo.** `docs/evidence/` holds saved outputs (for example `bun-test-all.txt`, `playwright-e2e.txt`, `lighthouse-6-runs-final.txt`, `mutation-check.txt`). They were not opened for this document.
+- **Saved outputs in the repo.** `docs/evidence/` holds saved outputs (for example `bun-test-all.txt`, `playwright-e2e.txt`, `lighthouse-6-runs-final.txt`). They were not opened for this document.
 - **Repo's own test commands.** Section 6.
 
 ## 2. Dated test and check runs

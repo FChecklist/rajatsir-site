@@ -4,7 +4,7 @@
  */
 import type { ReactElement } from 'react'
 import { HomeSimple } from './pages/HomeSimple'
-import { LegalPosition, NotFound, Offline, Privacy, Terms, ThankYou } from './pages/Misc'
+import { NotFound, Offline, ThankYou } from './pages/Misc'
 
 export interface Route {
   path: string
@@ -24,27 +24,6 @@ export const ROUTES: Route[] = [
     description:
       'Startup coaching by Rajat Agarwal, known as Rajat Sir. Founders know what they want, still they are not able to. Why? Book your 1st discussion: a 30-minute call to review your project, deck, and where you are stuck. Focussed work on Start-up Success. For startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.',
     element: () => <HomeSimple />,
-  },
-  {
-    path: '/terms',
-    file: 'terms.html',
-    title: 'Terms and Conditions | Rajat Sir, Startup Coach',
-    description: 'Terms and Conditions for booking a 1st discussion with Rajat Sir, Startup Coach: the call, the privacy notice and the law.',
-    element: () => <Terms />,
-  },
-  {
-    path: '/legal-position',
-    file: 'legal-position.html',
-    title: 'Legal Position Statement | Rajat Sir, Startup Coach',
-    description: 'Who offers the 1st discussion with Rajat Sir, what is and is not promised, and the law that applies. Issued by IT Services by Rajat Agarwal.',
-    element: () => <LegalPosition />,
-  },
-  {
-    path: '/privacy',
-    file: 'privacy.html',
-    title: 'Privacy Notice | Rajat Sir, Startup Coach',
-    description: 'Privacy Notice for the 1st discussion booking: what is kept, why, for how long, who receives it, and your rights.',
-    element: () => <Privacy />,
   },
   {
     path: '/thank-you',

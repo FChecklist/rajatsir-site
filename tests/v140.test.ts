@@ -7,9 +7,10 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
-import { CONTACT } from '../src/content/site'
 
-const raw = (file: string) => readFileSync('dist/' + file, 'utf8')
+// The Terms, Privacy Notice and Legal Position are drafts that are not built or served (1.4.6): their wording is read from the source files.
+const DRAFT_SOURCE: Record<string, string> = { 'terms.html': 'legal/terms.frag.html', 'privacy.html': 'legal/privacy.frag.html', 'legal-position.html': 'legal/legal-position.frag.html' }
+const raw = (file: string) => readFileSync(DRAFT_SOURCE[file] ?? 'dist/' + file, 'utf8')
 const decode = (s: string) => s.replace(/&#x27;|&apos;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"')
 /** What a visitor reads: no scripts, styles or comments, no tags. */
 const visibleHtml = (html: string) =>
@@ -62,7 +63,7 @@ describe('RS-4: no tick-box text', () => {
   test('terms section 11 is a plain electronic-contract statement with a link line, no acceptance step', () => {
     const t = visible('terms.html')
     expect(t).toContain('11. Electronic contract')
-    expect(t).toContain('A link to the Terms and the Privacy Notice sits under the booking button.')
+    expect(t).toContain('No link to these drafts is on the site until the owner and a lawyer approve them.')
     expect(visible('legal-position.html')).toContain('How the Terms apply')
   })
 })
@@ -126,11 +127,8 @@ describe('RS-7: home wording', () => {
     expect(LLMS()).toContain(`"${HEADING}"`)
     expect(visible('index.html')).toContain('The programme is focused on startup founders')
   })
-  test('the WhatsApp prefilled line is about the 1st discussion, not fund raising', () => {
-    const links = [...raw('index.html').matchAll(/https:\/\/wa\.me\/919650397480\?text=([^"'\s<]+)/g)].map((m) => decodeURIComponent(m[1]!))
-    expect(links.length).toBeGreaterThan(0)
-    for (const l of links) expect(l).toBe('Hi, I am interested in the 1st discussion with Rajat Sir')
-    expect(decodeURIComponent(CONTACT.whatsappHref.split('?text=')[1]!)).not.toMatch(/fund|raising/i)
+  test('no WhatsApp link on the home page (the owner contact is pending approval)', () => {
+    expect(raw('index.html')).not.toContain('wa.me/')
   })
   test('the heading that said "Where we focus" now says "Who the programme is for"', () => {
     expect(visible('index.html')).toContain('Who the programme is for')
@@ -170,7 +168,7 @@ describe('RS-10: footer', () => {
     expect(FORBIDDEN.test(LLMS())).toBe(false)
     for (const f of readdirSync('legal')) expect([f, FORBIDDEN.test(readFileSync('legal/' + f, 'utf8'))]).toEqual([f, false])
   })
-  test('every page footer says India (and nothing finer), and the Grievance Officer clause gives the name, the e-mail and the phone, plus India', () => {
+  test('every page footer says India (and nothing finer), and the Grievance Officer clause gives the name and India, and leaves the contact to the owner', () => {
     for (const f of PAGES) {
       const footer = /<footer[\s\S]*?<\/footer>/.exec(raw(f))![0].replace(/<[^>]+>/g, ' ')
       expect([f, /sole proprietorship, India\./.test(footer.replace(/\s+/g, ' '))]).toEqual([f, true])
@@ -179,8 +177,7 @@ describe('RS-10: footer', () => {
     const grievance = visible('terms.html').match(/10\. Grievance Officer[\s\S]*?11\./)![0]
     expect(grievance).toContain('Rajat Agarwal')
     expect(grievance).toContain('India.')
-    expect(grievance).toContain('rajatsiroffice@gmail.com')
-    expect(grievance).toContain('+91 96503 97480')
+    expect(grievance).toContain('to be approved by the owner')
   })
 })
 
@@ -226,20 +223,16 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(notes()).not.toContain('₹')
     expect(notes()).toContain('India')
   })
-  test('the booking button is followed by one line with a Privacy link AND a Terms link (so "a link sits under the booking button" is true), and no agree box', () => {
+  test('the booking form links to neither draft page (they are not served); no agree box; one tick box', () => {
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')
-    const i = s.indexOf('These details are used to reach you')
-    expect(i).toBeGreaterThan(s.indexOf('Book my 1st discussion'))
-    const line = s.slice(i, s.indexOf('</p>', i))
-    expect(line).toContain('href="/privacy"')
-    expect(line).toContain('href="/terms"')
+    expect(s).not.toContain('href="/privacy"')
+    expect(s).not.toContain('href="/terms"')
     expect(/I agree/.test(s)).toBe(false) // no consent agree box
     // 1.4.6 (audit F03): the only tick box is "I confirm I am 18 or older" (required by the server).
     expect(s.match(/type="checkbox"/g)?.length).toBe(1)
     expect(s).toContain('I confirm I am 18 or older')
-    for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })
   test('the privacy notice matches the live site: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {

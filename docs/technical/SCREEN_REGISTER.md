@@ -11,9 +11,9 @@ Routes are in `src/routes.tsx`. Every page uses the same layout (`src/components
 | SCR-001 | Home (with programme, booking area, enquiry) | `/` and `/#book` | Everyone | Explain the 1st discussion and let a visitor book it | C12, C13, C14, C15 | none on load | links; booking area (see SCR-002) | UNKNOWN | tests/v140.test.ts, tests/llms.test.ts | UNKNOWN (mobile check owner item B-14) |
 | SCR-002 | Booking area (calendar, verify e-mail, details) | `/#book` (island `call`) | Everyone sees it; booking needs a verified e-mail | Choose a slot and send the request | C03, C12, C14, C15 | day, slot, name, mobile, e-mail, purpose, e-mail code | verify step (Turnstile); booking answer | UNKNOWN | tests/booking.test.ts, tests/auth.test.ts | UNKNOWN |
 | SCR-003 | Pricing (REMOVED 14 Dec 2026: no product, no price; `/pricing` answers 404) | - | - | - | - | - | - | - | tests/v140.test.ts | - |
-| SCR-004 | Terms | `/terms` | Everyone | Terms of the 1st discussion | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
-| SCR-005 | Legal position | `/legal-position` | Everyone | Legal position text | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
-| SCR-006 | Privacy notice | `/privacy` | Everyone | Privacy notice | C07, C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
+| SCR-004 | Terms (draft, not served since 1.4.6) | none | Everyone | Terms of the 1st discussion | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
+| SCR-005 | Legal position (draft, not served since 1.4.6) | none | Everyone | Legal position text | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
+| SCR-006 | Privacy notice (draft, not served since 1.4.6) | none | Everyone | Privacy notice | C07, C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
 | SCR-007 | Thank you | `/thank-you` | Everyone | Shown after an action | C13 | none | links | none | none | UNKNOWN |
 | SCR-008 | Offline page | `/offline` | Everyone (offline) | Shown when the network is off | C13 | none | none | none | none | UNKNOWN |
 | SCR-009 | Not found | `/404` and any unknown path | Everyone | Not found page | C13 | none | links | none | tests/redirects.test.ts | UNKNOWN |

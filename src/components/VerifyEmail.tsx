@@ -162,7 +162,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book', heading = '
         </form>
       ) : (
         <form onSubmit={send} noValidate>
-          <p>We e-mail you a 6-digit code and a sign-in link. Use either one. It keeps you signed in on this device.</p>
+          <p>We e-mail you a 6-digit code and a sign-in link. Use either one. It keeps you signed in in this browser.</p>
           <label htmlFor={`${uid}-email`}>Your e-mail</label>
           <input id={`${uid}-email`} type="email" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="off" spellCheck={false} placeholder="your e-mail" maxLength={150} />
           <div className="hp" aria-hidden="true">

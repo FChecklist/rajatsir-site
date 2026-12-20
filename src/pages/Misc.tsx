@@ -2,27 +2,7 @@
  * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
  * Purpose: the thank-you page after an enquiry. 1.4.6: says only that the message is saved and handed to the mail service (no promise of a reply).
  */
-import legalPosition from '../../legal/legal-position.frag.html?raw'
-import privacy from '../../legal/privacy.frag.html?raw'
-import terms from '../../legal/terms.frag.html?raw'
-import { CONTACT, ITS, SITE } from '../content/site'
-
-// The legal texts are trusted, reviewed files kept in the repository (legal/*.frag.html).
-const fill = (html: string) =>
-  html
-    .replace(/href="\/(terms|privacy|legal-position)\.html"/g, 'href="/$1"') // clean URLs on this site
-    .replace(/\{\{(\w+)\}\}/g, (_, k: string) => ({ ITS, SITE: SITE.origin, PHONE_DISPLAY: CONTACT.phoneDisplay, APP: 'https://proof-forge.pages.dev' })[k] ?? '')
-
-function Legal({ html }: { html: string }) {
-  return (
-    <section className="section">
-      <div className="wrap legaldoc" dangerouslySetInnerHTML={{ __html: fill(html) }} />
-    </section>
-  )
-}
-export const Terms = () => <Legal html={terms} />
-export const Privacy = () => <Legal html={privacy} />
-export const LegalPosition = () => <Legal html={legalPosition} />
+// The Terms, Privacy Notice and Legal Position drafts are not routed (1.4.6): they wait for owner and lawyer approval.
 
 export function ThankYou() {
   return (

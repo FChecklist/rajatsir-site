@@ -14,7 +14,6 @@ import { sessionMatches } from './session'
 import { hit } from './db'
 import { ensureSchema, fillCapKeys } from './schema'
 import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
-import { CONTACT } from '../../src/content/site'
 import { capKey } from '../../src/shared/cap-key'
 import { readLimited } from './body'
 import {
@@ -47,7 +46,7 @@ export function renderBookerMail(v: BookingInput, ref: string, ownerAlerted: boo
   // The call promise is made only when the owner's alert really went out (audit P09-A9 M-1). Otherwise the mail says the request is saved.
   const promise = ownerAlerted
     ? [`Rajat Sir will call you on ${normaliseMobile(v.mobile)}, on the day above, between 11:00 and 11:30 AM India time.`, 'Please keep your phone with you at that time.']
-    : ['Your request is saved. Please also write to Rajat Sir with your booking number, on WhatsApp or by e-mail, so that he knows to expect your call.']
+    : ['Your request is saved. Please keep your booking number.']
   const lines = [
     `Dear ${v.name},`,
     '',
@@ -56,7 +55,7 @@ export function renderBookerMail(v: BookingInput, ref: string, ownerAlerted: boo
     `Your booking number is ${ref}.`,
     '',
     'No payment has been taken.',
-    `Questions: reply to this e-mail or write on WhatsApp, ${CONTACT.phoneDisplay}.`,
+    'Questions: reply to this e-mail.',
     '',
     'Rajat Sir, Startup Coach',
   ]

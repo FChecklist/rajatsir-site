@@ -76,7 +76,7 @@ jobs:
       - name: Install on master (its own lockfile)
         working-directory: base
         run: bun install --frozen-lockfile
-      - name: Master comparison (expected 150 tests, 123 pass, 27 fail)
+      - name: Master comparison (informational: this step never fails the job; read the counts in the log)
         working-directory: base
         run: bun test test tests 2>&1 | tee master-output.txt || true
       - name: Summary of the master comparison

@@ -3,7 +3,7 @@
  * Purpose: the page header, footer and navigation. 1.4.6: the footer does not say 'released' for a release that is not deployed yet (audit P09-B2 m9).
  */
 import type { ReactNode } from 'react'
-import { CONTACT, ITS, NAV, SOCIAL } from '../content/site'
+import { CONTACT_NOTE, ITS, NAV, SOCIAL } from '../content/site'
 import versionInfo from '../../public/version.json'
 
 /** "2026-12-02" -> "2 Dec 2026". Read from public/version.json so the footer can never disagree with /version.json. */
@@ -63,11 +63,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <div>
               <p className="ufb">Rajat Sir, Startup Coach</p>
               <p>Startup coaching by Rajat Sir.</p>
-              <p>
-                <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-                <br />
-                <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>
-              </p>
+              <p>{CONTACT_NOTE}</p>
               <ul className="social">
                 {SOCIAL.map((s) => (
                   <li key={s.label}>
@@ -89,9 +85,6 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <div>
               <p className="uft">Legal</p>
               <ul>
-                <li><a href="/terms">Terms</a></li>
-                <li><a href="/legal-position">Legal position</a></li>
-                <li><a href="/privacy">Privacy</a></li>
                 <li><a href={`${ITS}/shipping/`}>Shipping and delivery</a></li>
               </ul>
             </div>

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { MODES, ROLES, SLOTS, normalise, validateEnquiry, type EnquiryKind, type FieldErrors } from '../shared/enquiry'
 import { newerVersionNotice } from '../shared/booking'
-import { CONTACT } from '../content/site'
+import { CONTACT_NOTE } from '../content/site'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -57,9 +57,9 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         if (j.owner_alerted === false) {
           // Saved: clear the form, so a second press does not send the same enquiry again by accident (a new enquiry needs new text).
           formEl.reset()
-          setBanner(`Your enquiry is saved and the form is cleared. Please also write to Rajat Sir on WhatsApp (${CONTACT.phoneDisplay}) or by e-mail (${CONTACT.email}).`)
+          setBanner(`Your enquiry is saved and the form is cleared. ${CONTACT_NOTE}`)
         } else {
-          setBanner('Sorry, we could not send this. Please try again, or write to us by e-mail.')
+          setBanner('Sorry, we could not send this. Please try again.')
         }
         setStatus('idle')
         return
@@ -67,12 +67,12 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
       if (j.fields) setErrors(j.fields)
       setBanner(
         j.error === 'too_many_today'
-          ? 'This e-mail address has sent the maximum of five enquiries in the last 24 hours. Please write to Rajat Sir on WhatsApp or by e-mail instead.'
+          ? 'This e-mail address has sent the maximum of five enquiries in the last 24 hours. Please try again later.'
           : j.error === 'rate_limited'
           ? 'Too many requests from your network for now. Please try again later, or write to us by e-mail.'
           : j.error === 'email_not_verified'
             ? 'Please verify your e-mail address again.'
-            : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
+            : 'Sorry, we could not send this. Please try again.',
       )
       if (stale) setBanner(stale) // shown last, so the reload notice is not replaced by the generic message
       if (j.error === 'email_not_verified') setEmail(null)
@@ -180,7 +180,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
           <label className="radio">
             <input {...f('consent')} type="checkbox" />
             <span>
-              I agree that Rajat Sir may contact me about this request and store these details as described in the <a href="/privacy">privacy notice</a>.
+              I agree that Rajat Sir may contact me about this request and store these details.
             </span>
           </label>
           {err('consent')}

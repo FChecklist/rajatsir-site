@@ -7,7 +7,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { SCHEMA_SQL } from '../functions/_lib/schema'
-import { CONTACT } from '../src/content/site'
 
 const read = (f: string) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 
@@ -169,8 +168,9 @@ describe('1.4.6 B5-M2 / B6 / A6: the Privacy Notice names every table and column
     expect(notice).toContain('holds your e-mail address')
     expect(notice).toContain('signed so it cannot be changed, but it is not encrypted')
   })
-  test('the notice uses the current contact details (privacy contact unchanged in this release)', () => {
-    expect(notice.toLowerCase()).toContain(CONTACT.email.toLowerCase())
+  test('the notice shows the contact placeholder, not the owner address (1.4.6)', () => {
+    expect(notice).toContain('to be approved by the owner')
+    expect(notice).not.toContain('rajatsiroffice@gmail.com')
   })
 })
 

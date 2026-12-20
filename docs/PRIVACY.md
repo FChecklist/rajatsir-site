@@ -10,7 +10,7 @@ The visitor-facing text is on the site at `/privacy` (source: `legal/privacy.fra
 | IP address | The raw address is never stored; a salted, daily-rotating hash of it is stored with bookings, enquiries and counters. Daily-rotating salted HMAC (rate limits). |
 | Consent | Unticked boxes; checked in the browser and on the server (422 without it). |
 | Cookies | One essential signed sign-in cookie (rs_session), set only after the visitor verifies an e-mail, up to 400 days, renewed when used (at most once a day), removed by "Use another e-mail" or sign-out. A 15-minute confirm-button cookie (rs_link_nonce, path /api/auth/link) is set when the sign-in page is opened. No advertising or analytics cookies. Cloudflare Turnstile may set technical cookies, which the site does not read. Razorpay cookies are not set by this site (the payment form is closed). |
-| Access / correction / export / delete | On request to rajatsiroffice@gmail.com; operator steps in `docs/DEPLOY-RUNBOOK.md`. |
+| Access / correction / export / delete | On request to the owner (contact address to be approved by the owner); operator steps in `docs/DEPLOY-RUNBOOK.md`. |
 | Processors | Cloudflare (hosting, D1, Turnstile), Cloudflare Email Sending (booking e-mails; off until the owner switches it on) and Resend (sign-in codes and enquiry mail), and Razorpay (payment provider, for payments made before payments were closed on 10 and 12 December 2026; no data is sent to it today), Google (the owner's mailbox). |
 | Tracking | None. Google Analytics from the old site is not loaded. |
 

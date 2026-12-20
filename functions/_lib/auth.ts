@@ -215,13 +215,13 @@ export async function handleLinkPage(request: Request, env: Env, now: number = D
   const nonce = /^[0-9a-f]{32}$/.test(existing) ? existing : generateToken(16)
   const body = usable
     ? `<h1 style="font-size:1.4rem">Confirm your sign-in</h1>
-<p>Press the button once to sign in to the booking page of Rajat Sir on this device.</p>
+<p>Press the button once to sign in to the booking page of Rajat Sir in this browser.</p>
 <p>Signing in as <b>${esc(email)}</b>.</p>
 <form method="post" action="/api/auth/link">${Object.entries({ id, e: email, t, next, n: nonce })
         .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
         .join('')}<button type="submit" style="font-size:1.1rem;padding:.7rem 1.2rem">Confirm sign-in</button></form>`
     : `<h1 style="font-size:1.4rem">This sign-in link cannot be used</h1>
-<p>It has expired or was already used. Go back to the booking page and ask for a new code or a new link.</p><p><a href="/#book">Back to the booking page</a></p>`
+<p>It has expired, was already used, was replaced by a newer sign-in e-mail, or is locked after too many wrong codes. Go back to the booking page and ask for a new code or a new link.</p><p><a href="/#book">Back to the booking page</a></p>`
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>${usable ? 'Confirm your sign-in' : 'Sign-in link not usable'}</title></head>
@@ -244,7 +244,7 @@ ${body}
 /** The answer for a visitor over the confirm limit: a plain page with the reason and a way back, not raw JSON (audit P09-B5 m-4). */
 function limitedPage(): Response {
   return new Response(
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Please wait</title><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><h1 style="font-size:1.4rem">Too many tries for now</h1><p>Please wait a while before you press the button again. If you need to book sooner, write to Rajat Sir on WhatsApp.</p><p><a href="/#book">Back to the booking page</a></p></body></html>',
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Please wait</title><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><h1 style="font-size:1.4rem">Too many tries for now</h1><p>Please wait a while before you press the button again.</p><p><a href="/#book">Back to the booking page</a></p></body></html>',
     { status: 429, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '3600' } },
   )
 }
