@@ -153,7 +153,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book', heading = '
               </div>
             </li>
             <li>
-              Or open the <b>sign-in link</b> in the same e-mail, in this same browser. This page will notice.
+              Or open the <b>sign-in link</b> in the same e-mail. If you open it in this browser, this box notices within a few seconds and moves on while it stays open. If you open it in another browser or on another device, reload this page.
             </li>
           </ol>
           <button type="button" className="linklike" onClick={() => { setPhase('idle'); setCode(''); setMsg('') }}>
