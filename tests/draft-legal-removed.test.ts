@@ -106,7 +106,10 @@ describe('1.4.5.1: no visible claim relies on the unapproved drafts, and no plac
   test('llms.txt has no "not sold" or "never sold" claim, no cookie line and no number of days', () => {
     for (const f of ['public/llms.txt', 'dist/llms.txt']) {
       const t = readFileSync(f, 'utf8')
-      expect([f, t.match(/not sold|never sold|cookie|\b\d+ days\b/i)?.[0] ?? null]).toEqual([f, null])
+      // A number of days is a retention claim only when a keep, delete or retain word sits next to it.
+      const KEEP = /(kept|keep|retain|retention|delet\w*)[^.]{0,80}\b\d+ days\b|\b\d+ days\b[^.]{0,80}(kept|keep|retain|retention|delet\w*)/i
+      expect([f, t.match(/not sold|never sold|cookie/i)?.[0] ?? null]).toEqual([f, null])
+      expect([f, t.match(KEEP)?.[0] ?? null]).toEqual([f, null])
     }
   })
 

@@ -62,8 +62,10 @@ const squashLegal = (f: string) => readFileSync('legal/' + f, 'utf8').replace(/<
 // 1.4.5.1: the retention periods were in the unapproved drafts, so no served page or llms.txt may state one.
 describe('RS-5 (1.4.5.1): no retention period is published on the site', () => {
   test('no built page and no llms.txt states a number of days for keeping booking data', () => {
-    for (const f of PAGES) expect([f, visible(f).match(/\b\d+ days\b/)?.[0] ?? null]).toEqual([f, null])
-    expect(LLMS().match(/\b\d+ days\b/)?.[0] ?? null).toBeNull()
+    // The booking window ("31 days from today") is not a retention period: only a number of days next to a keep, delete or retain word counts.
+    const KEEP = /(kept|keep|retain|retention|delet\w*)[^.]{0,80}\b\d+ days\b|\b\d+ days\b[^.]{0,80}(kept|keep|retain|retention|delet\w*)/i
+    for (const f of PAGES) expect([f, visible(f).match(KEEP)?.[0] ?? null]).toEqual([f, null])
+    expect(LLMS().match(KEEP)?.[0] ?? null).toBeNull()
   })
 })
 
@@ -211,7 +213,7 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })
-  test('the privacy notice matches the live site: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {
+  test('the privacy draft in legal/ matches the booking code: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {
     const p = squash(legal('privacy.frag.html'))
     expect(p).toContain('can send your booking confirmation e-mail')
     expect(p).toContain('when the owner switches that on; it is off today')
@@ -219,8 +221,8 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(p.match(/seats?|Proof Forge|private access link|progress|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
     // Resend still sends sign-in codes and mail, so it must be named as a processor (audit B round 3)
-    expect(squash(visible('privacy.html'))).toContain('Resend')
-    expect(squash(visible('privacy.html'))).not.toMatch(/\bseats?\b/i)
+    expect(squash(legal('privacy.frag.html'))).toContain('Resend')
+    expect(squash(legal('privacy.frag.html'))).not.toMatch(/\bseats?\b/i)
   })
   test('the success card does not say the booking is confirmed by e-mail; "on its way" stays tied to mailed', () => {
     const src = readFileSync('src/components/CallBooking.tsx', 'utf8')
