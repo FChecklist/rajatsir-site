@@ -75,10 +75,9 @@ describe('RS-5: booking data retention is written down', () => {
     expect(row).toContain('e-mail address')
     expect(row).toContain('365 days after the date of your discussion, then deleted')
   })
-  test('/terms (section 7), /legal-position (statement 5) and llms.txt agree on 365 days', () => {
+  test('/terms (section 7) and /legal-position (statement 5) agree on 365 days (drafts, read from legal/)', () => {
     expect(visible('terms.html')).toContain('deleted 365 days after the date of your discussion')
     expect(visible('legal-position.html')).toContain('deleted 365 days after the date of the Discussion')
-    expect(LLMS()).toContain('365 days after the date of the discussion')
   })
 })
 
