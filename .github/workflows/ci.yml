@@ -1,5 +1,6 @@
 # Project: P09 (rajatsir-site) | Version: 1.4.5.1 | Change ID: CHG-P09-20261220-001 | Date: 2026-12-20
-# Purpose: run the checks on GitHub for every push and pull request: typecheck, the local build, and the test suite.
+# Purpose: run the checks on GitHub for every push to master and every pull request: typecheck, the local build, and the test suite.
+#   A branch push without a pull request does not run the checks (so each pull request head runs them once).
 #   A manual run (workflow_dispatch) can also run the master comparison (the head's test files against master d35bfe5)
 #   and the mutation checks, so an auditor can reproduce those numbers on a clean runner.
 #   Nothing here deploys, merges or uses a secret. The build uses Cloudflare's test key (build:local sets ALLOW_TEST_SITEKEY=1).
@@ -7,6 +8,7 @@
 name: ci
 on:
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
     inputs:

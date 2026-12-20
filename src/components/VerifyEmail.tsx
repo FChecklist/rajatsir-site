@@ -6,7 +6,7 @@ type Phase = 'idle' | 'sending' | 'sent' | 'checking'
 
 const MESSAGES: Record<string, string> = {
   bad_email: 'Please type your full e-mail address, including the @ sign and the part after it.',
-  rate_limited: 'Too many tries. Please wait an hour, or write to us.',
+  rate_limited: 'Too many tries. Please wait an hour and try again.',
   bot_check_failed: 'The security check did not pass. Please try again.',
   mail_failed: 'We could not send the e-mail. Please try again in a minute.',
   wrong_code: 'That code is not right, or it has expired. Check the e-mail, or ask for a new one.',

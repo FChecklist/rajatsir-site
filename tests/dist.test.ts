@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { ROUTES } from '../src/routes'
 import { SITE } from '../src/content/site'
+import { DEFAULT_OWNER } from '../functions/_lib/mail'
 
 
 const read = (f: string) => readFileSync(join('dist', f), 'utf8')
@@ -228,8 +229,10 @@ describe('source component text', () => {
     expect(read('llms.txt')).not.toMatch(/18 or older/i)
   })
   test('no "office" wording in functions/ (mail, route and error text; the owner e-mail address is allowed)', () => {
+    // The exemption is the owner address only: read from its constant, so this file does not repeat it.
+    const OWNER_ADDRESS = new RegExp(DEFAULT_OWNER.replace(/[.]/g, '\\.'), 'gi')
     for (const f of walk('functions')) {
-      const text = readFileSync(f, 'utf8').replace(/[\w.+-]+@gmail\.com/gi, '').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
+      const text = readFileSync(f, 'utf8').replace(OWNER_ADDRESS, '').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
       expect([f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([f, null])
     }
   })
@@ -238,9 +241,10 @@ describe('source component text', () => {
     for (const f of ['privacy.html', 'terms.html', 'legal-position.html']) expect(existsSync(join('dist', f))).toBe(false)
   })
   test('no "office" wording in src/components or src/pages (the owner e-mail address is allowed)', () => {
+    const OWNER_ADDRESS = new RegExp(DEFAULT_OWNER.replace(/[.]/g, '\\.'), 'gi')
     for (const dir of ['src/components', 'src/pages']) {
       for (const f of readdirSync(dir).filter((n) => n.endsWith('.tsx'))) {
-        const text = readFileSync(join(dir, f), 'utf8').replace(/[\w.+-]+@gmail\.com/gi, '')
+        const text = readFileSync(join(dir, f), 'utf8').replace(OWNER_ADDRESS, '')
         expect([dir + '/' + f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([dir + '/' + f, null])
       }
     }

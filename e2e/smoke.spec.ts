@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { spawnSync } from 'node:child_process'
+import { DEFAULT_OWNER } from '../functions/_lib/mail'
 
 // Runs against `wrangler pages dev` (static pages + the real Functions + a local D1), so the whole
 // path is real except e-mail (written to the outbox_emails table locally).
@@ -70,7 +71,7 @@ test('college enquiry: e-mail is verified with the 6-digit code, then the reques
   const rows = sql(`SELECT name, email, institute, email_status FROM enquiries WHERE email='pw.college@example.com'`)
   expect(rows.length).toBe(1)
   expect(rows[0]).toMatchObject({ name: 'Playwright Test', institute: 'Test Institute', email_status: 'stub' })
-  expect(lastMail('rajatsiroffice@gmail.com').body).toContain('Smoke test message')
+  expect(lastMail(DEFAULT_OWNER).body).toContain('Smoke test message')
 })
 
 test('sign-in LINK works too, and the browser stays signed in after a reload', async ({ page }) => {

@@ -3,7 +3,7 @@
 // NOTE (14 Dec 2026): the site takes no payment now; these rules describe rows from earlier payments (owner item B-31).
 // RULE: billing data is never removed. A booking that has a payment attempt, a Razorpay payment id or a paid status is part of ledger C and is kept for audit and tax
 // reasons, with its attempts, refunds, consent rows and the Razorpay message log. This job does not touch them, and the tests prove it.
-// What it removes (stated in the Privacy Notice, legal/privacy.frag.html):
+// What it removes (the Privacy Notice that would state these periods is a draft in legal/, not served; see CHANGELOG.md v1.4.5.1):
 //   - a booking that was started and never paid (status created or void) and never had any payment attempt: 30 days, then the booking and its consent rows are deleted
 //   - (v1.4.0, RS-5) a 1st-discussion booking (table call_bookings: name, mobile, e-mail, project line): 365 days after the day of the call, then the row is deleted (BOSS ruling 2 Dec 2026; the owner may change the number)
 //   - the list of already-handled Razorpay event ids (event_seen, a duplicate filter) after 90 days, and the booking-form rate counters (checkout_hit) after 2 days

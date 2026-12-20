@@ -119,10 +119,17 @@ describe('1.4.5.1: no visible claim relies on the unapproved drafts, and no plac
     expect(v.notes).not.toMatch(/\b\d+ days\b/)
   })
 
-  test('no built page shows placeholder or approval text', () => {
+  test('no built page shows approval-pending, TODO, lorem or [insert placeholder text (4 strings)', () => {
     for (const f of readdirSync('dist').filter((n) => n.endsWith('.html'))) {
       const html = readFileSync(join('dist', f), 'utf8')
       expect([f, html.match(/owner to approve|to be approved|TODO|lorem ipsum|\[insert/i)?.[0] ?? null]).toEqual([f, null])
+    }
+  })
+
+  test('the served source has no "write to us", "by e-mail", "write on WhatsApp", "privacy notice" or approval wording', () => {
+    const BANNED = /write to us|by e-mail|write on WhatsApp|privacy notice|to approve|TODO/i
+    for (const f of walk('src').filter((n) => /\.(ts|tsx)$/.test(n))) {
+      expect([f, readFileSync(f, 'utf8').match(BANNED)?.[0] ?? null]).toEqual([f, null])
     }
   })
 })
