@@ -24,8 +24,8 @@ Every judgement call, including what was left out and why. "Owner?" marks someth
 | ID | Decision | Why |
 |---|---|---|
 | D-01 | `blog`, `testimonials`, `service-details` were **placeholder template text** (lorem ipsum, invented names, 2020 dates): redirected, not rebuilt. | Publishing them would harm credibility. |
-| D-02 | Two WhatsApp numbers on the old site (852 773 6611 and 852 778 4666) are moot now: WhatsApp is not used. | Owner item 11. |
-| D-03 | `info@rajatsir.com` (found only in an HTML comment) is **not used**; mail goes to `rajatsiroffice@gmail.com` (the address on the Coach and IT Services sites). | Real, public, owner-confirmed address. |
+| D-02 | Two WhatsApp numbers on the old site ([number removed] and [number removed]) are moot now: WhatsApp is not used. | Owner item 11. |
+| D-03 | `info@rajatsir.com` (found only in an HTML comment) is **not used**; mail goes to `the owner mailbox` (the address on the Coach and IT Services sites). | Real, public, owner-confirmed address. |
 | D-04 | Appointment form and thank-you page are **new** (the original had neither; the PM brief asked for them). One endpoint serves both forms. | Brief. |
 | D-05 | The original floating "Enquiry Now" form posted nowhere. It is replaced by the real enquiry form in the colleges section. | Do not reproduce a form that discards messages. |
 | D-06 | Cloudflare **Turnstile** guards "E-mail me the code" (the only action that sends mail to a stranger); honeypot and rate limits guard every form; reCAPTCHA and the image captcha are gone. | PM rule; the code request is the abuse target, so the bot check sits there. |

@@ -12,8 +12,7 @@ import type { Env } from './env'
 import type { MailResult } from './mail'
 
 export const BOOKING_FROM = { address: 'booking@rajatsir.com', name: 'Rajat Agarwal, Startup Coach' } as const
-/** Replies to the booker's confirmation land here, and the owner's booking alert goes here. */
-export const BOOKING_OWNER = 'rajatsiroffice@gmail.com'
+/** The owner's mailbox comes from the OWNER_EMAIL setting (never written in code). Replies to the booker's mail go there. */
 /** The booking page waits for the answer (so "on its way" is said only when true). Each send gives up after this many milliseconds; the owner's alert and the booker's mail go one after the other, so a booking answer can wait about twice this. */
 export const MAIL_TIMEOUT_MS = 5_000
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i

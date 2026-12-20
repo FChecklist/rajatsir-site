@@ -4,8 +4,8 @@ Built from the rendered mirror (`legacy-mirror/rajatsir.com/public-render`, 144 
 
 ## 0. Finding that shapes everything
 The live site is two generations of pages served side by side:
-- **Generation A, the brochure** (root `index`, `about-rajatsir.php`): "Student Success Workshop by Rajat Sir", WhatsApp 852 773 6611, font Rajdhani/Rubik, Bootstrap + Font Awesome + AOS + Lenis + Owl from CDNs.
-- **Generation B, the older "What Investors Want" template** (`Achieve_Rs_1_Crore_First.php`, `about/`, `services/`, `contact/`, `blog/`, `testimonials/`, `service-details/`): WhatsApp 852 778 4666, jQuery/Bootstrap/Owl theme. `blog`, `testimonials` and `service-details` still hold **only template placeholder text** (lorem ipsum, game-console list, invented names such as "Lords Evans", "Max Anderson CEO Switch Color Ltd", 2020/2021 dates). They are not the owner's content.
+- **Generation A, the brochure** (root `index`, `about-rajatsir.php`): "Student Success Workshop by Rajat Sir", WhatsApp [number removed], font Rajdhani/Rubik, Bootstrap + Font Awesome + AOS + Lenis + Owl from CDNs.
+- **Generation B, the older "What Investors Want" template** (`Achieve_Rs_1_Crore_First.php`, `about/`, `services/`, `contact/`, `blog/`, `testimonials/`, `service-details/`): WhatsApp [number removed], jQuery/Bootstrap/Owl theme. `blog`, `testimonials` and `service-details` still hold **only template placeholder text** (lorem ipsum, game-console list, invented names such as "Lords Evans", "Max Anderson CEO Switch Color Ltd", 2020/2021 dates). They are not the owner's content.
 
 ## 1. URLs
 | # | Original URL | What it is | New handling | Status |
@@ -33,7 +33,7 @@ The live site is two generations of pages served side by side:
 ## 2. Sections, text and behaviours: Gen-A home (`/`)
 | # | Item | Original | New | Status |
 |---|---|---|---|---|
-| H1 | Header | Logo `rajatsir.png`, nav "About Us", button "WHATSAPP : 852 773 6611" (wa.me link, phone=8527736611) | Sticky header, logo, nav (Home, About, What Investors Want, Contact), WhatsApp button | improved |
+| H1 | Header | Logo `rajatsir.png`, nav "About Us", button "WHATSAPP : [number removed]" (wa.me link, phone=[number removed]) | Sticky header, logo, nav (Home, About, What Investors Want, Contact), WhatsApp button | improved |
 | H2 | Hidden nav items | "Achieve Rs 1 Crore, First" link commented out | footer link to `/what-investors-want` (owner decision recorded in DECISIONS) | improved |
 | H3 | Hero h1 | "Student Success Workshop by Rajat Sir" | same | kept |
 | H4 | Hero 3 icon points | Getting Funding / Generating Revenue / Getting Job (`funds-raising.png`, `revenue-generating.png`, `getting-job.png`) | same three, SVG-free optimised images | kept |
@@ -52,11 +52,11 @@ The live site is two generations of pages served side by side:
 | H17 | Walk away with | "Will be able to Raise ₹1 Crore in Funding: Without Investors", "(o)Will be able to Generate ₹1 Crore in Revenue: Without Risk" (stray "o") | same, stray "o" removed | improved |
 | H18 | Collage images | `collage1..6.jpg` (0.4-0.7 MB each) | AVIF/WebP, lazy, with alt text and dimensions | improved |
 | H19 | About Rajat Sir | "Rajat Rajkamal Agarwal - The Expert in Raising Funds Without Investor & Revenue Generation Frameworks that works in real life." + silver-hair paragraph + "He doesn't give 'Gyan' - He delivers 'Result'" + "25+ years ... Airtel, Tata, and Ola ..." + "Know More" to about page; image `about1.png` | same, Know More to `/about` | kept |
-| H20 | Contact section | "GET IN TOUCH", "Elevate your College with Success Stories", "Don't live with pain, elevate your college with success stories. To know how, WhatsApp today at +91-8527736611" | same | kept |
+| H20 | Contact section | "GET IN TOUCH", "Elevate your College with Success Stories", "Don't live with pain, elevate your college with success stories. To know how, WhatsApp today at [number removed]" | same | kept |
 | H21 | Contact form fields | name, email, phone, institute ("Your Institute Name"), radio type Faculty-Staff / Student, message ("Leave a comment here"), image captcha (input + `captcha.php`), reCAPTCHA div (commented), Submit; POST to `mailer`; `validateCaptcha()` commented | same fields (name, email, phone, institute, type, message), client + server validation, Turnstile, honeypot, consent checkbox, posts to `/api/enquiry` | improved |
 | H22 | Floating "Enquiry Now" tab | Opens a second form: name, email, phone, "Type of Business", location, comment; **form has no action, nothing is sent** | not reproduced as a dead form; the tab becomes a link to the real form (`/contact#enquiry`) | improved (original form never delivered anything) |
-| H23 | Floating WhatsApp icon | `whatsapp-icon.png` to wa.me 8527736611 | plain wa.me link, no API | kept |
-| H24 | Footer | Logo, "Rajat Sir, is an internationally renowned mentor, teacher and a consultant with real life practical industry experience of 25+ years.", Contact "Whatsapp : 852 773 6611", Follow Us (Facebook, Instagram, X, LinkedIn), Quick Links (About Rajat Sir, Contact Us; both `#`) | same; quick links point to real pages, plus Privacy | improved |
+| H23 | Floating WhatsApp icon | `whatsapp-icon.png` to wa.me [number removed] | plain wa.me link, no API | kept |
+| H24 | Footer | Logo, "Rajat Sir, is an internationally renowned mentor, teacher and a consultant with real life practical industry experience of 25+ years.", Contact "Whatsapp : [number removed]", Follow Us (Facebook, Instagram, X, LinkedIn), Quick Links (About Rajat Sir, Contact Us; both `#`) | same; quick links point to real pages, plus Privacy | improved |
 | H25 | Credit line | "Copyright © Rajat Sir is Proudly Crafted by TECHINNOVATOR" | "© Rajat Sir" only; vendor credit not carried to a rebuild by someone else | dropped (reason: no longer true) |
 
 ## 3. About (`/about`, from `about-rajatsir.php` and Gen-B `about`)
@@ -67,12 +67,12 @@ The live site is two generations of pages served side by side:
 | A3 | "Why Listen to Him?" 25+ years Airtel/Tata/Ola paragraph; "MBA from IMT Ghaziabad (2002, scholarship holder) and advisor, consultant to 50+ global companies" paragraph; photo `about-rajat.jpg` | Gen-A | same | kept |
 | A4 | "Why College Startups Swear By His Program": "100% Practical & Action-Oriented", "No fluff, no gyan, just stuff that works.", "You walk away with frameworks, tools, and repeatable systems." | Gen-A | same | kept |
 | A5 | "What You'll Learn" five cards: Revenue First, Always; Fund Without Chasing Investors; Templates. Playbooks. Systems.; Top-Level Strategy, Bottom-Level Hustle; For Students, Loved by Colleges (with the stated sentences) | Gen-A | same text, images `idea/investor-running/framework/strategy/graduating-student.png` | kept |
-| A6 | "Bring This Program to Your Campus" three paragraphs, "With you always - Rajat Sir", "WhatsApp: +91 85277 36611" | Gen-A | same | kept |
+| A6 | "Bring This Program to Your Campus" three paragraphs, "With you always - Rajat Sir", "WhatsApp: [number removed]" | Gen-A | same | kept |
 | A7 | Gen-B bio "ALL ABOUT RAJAT SIR": "over 21 years' experience", "What Investors Want" course | Gen-B (conflicts with "25+ years") | "25+ years" used on brochure pages (newer); Gen-B 21-year sentence kept only on `/what-investors-want` where it is part of that page | kept, conflict recorded in DECISIONS |
 | A8 | "ALL ABOUT PALLAVI AGARWAL": "PhD in Statistics ... 18 years ..." + photo `pallabi.jpg` | Gen-B | kept on `/about` | kept |
 | A9 | Team: Mr. Suman P. (Program Director), Mr Subhadip C. (Content Director), Mr Suvajit G. (Campaign Director), three people, each with the text "He runs the show...", "He designs the content...", "He designs and run various digital campaigns." | Gen-B | kept for the three with text; photos `suman/subhadip/suvajit.jpg`; heading "Meet The Team Behind Spotlight" replaced by "Meet the team" (template leftover) | kept / improved |
 | A10 | Unused team photos `Prempradeep.jpg`, `siddharthaGoel.jpg`, `RKAgarwal.jpg`, `team1-4.jpg` | present in mirror, no text on any page | not shown (no text to pair them with, shown on no live page) | dropped |
-| A11 | JSON-LD (Gen-B about): type with name "Rajat Sir", telephone +91-852-778-4666, sameAs four social URLs, SearchAction to `query.www.rajatsir.com` | structured data | new JSON-LD `Person` + `Organization` + `Course`/`Event`-free: name, url, sameAs, telephone; SearchAction dropped (site has no search) | improved |
+| A11 | JSON-LD (Gen-B about): type with name "Rajat Sir", telephone [number removed], sameAs four social URLs, SearchAction to `query.www.rajatsir.com` | structured data | new JSON-LD `Person` + `Organization` + `Course`/`Event`-free: name, url, sameAs, telephone; SearchAction dropped (site has no search) | improved |
 
 ## 4. "What Investors Want" (`/what-investors-want` from `Achieve_Rs_1_Crore_First.php`, `/services`)
 | # | Item | Original | New | Status |
@@ -84,14 +84,14 @@ The live site is two generations of pages served side by side:
 | W5 | "Enroll Now": "Join the “What Investors Want” 30+30+30 program now and become successful." + **lorem ipsum paragraph (commented)** + a form with no fields and a button | Gen-B | text kept, lorem dropped, button links to `/contact`; `free-quote.webp` | improved |
 | W6 | `/services` page title "What Investors Want / 30+30+30 day mentorship program" + six cards | Gen-B | same | kept |
 | W7 | Sections with no content: Team, Funfacts, Partner (five placeholder logos `partner1-5.png`), Blog, Mission | empty/commented | not rebuilt | dropped (empty) |
-| W8 | Top bar: "Follow us on" four social icons + "WhatsApp : +91 8527784666" | Gen-B | header uses the number of the page's generation (see Contacts C1) | kept |
+| W8 | Top bar: "Follow us on" four social icons + "WhatsApp : [number removed]" | Gen-B | header uses the number of the page's generation (see Contacts C1) | kept |
 | W9 | Gen-B nav: Home, About, "Mentoring & Consulting", "Enroll Now", "What Investors Want" (both last two to `contact`) | Gen-B | one shared nav | improved |
 | W10 | Search overlay, "Subscribe to our newsletter" (blog), Archives, Tags, Categories, Popular Posts, pagination | template widgets that do nothing | dropped | dropped (non-functional) |
 
 ## 5. Contact / enrol (`/contact`)
 | # | Item | Original | New | Status |
 |---|---|---|---|---|
-| C1 | Phones | brochure: WhatsApp +91 8527736611; Gen-B pages and the JSON-LD: +91 8527784666 | each generation keeps its own number; owner to choose one (DECISIONS D-03) | kept, open question |
+| C1 | Phones | brochure: WhatsApp [number removed]; Gen-B pages and the JSON-LD: [number removed] | each generation keeps its own number; owner to choose one (DECISIONS D-03) | kept, open question |
 | C2 | E-mail | `info@rajatsir.com` appears **only inside an HTML comment** on Gen-B footers/contact (never visible) | used as the owner-notification address for forms and shown nowhere publicly unless the owner decides to publish it | kept (private), owner decision |
 | C3 | Address | "Main Office" box is commented out; **no postal address anywhere** | none shown | not reproducible |
 | C4 | Title and meta | `/about`, `/services`, `/contact` etc. have **empty `<title>` and empty meta description**; home has title "Student Success Workshop by Rajat Sir", description "India's most practical and effective college students success workshop.", `keywords` empty | every page gets a unique title, description, canonical, Open Graph | improved |
@@ -132,8 +132,8 @@ The live site is two generations of pages served side by side:
 ## 8. Links (every external href found)
 | # | Link | Status |
 |---|---|---|
-| L1 | `https://api.whatsapp.com/send?phone=8527736611` (header, hero, cards, footer, floating) | kept as `https://wa.me/918527736611` equivalent plain link (no API) |
-| L2 | `https://api.whatsapp.com/send?phone=8527784666` (Gen-B) | kept as wa.me equivalent |
+| L1 | `https://api.whatsapp.com/send?phone=[number removed]` (header, hero, cards, footer, floating) | kept as `https://wa.me/[number removed]` equivalent plain link (no API) |
+| L2 | `https://api.whatsapp.com/send?phone=[number removed]` (Gen-B) | kept as wa.me equivalent |
 | L3 | `facebook.com/Mr.RajatSir/`, `instagram.com/mr.rajatsir/`, `twitter.com/MrRajatSir` | kept, `rel="noopener"` |
 | L4 | `linkedin.com/in/rajatrajkamal` (Gen-A) and `linkedin.com/company/80532128/admin/` (Gen-B, an admin URL) | Gen-A profile used everywhere; the `/admin/` URL is not publicly usable | improved |
 | L5 | `paypal.me/rajatsir?country.x=IN&locale.x=en_GB` | kept |

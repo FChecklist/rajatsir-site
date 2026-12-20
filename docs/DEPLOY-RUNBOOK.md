@@ -30,10 +30,17 @@ Open the page, type your e-mail in the e-mail box of the booking page, and press
 ## 6a. Legal drafts and contact details (not served)
 The Terms, the Privacy Notice and the Legal Position are drafts in `legal/`. They have no route, are not built, and are not in the sitemap or in `public/llms.txt`. They await owner and lawyer approval. Publishing them needs that approval first, then a route in `src/routes.tsx`. The owner's contact details are not published either: the pages say "Contact details: owner to approve." until the owner approves a public contact channel (`CONTACT_NOTE` in `src/content/site.ts`).
 
+## 6b. Round 20: settings and deploy blockers
+- Owner mailbox: set the setting `OWNER_EMAIL` (name only in this repository). Until it is set, no enquiry alert and no booking alert is sent.
+- Sender: set `MAIL_FROM` to a verified sender. There is no default. Until it is set, no sign-in mail is sent.
+- Do not deploy this branch until the owner and a lawyer approve the privacy notice, the "18 or older" tick text and the purpose text. The booking form (`src/components/CallBooking.tsx`) collects name, mobile, e-mail, the day, the slot and the project line, and stores an IP hash and the time the server received the request. No privacy notice is linked from it.
+- The /api/enquiry endpoint is in the build. No page mounts the enquiry form.
+
 ## 7. Real payment test: do not run (payments closed)
 Payments are closed: `/api/checkout`, `/api/verify` and `/api/webhook` answer 410 and no payment can be opened from this site. There is no payment test link in the site. Do not run a payment test on the live site.
 
 ## 5. DNS cutover (owner step; not checked in this release)
+(Not verified against code in this repository.)
 The DNS host and zone for rajatsir.com are not checked in this release (owner to confirm). Pick one:
 - **Recommended:** add the zone `rajatsir.com` to Cloudflare (free), copy every existing record first (**especially MX/TXT for e-mail**), then change the nameservers at the current DNS host to the two Cloudflare gives you. Then in the Pages project, Custom domains: add `rajatsir.com` and `www.rajatsir.com` (Cloudflare creates the records). Add `app.rajatsir.com` to the `proof-forge` project the same way.
 - Or keep the current DNS host DNS: CNAME `www` to `rajat-agarwal-startup-coach.pages.dev` and forward the bare domain to `www` (the current DNS host cannot CNAME the apex).
@@ -41,6 +48,7 @@ Payments are closed, so no pay-frame allow-list step is needed.
 After cutover: submit `https://startup.rajatsir.com/sitemap.xml` in Google Search Console (the site's canonical origin); keep the current DNS host hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
 
 ## Rollback
+(Not verified against code in this repository.)
 Pages project, Deployments, open the rollback target for the deploy in question (for the 1.4.2 deploy: `97ca550b`, version 1.4.1), then "Rollback to this deployment". Older deployments: `ca7eb05f` (1.4.0 from commit e9a0fa1), `b7ce5d11` (1.3.x era, commit 067ecc4, live 11 Dec 2026). Never `4ec6c6f2` (no Pages Functions). Secrets and the database are unaffected (the new tables are harmless to the old site).
 
 ## Handling a data request (DPDP)

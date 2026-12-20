@@ -77,7 +77,7 @@ export function validateEnquiry(v: EnquiryInput, today: Date = new Date()): Fiel
   } else if (v.message.length < 3 && v.institute.length < 2) {
     e.message = 'Please write a short message or give your institute name.'
   }
-  if (!v.consent) e.consent = 'Please tick the box to agree to the privacy notice.'
+  if (!v.consent) e.consent = 'Please tick the box to agree.'
   if (!v.adult) e.adult = 'Please tick the box to confirm you are 18 or older.'
   return e
 }

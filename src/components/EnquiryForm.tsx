@@ -5,7 +5,6 @@
 import { useEffect, useState } from 'react'
 import { MODES, ROLES, SLOTS, normalise, validateEnquiry, type EnquiryKind, type FieldErrors } from '../shared/enquiry'
 import { newerVersionNotice } from '../shared/booking'
-import { CONTACT_NOTE } from '../content/site'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -48,7 +47,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
       // A newer release than this page: ask for a reload (same rule as the booking form).
       const stale = newerVersionNotice(j.version)
       if (r.ok && j.ok) {
-        // Only an answer that says the mail service accepted the message may reach the thank-you page (it says the message was handed to the mail service).
+        // Only an answer that says the mail service accepted the message may reach the thank-you page (the thank-you page says that a sent message is saved).
         // A filled honeypot answer has no such flag, so it never reaches that page (audit P09-B9 m-1).
         if (j.owner_alerted === true) {
           window.location.assign('/thank-you')
@@ -57,9 +56,9 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         if (j.owner_alerted === false) {
           // Saved: clear the form, so a second press does not send the same enquiry again by accident (a new enquiry needs new text).
           formEl.reset()
-          setBanner(`Your enquiry is saved and the form is cleared. ${CONTACT_NOTE}`)
+          setBanner(`Your enquiry is saved and the form is cleared.`)
         } else {
-          setBanner('Sorry, we could not send this. Please try again.')
+          setBanner('This could not be sent. Please try again.')
         }
         setStatus('idle')
         return
@@ -69,10 +68,10 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         j.error === 'too_many_today'
           ? 'This e-mail address has sent the maximum of five enquiries in the last 24 hours. Please try again later.'
           : j.error === 'rate_limited'
-          ? 'Too many requests from your network for now. Please try again later, or write to us by e-mail.'
+          ? 'Too many requests from your network for now. Please try again later.'
           : j.error === 'email_not_verified'
             ? 'Please verify your e-mail address again.'
-            : 'Sorry, we could not send this. Please try again.',
+            : 'This could not be sent. Please try again.',
       )
       if (stale) setBanner(stale) // shown last, so the reload notice is not replaced by the generic message
       if (j.error === 'email_not_verified') setEmail(null)
@@ -164,7 +163,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
         )}
 
         <div className="field">
-          <label htmlFor={`${uid}-message`}>{appt ? 'Anything we should know?' : 'Leave a comment here'}</label>
+          <label htmlFor={`${uid}-message`}>{appt ? 'Anything to add?' : 'Leave a comment here'}</label>
           <textarea {...f('message')} rows={4} maxLength={2000} />
           {err('message')}
         </div>

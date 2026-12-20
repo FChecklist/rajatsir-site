@@ -6,14 +6,14 @@
 // 1st discussion (30-minute call) booking, no payment taken here: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
 // The rules live in src/shared/booking.ts (same code as the browser). The booking is stored first.
 // v1.4.0 (RS-3): after it is stored, a confirmation e-mail goes to the booker and an alert to the owner, through Cloudflare Email Sending (functions/_lib/cf-mail.ts), not Resend.
-// SWITCH: nothing is e-mailed unless the secret BOOKING_MAIL_LIVE is exactly "1" (and the two Cloudflare secrets CLOUDFLARE_EMAIL_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set). Off by default; the owner turns it on.
+// SWITCH: nothing is e-mailed unless the setting BOOKING_MAIL_LIVE is exactly "1" (and the two Cloudflare secrets CLOUDFLARE_EMAIL_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set). Off by default; the owner turns it on.
 // A mail problem never undoes or fails a booking. Nothing is texted from here.
 import type { Env } from './env'
 import { hashIp } from './security'
 import { sessionMatches } from './session'
 import { hit } from './db'
 import { ensureSchema, fillCapKeys } from './schema'
-import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
+import { sendCloudflareMail } from './cf-mail'
 import { capKey } from '../../src/shared/cap-key'
 import { readLimited } from './body'
 import {
@@ -87,7 +87,7 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
   let owner = false
   try {
     const m = renderOwnerBookingMail(v, ref)
-    owner = (await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)) === 'sent'
+    owner = !!env.OWNER_EMAIL && (await sendCloudflareMail(env, env.OWNER_EMAIL, m.subject, m.text, v.email, now)) === 'sent'
   } catch {
     owner = false // the owner can still read the booking in the database
   }
@@ -95,7 +95,7 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
   try {
     const m = renderBookerMail(v, ref, owner)
     // Only a real send counts. A local stub (MAIL_MODE=stub) writes to the outbox table and is never said to be "on its way" (audit P09-A4 F-A4-05).
-    booker = (await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)) === 'sent'
+    booker = (await sendCloudflareMail(env, v.email, m.subject, m.text, env.OWNER_EMAIL || undefined, now)) === 'sent'
   } catch {
     booker = false
   }

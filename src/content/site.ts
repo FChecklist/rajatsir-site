@@ -2,7 +2,7 @@
 export const SITE = {
   name: 'Rajat Sir',
   brand: 'Rajat Agarwal, Startup Coach',
-  title: 'Rajat Sir | Startup Coach and Student Success Workshop',
+  title: 'Rajat Sir | Startup Coach',
   origin: 'https://startup.rajatsir.com',
   tagline: 'Startup coaching for founders and the practical success workshop for college students.',
 }
@@ -18,11 +18,6 @@ export const MARKETS = {
   ],
 } as const
 
-/**
- * The owner's personal e-mail, phone and WhatsApp link are not published on any page (1.4.6). Until the owner approves a
- * public contact channel, pages show this placeholder. The owner alert and booker mail keep their own address (functions/_lib/cf-mail.ts).
- */
-export const CONTACT_NOTE = 'Contact details: owner to approve.'
 
 /** IT Services by Rajat Agarwal: the business the site is run with; its own policies are linked from the footer. */
 export const ITS = 'https://itservices-rajat-agarwal.pages.dev'

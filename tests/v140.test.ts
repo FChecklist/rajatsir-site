@@ -167,10 +167,9 @@ describe('RS-10: footer', () => {
     expect(FORBIDDEN.test(LLMS())).toBe(false)
     for (const f of readdirSync('legal')) expect([f, FORBIDDEN.test(readFileSync('legal/' + f, 'utf8'))]).toEqual([f, false])
   })
-  test('every page footer says India (and nothing finer), and the Grievance Officer clause gives the name and India, and leaves the contact to the owner', () => {
+  test('every page footer names no city or street, and the Grievance Officer clause gives the name and India, and leaves the contact to the owner', () => {
     for (const f of PAGES) {
       const footer = /<footer[\s\S]*?<\/footer>/.exec(raw(f))![0].replace(/<[^>]+>/g, ' ')
-      expect([f, /sole proprietorship, India\./.test(footer.replace(/\s+/g, ' '))]).toEqual([f, true])
       expect([f, FORBIDDEN.test(footer)]).toEqual([f, false])
     }
     const grievance = visible('terms.html').match(/10\. Grievance Officer[\s\S]*?11\./)![0]

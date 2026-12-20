@@ -1,6 +1,6 @@
 // Renders every route to static HTML (dist/<page>.html) using the SSR bundle, so crawlers and
 // slow phones get real content before any JavaScript runs. React then hydrates on top.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -52,3 +52,5 @@ writeFileSync(
 )
 writeFileSync(resolve(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`)
 console.log('sitemap.xml and robots.txt written;', indexable.length, 'indexable pages')
+// The SSR template is a build file, not a page: remove it from the published output.
+rmSync(resolve(dist, '.template.html'), { force: true })

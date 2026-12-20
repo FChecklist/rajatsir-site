@@ -4,7 +4,7 @@
  */
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
-import { CONTACT_NOTE, MARKETS } from '../content/site'
+import { MARKETS } from '../content/site'
 
 /**
  * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
@@ -141,7 +141,7 @@ export function HomeSimple() {
           </Island>
           <noscript>
             <p className="banner">
-              The calendar needs JavaScript to load. {CONTACT_NOTE}
+              The calendar needs JavaScript to load. Please turn on JavaScript and reload this page.
             </p>
           </noscript>
         </div>
@@ -165,8 +165,8 @@ export function HomeSimple() {
       <section className="section tint" id="contact">
         <div className="wrap narrow">
           <p className="eyebrow">Contact</p>
-          <h2>Reach Rajat Sir</h2>
-          <p>{CONTACT_NOTE}</p>
+          <h2>Book your 1st discussion</h2>
+          <p>Use the booking form above.</p>
         </div>
       </section>
     </>

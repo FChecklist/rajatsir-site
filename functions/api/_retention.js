@@ -9,9 +9,12 @@
 // RULE: paid and attempted payments are never removed by this job. A payment record that has a payment attempt, a Razorpay payment id or a paid status is part of ledger C and is kept for audit and tax
 // reasons, with its attempts, refunds, consent rows and the Razorpay message log. This job does not touch them, and the tests prove it.
 // What it removes (stated in the Privacy Notice, legal/privacy.frag.html). This is the 1.4.6 state: it covers the tables listed in the notice; the job is not scheduled and needs RETENTION_LIVE = "1" to delete anything.
-//   - an unpaid payment (status created or void) with no payment attempt or refund: 30 days, then the payment and its consent rows are deleted (paid and attempted payments are kept)
-//   - (v1.4.0, RS-5) a 1st-discussion booking (table call_bookings: name, mobile, e-mail, project line): 365 days after the day of the call, then the row is deleted (BOSS ruling 2 Dec 2026; the owner may change the number)
-//   - the list of already-handled Razorpay event ids (event_seen, a duplicate filter) after 90 days, and the booking-form rate counters (checkout_hit) after 2 days
+//   - unpaid payment records (status created or void, no payment attempt or refund): 30 days, with their consent rows
+//   - 1st-discussion bookings (table call_bookings, the day of the call): 365 days (v1.4.0, RS-5; the owner may change the number)
+//   - enquiries: 18 months
+//   - sign-in codes and links (table email_login): 30 days; the sign-in log (email_login_log): 90 days
+//   - the list of already-handled Razorpay event ids (event_seen): 90 days
+//   - checkout counters (checkout_hit) and rate counters (rate_hits): 2 days
 export const RETENTION = { unpaid_booking_days: 30, seen_event_days: 90, counter_days: 2, call_booking_days: 365, signin_code_days: 30, login_log_days: 90 };
 const DAY = 86400_000;
 const UNPAID = "status IN ('created','void') AND rzp_payment_id IS NULL AND created_ms<? AND id NOT IN (SELECT payment_id FROM payment_attempt WHERE payment_id IS NOT NULL) AND id NOT IN (SELECT payment_id FROM payment_refund WHERE payment_id IS NOT NULL)";

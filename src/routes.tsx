@@ -20,7 +20,7 @@ export const ROUTES: Route[] = [
   {
     path: '/',
     file: 'index.html',
-    title: 'Rajat Sir | Startup Coach and Student Success Workshop',
+    title: 'Rajat Sir | Startup Coach',
     description:
       'Startup coaching by Rajat Agarwal, known as Rajat Sir. Founders know what they want, still they are not able to. Why? Book your 1st discussion: a 30-minute call to review your project, deck, and where you are stuck. Focussed work on Start-up Success. For startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.',
     element: () => <HomeSimple />,
@@ -29,7 +29,7 @@ export const ROUTES: Route[] = [
     path: '/thank-you',
     file: 'thank-you.html',
     title: 'Thank you | Rajat Sir',
-    description: 'Your message is saved.',
+    description: 'If you sent a message on this site, it is saved.',
     noindex: true,
     element: () => <ThankYou />,
   },

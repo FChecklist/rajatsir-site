@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_LINK_LOG_PER_HOUR, LIMIT_LINK_POST_PER_IP_HOUR, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
 import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
 import { readSession } from '../functions/_lib/session'
+import { sendMail } from '../functions/_lib/mail'
 import { onRequestPost as checkout } from '../functions/api/checkout.js'
 import { makeEnv, mockNetwork, post } from './d1-shim'
 
@@ -163,6 +164,21 @@ describe('e-mail sign-in: the 6-digit code', () => {
     const { env } = makeEnv()
     expect((await verify(env, '12345', 'nobody@x.test')).status).toBe(401)
     expect((await verify(env, 'abcdef', 'nobody@x.test')).status).toBe(401)
+  })
+})
+
+describe('mail fails closed without configuration (1.4.6 round 20)', () => {
+  test('with Resend set but no MAIL_FROM, nothing is sent and the answer is not_configured', async () => {
+    const realFetch = globalThis.fetch
+    let calls = 0
+    globalThis.fetch = (async () => { calls++; return new Response('{}') }) as unknown as typeof fetch
+    try {
+      const { env } = makeEnv({ RESEND_API_KEY: 're_test', MAIL_FROM: undefined, MAIL_MODE: undefined })
+      expect(await sendMail(env, 'visitor@example.test', 'Subject', 'Text', undefined, new Date(T0))).toBe('not_configured')
+      expect(calls).toBe(0)
+    } finally {
+      globalThis.fetch = realFetch
+    }
   })
 })
 
@@ -337,19 +353,19 @@ describe('e-mail sign-in: the link', () => {
     const other = await post('198.51.100.51')
     expect(other.status).toBe(302) // the other address is served (a wrong link, so "signin=failed"), not refused with 429
     expect(other.headers.get('location')).toContain('signin=failed')
-  }, 60_000) // 60 s: these loop over hundreds of requests. SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
+  }, 60_000) // 60 s: this loops 301 times (one address, confirm POSTs). SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
   test('A6-1: 700 code checks from ONE address do not block a second address', async () => {
     const { env } = makeEnv()
     for (let i = 0; i < 700; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.1', { cookie: '' }, '/api/auth/verify'), env, T0)
     const r = await handleVerify(post({ email: EMAIL, code: '000000' }, '198.18.0.2', { cookie: '' }, '/api/auth/verify'), env, T0)
     expect(r.status).toBe(401) // a wrong code from a fresh address: answered normally, not 429
-  }, 60_000) // 60 s: these loop over hundreds of requests. SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
+  }, 60_000) // 60 s: this loops 700 times (one address, code checks). SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
   test('A6-1: many addresses: each address adds at most one counter row per window (the honest growth), and the rows are pruned later', async () => {
     const { env, sqlite } = makeEnv()
     for (let i = 0; i < 40; i++) await handleVerify(post({ email: EMAIL, code: '000000' }, `198.19.0.${i + 1}`, { cookie: '' }, '/api/auth/verify'), env, T0)
     const addressRows = (sqlite.query("SELECT COUNT(*) n FROM rate_hits WHERE bucket LIKE 'auth:v:%'").get() as { n: number }).n
     expect(addressRows).toBe(40)
-  }, 60_000) // 60 s: these loop over hundreds of requests. SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
+  }, 60_000) // 60 s: this loops 40 times (40 addresses, one code check each). SQLITE_BUSY was seen in local runs; not reproduced in CI; cause not identified.
   test('the confirm limit answer is a readable page with a way back, not raw JSON', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()

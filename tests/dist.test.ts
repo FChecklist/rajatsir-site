@@ -109,10 +109,11 @@ describe('pre-rendered output', () => {
 
   test('no WhatsApp anywhere, and no bank or UPI account numbers are published', () => {
     const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
-    // 1.4.6: the owner contact is not published, so no wa.me link is on any built page.
+    // 1.4.6: the owner contact is not published, so no wa.me link and no Indian mobile number is on any built page.
     expect(all).not.toContain('wa.me/')
+    expect(all).not.toMatch(/(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/)
     // The bank name and the UPI id are built from pieces so that no search of the repository finds them as literals.
-    for (const bad of ['api.whatsapp', ['hd', 'fc'].join(''), ['9650397480', 'paytm'].join('@')]) expect(all).not.toContain(bad)
+    for (const bad of ['api.whatsapp', ['hd', 'fc'].join(''), 'paytm']) expect(all).not.toContain(bad)
     expect(all.match(/\b\d{14}\b/)?.[0] ?? null).toBeNull() // no 14-digit bank account number
     expect(all.match(/\b[a-z]{4}0[a-z0-9]{6}\b/)?.[0] ?? null).toBeNull() // no bank branch (IFSC) code
   })
@@ -233,7 +234,7 @@ describe('source component text', () => {
   })
   test('no "office" wording in functions/ (mail, route and error text; the owner e-mail address is allowed)', () => {
     for (const f of walk('functions')) {
-      const text = readFileSync(f, 'utf8').replace(/rajatsiroffice@gmail\.com/gi, '').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
+      const text = readFileSync(f, 'utf8').replace(/[\w.+-]+@gmail\.com/gi, '').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
       expect([f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([f, null])
     }
   })
@@ -250,7 +251,7 @@ describe('source component text', () => {
   test('no "office" wording in src/components or src/pages (the owner e-mail address is allowed)', () => {
     for (const dir of ['src/components', 'src/pages']) {
       for (const f of readdirSync(dir).filter((n) => n.endsWith('.tsx'))) {
-        const text = readFileSync(join(dir, f), 'utf8').replace(/rajatsiroffice@gmail\.com/gi, '')
+        const text = readFileSync(join(dir, f), 'utf8').replace(/[\w.+-]+@gmail\.com/gi, '')
         expect([dir + '/' + f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([dir + '/' + f, null])
       }
     }

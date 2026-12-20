@@ -53,8 +53,8 @@ describe('llms.txt', () => {
 
   test('says nothing new: no contact details, no private routes, no promises', () => {
     const t = txt()
-    expect(t).not.toContain('rajatsiroffice@gmail.com')
-    expect(t).not.toContain('96503')
+    expect(t).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/)
+    expect(t).not.toMatch(/(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/)
     expect(t).not.toMatch(/@|\/api\/|\/owner|\/auth|thank-you|offline/)
     expect(t).not.toMatch(/guarantee/i)
   })

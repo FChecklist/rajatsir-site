@@ -1,10 +1,9 @@
 /**
  * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
  * Purpose: loads the booking and enquiry code once, and if that download fails, shows a plain message with a
- * "Try again" button and a contact placeholder (audit P09-A1, F07; personal contact details removed in 1.4.6). Before this, the page stayed on
+ * "Try again" button and (audit P09-A1, F07). Before this, the page stayed on
  * "Loading the calendar..." with nothing else to do.
  */
-import { CONTACT_NOTE } from '../content/site'
 
 /** The HTML that replaces the loading text when the code cannot be downloaded. Plain words; no jargon. */
 export function islandFallbackHtml(): string {
@@ -12,7 +11,6 @@ export function islandFallbackHtml(): string {
     '<div class="banner" role="alert">' +
     '<p><b>This form could not be loaded on this connection.</b></p>' +
     '<p>Please try again. If it still does not open, come back later.</p>' +
-    `<p>${CONTACT_NOTE}</p>` +
     '<p><button type="button" class="btn btn-primary" data-retry="1">Try again</button></p>' +
     '</div>'
   )

@@ -296,7 +296,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     expect(j.mailed).toBe(false)
     const mails = outbox(sqlite)
     expect(mails.length).toBe(2)
-    const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === 'rajatsiroffice@gmail.com')!]
+    const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => $1owner@example.test$2)!]
     expect(toBooker.subject).toBe('Your 1st discussion request with Rajat Sir is received')
     expect(toBooker.body).toContain('Dear Asha Verma,')
     expect(toBooker.body).toContain('Thank you. Your request for a 1st discussion (30 minutes) on')
@@ -380,8 +380,8 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
         expect(c.body).not.toHaveProperty('html')
       }
       const toBooker = s.seen.find((c) => (c.body.to as string[])[0] === 'asha@startup.test')!
-      const toOwner = s.seen.find((c) => (c.body.to as string[])[0] === 'rajatsiroffice@gmail.com')!
-      expect(toBooker.body.reply_to).toBe('rajatsiroffice@gmail.com') // replies land in the owner's Gmail
+      const toOwner = s.seen.find((c) => (c.body.to as string[])$1owner@example.test$2)!
+      expect(toBooker.body.$1owner@example.test$2) // replies land in the owner mailbox
       expect(toBooker.body.subject).toBe('Your 1st discussion request with Rajat Sir is received')
       expect(String(toBooker.body.text)).toContain(`Your booking number is ${j.ref}.`)
       expect(toOwner.body.reply_to).toBe('asha@startup.test')

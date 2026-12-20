@@ -1,6 +1,6 @@
 /**
  * Project: P09 (rajatsir-site) | Version: 1.4.6 | Change ID: CHG-P09-20261218-001 | Date: 2026-12-18
- * Purpose: the thank-you page after an enquiry. 1.4.6: says only that the message is saved and handed to the mail service (no promise of a reply).
+ * Purpose: the thank-you page. Anyone can open it, so it says only what is true then: a message sent on this site is saved.
  */
 // The Terms, Privacy Notice and Legal Position drafts are not routed (1.4.6): they wait for owner and lawyer approval.
 
@@ -9,7 +9,7 @@ export function ThankYou() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>Thank you</h1>
-        <p className="lead">Your message is saved, and it has been handed to the mail service for Rajat Sir.</p>
+        <p className="lead">If you sent a message on this site, it is saved.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Back to home

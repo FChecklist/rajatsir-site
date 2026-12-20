@@ -170,7 +170,7 @@ describe('1.4.6 B5-M2 / B6 / A6: the Privacy Notice names every table and column
   })
   test('the notice shows the contact placeholder, not the owner address (1.4.6)', () => {
     expect(notice).toContain('to be approved by the owner')
-    expect(notice).not.toContain('rajatsiroffice@gmail.com')
+    expect(notice).not.toMatch(/[\w.+-]+@gmail\.com/i)
   })
 })
 

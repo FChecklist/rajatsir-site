@@ -7,6 +7,7 @@ export interface Env {
   RETENTION_LIVE?: string
   /** Unused since 1.4.1: no payment route is open (checkout, verify and webhook answer 410). Kept only so the type matches the old settings. */
   PAYMENT_LIVE?: string
+  /** The owner mailbox: enquiry and booking alerts go here. No default; set it in the Pages settings (the value is never in code). */
   OWNER_EMAIL?: string
   /** Cloudflare Email Sending, used for the two booking e-mails only. Names only here; the values are Pages secrets the owner sets. */
   CLOUDFLARE_EMAIL_TOKEN?: string

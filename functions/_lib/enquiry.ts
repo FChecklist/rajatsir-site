@@ -80,6 +80,6 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   if (!saved) return json(429, { ok: false, error: 'too_many_today' })
   const status = await sendOwnerMail(env, v, id, now)
   await setEmailStatus(env, id, status)
-  // owner_alerted: the owner's alert really went out. Otherwise the page says the enquiry is saved and asks the visitor to write too (audit P09-A8).
+  // owner_alerted: the owner's alert really went out. Otherwise the form says the enquiry is saved and clears itself (audit P09-A8).
   return json(200, { ok: true, ref: id.slice(0, 8), owner_alerted: status === 'sent' })
 }
