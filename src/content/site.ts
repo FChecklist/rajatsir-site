@@ -20,8 +20,6 @@ export const MARKETS = {
 
 // No personal contact details are kept here (removed in 1.4.5.1, see CHANGELOG.md).
 
-/** IT Services by Rajat Agarwal: the business the site is run with; its own policies are linked from the footer. */
-export const ITS = 'https://itservices-rajat-agarwal.pages.dev'
 
 
 export const SOCIAL = [

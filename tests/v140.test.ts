@@ -1,5 +1,5 @@
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
-// rupee sign, no we/our/us, 44 px footer links, footer version, Reads the real build in dist/ (run `bun run build` first).
+// rupee sign, no we/our/us, 44 px footer links, footer version. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'

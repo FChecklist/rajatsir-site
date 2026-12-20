@@ -104,7 +104,7 @@ describe('pre-rendered output', () => {
     expect(v.site).toBe('startup.rajatsir.com')
   })
 
-  test('no WhatsApp link (wa.me), no payment-handle domain and no bank account or branch code is published', () => {
+  test('no WhatsApp link (wa.me), no payment handle from a fixed list of nine domains, no bank account or branch code', () => {
     const all = ROUTES.map((r) => read(r.file)).join('\n').toLowerCase()
     // 1.4.5.1: the WhatsApp link is removed from every built page (src/content/site.ts no longer has it).
     expect(all).not.toMatch(/wa\.me/)

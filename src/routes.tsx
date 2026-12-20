@@ -25,7 +25,7 @@ export const ROUTES: Route[] = [
     path: '/thank-you',
     file: 'thank-you.html',
     title: 'Thank you | Rajat Sir',
-    description: 'Your message has reached Rajat Sir.',
+    description: 'If you sent a request from this site, it was received.',
     noindex: true,
     element: () => <ThankYou />,
   },

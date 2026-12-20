@@ -6,7 +6,7 @@ export function ThankYou() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>Thank you</h1>
-        <p className="lead">Your message has reached Rajat Sir.</p>
+        <p className="lead">If you sent a request from this site, it was received.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Back to home

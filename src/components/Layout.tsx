@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ITS, NAV, SOCIAL } from '../content/site'
+import { NAV, SOCIAL } from '../content/site'
 import versionInfo from '../../public/version.json'
 
 /** "2026-12-02" -> "2 Dec 2026". Read from public/version.json so the footer can never disagree with /version.json. */
@@ -77,23 +77,10 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
                 ))}
               </ul>
             </div>
-            <div>
-              <p className="uft">Legal</p>
-              <ul>
-                <li><a href={`${ITS}/shipping/`}>Shipping and delivery</a></li>
-              </ul>
-            </div>
-            <div>
-              <p className="uft">Help</p>
-              <ul>
-                <li><a href={`${ITS}/about/`}>About</a></li>
-              </ul>
-
-            </div>
           </div>
           <div className="ufl">
             <p>
-              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India.
+              IT Services by Rajat Agarwal is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India.
             </p>
             <p>© 2026 Rajat Agarwal. All rights reserved.</p>
             <p className="ver">
