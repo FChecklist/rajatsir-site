@@ -166,7 +166,7 @@ describe('round 9 / A9 M-1: the booker mail promises a call only when the owner 
       if (u.includes('api.cloudflare.com')) {
         const body = JSON.parse(String(init?.body ?? '{}')) as { to: string[]; text: string }
         sent.push({ to: body.to, text: body.text })
-        const toOwner = $1owner@example.test$2
+        const toOwner = body.to[0] === 'owner@example.test'
         if (toOwner && !ownerOk) return new Response('{}', { status: 500 })
         return new Response(JSON.stringify({ success: true, errors: [], result: { delivered: body.to, queued: [] } }), { status: 200 })
       }
