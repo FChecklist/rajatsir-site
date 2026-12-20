@@ -60,7 +60,7 @@ describe('1.4.5.1: the draft legal pages are not served', () => {
   })
 })
 
-describe('1.4.5.1: no personal contact details in the served source or the built output', () => {
+describe('1.4.5.1: no Indian mobile number, gmail.com address or wa.me link in the served source or the built output', () => {
   test('the scan reaches the real files (it fails if the list is empty or misses the home page)', () => {
     expect(SERVED.length).toBeGreaterThan(20)
     expect(SERVED).toContain('dist/index.html')
