@@ -94,21 +94,11 @@ describe('input checks', () => {
     for (const m of bad) expect([m, 'email' in validateBooking(normaliseBooking(body({ email: m })), NOW)]).toEqual([m, true])
     for (const m of ['asha@startup.test', 'a.b+c@mail.example.co.in', 'o.neil@x.test', 'x_y-z@sub.domain.org']) expect([m, 'email' in validateBooking(normaliseBooking(body({ email: m })), NOW)]).toEqual([m, false])
   })
-  test('Bangladesh mobiles: +880, 880 and local 01 forms are accepted and stored as +880', () => {
-    for (const p of ['+8801712345678', '8801712345678', '01712345678', '+880 1712-345678', '(+880) 1712 345678'])
-      expect(normaliseMobile(p)).toBe('+8801712345678')
-    for (const n of ['3', '4', '5', '6', '7', '8', '9']) {
-      expect(normaliseMobile(`01${n}12345678`)).toBe(`+8801${n}12345678`)
-      expect(validateBooking(normaliseBooking(body({ mobile: `+8801${n}12345678` })), NOW)).toEqual({})
-    }
-  })
-  test('Bangladesh look-alikes and other countries are rejected', () => {
-    for (const p of [
-      '01012345678', '01112345678', '01212345678', '+8801212345678', // operator digit must be 3 to 9
-      '0171234567', '017123456789', '+880171234567', '+88017123456789', // one short, one long
-      '1712345678', '+88001712345678', '008801712345678', '+8802712345678', // no prefix, doubled 0, landline
-      '0171234567a', '+971501234567', '+14155550123', '+447911123456',
-    ]) expect([p, normaliseMobile(p)]).toEqual([p, ''])
+  test('20 Dec 2026 owner order: Bangladesh numbers are no longer accepted (+880, 880 and local 01 forms all refused)', () => {
+    for (const p of ['+8801712345678', '8801712345678', '01712345678', '+880 1712-345678', '(+880) 1712 345678', '01312345678', '+971501234567', '+14155550123', '1712345678'])
+      expect([p, normaliseMobile(p)]).toEqual([p, ''])
+    const e = validateBooking(normaliseBooking(body({ mobile: '+8801712345678' })), NOW)
+    expect(e.mobile).toBe('Please enter an Indian 10-digit mobile number.')
   })
   test('Indian forms are unchanged, including numbers that begin 880', () => {
     for (const p of ['9876543210', '+919876543210', '919876543210', '09876543210']) expect(normaliseMobile(p)).toBe('9876543210')
@@ -122,12 +112,12 @@ describe('input checks', () => {
 })
 
 describe('availability and booking handler (real SQLite, real migration)', () => {
-  test('a Bangladesh mobile is booked and stored as +880; a bad one is refused and nothing is stored', async () => {
+  test('a Bangladesh mobile is refused (422) and nothing is stored; an Indian one is booked', async () => {
     const { env, sqlite } = makeEnv()
-    expect((await handleBooking(req(body({ mobile: '01212345678' })), env, NOW)).status).toBe(422)
+    expect((await handleBooking(req(body({ mobile: '01712345678' })), env, NOW)).status).toBe(422)
     expect(rows(sqlite).length).toBe(0)
-    expect((await handleBooking(req(body({ mobile: '01712-345678' })), env, NOW)).status).toBe(200)
-    expect(rows(sqlite).map((r) => r.mobile)).toEqual(['+8801712345678'])
+    expect((await handleBooking(req(body({ mobile: '98765-43210' })), env, NOW)).status).toBe(200)
+    expect(rows(sqlite).map((r) => r.mobile)).toEqual(['9876543210'])
   })
   test('availability: 31 days x 4 slots, no personal data in the answer', async () => {
     const { env } = makeEnv()
@@ -235,7 +225,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     }
   })
 
-  test('switch on: one confirmation to the booker (day, time, number, Bangladesh time, no "we") and one alert to the owner, and both are re-read from the outbox', async () => {
+  test('switch on: one confirmation to the booker (day, time, number, no "we") and one alert to the owner, and both are re-read from the outbox', async () => {
     const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1' })
     const r = await handleBooking(req(body()), env, NOW)
     const j = (await r.json()) as { ok: boolean; ref: string; mailed: boolean }
@@ -249,7 +239,8 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     expect(toBooker.body).toContain('Thank you. Your request for a 1st discussion (30 minutes) on')
     expect(toBooker.body).toContain('Rajat Sir will call you at the time you chose, on 9876543210.')
     expect(toBooker.body).not.toMatch(/is booked|\bare booked\b/)
-    expect(toBooker.body).toContain('11:00 to 11:30 AM India time (11:30 AM in Bangladesh)')
+    expect(toBooker.body).toContain('11:00 to 11:30 AM India time, is received')
+    expect(toBooker.body).not.toMatch(/Bangladesh/)
     expect(toBooker.body).toContain(`Your booking number is ${j.ref}.`)
     expect(toBooker.body).not.toContain('After that')
     expect(toBooker.body).not.toMatch(/office|confirm(s|ed|ation)?\s+(of\s+)?(your|the)\s+booking|booking\s+(is|was)\s+confirmed/i) // audit M1: no office, no promise of a later confirmation

@@ -270,3 +270,30 @@ picture { display: block; }
 /* The small 139 mark, top centre of every page, same look as every other site of the group. Test: tests/v140.test.ts. */
 .mark139{position:absolute;top:0;left:0;right:0;margin:0;padding:1px 0 0;text-align:center;line-height:1;pointer-events:none;user-select:none;z-index:2147483647;font-family:"Noto Sans Devanagari","Mukta","Nirmala UI","Mangal","Kohinoor Devanagari","Devanagari Sangam MN",sans-serif;font-size:6px;font-weight:700;color:#0B2A6B}
 .mark139 span{display:inline-block;border-bottom:.5px solid #7A1010;padding-bottom:.5px}
+
+/* v1.5.0: two offer cards in the first screen, the 5-seminar journey, lively but calm (motion is switched off for people who ask for less motion) */
+.offers { display: grid; gap: 14px; grid-template-columns: 1fr; margin: 18px 0 0; }
+.offer-card { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); border: 2px solid var(--teal); transition: transform .2s ease, box-shadow .2s ease; }
+.offer-card.founder { border-color: var(--saffron); }
+.offer-card:hover, .offer-card:focus-visible { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(27, 36, 48, .16); }
+.offer-kicker { font: 600 .85rem/1 var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--saffron-ink); }
+.offer-title { font: 700 1.5rem/1.15 var(--head); color: var(--teal-dark); }
+.offer-line { color: var(--muted); }
+.offer-go { font: 700 1.05rem/1 var(--head); color: var(--teal-dark); margin-top: 4px; }
+@media (min-width: 560px) { .offers { grid-template-columns: 1fr 1fr; } }
+.journey { list-style: none; padding: 0; margin: 22px 0; display: grid; gap: 14px; grid-template-columns: 1fr; counter-reset: none; }
+.seminar { position: relative; padding-top: 34px; transition: transform .2s ease, box-shadow .2s ease; }
+.seminar:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(27, 36, 48, .16); }
+.seminar h3 { font-size: 1.2rem; margin-bottom: .4em; }
+.seminar p { margin: 0; color: var(--muted); }
+.seminar-n { position: absolute; top: -16px; left: 16px; width: 40px; height: 40px; border-radius: 50%; background: var(--saffron); color: #1b1b1b; display: grid; place-items: center; font: 700 1.3rem/1 var(--head); box-shadow: var(--shadow); }
+.seminar-tag { position: absolute; top: 10px; right: 14px; font: 600 .8rem/1 var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--teal-dark); }
+@media (min-width: 700px) { .journey { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1020px) { .journey { grid-template-columns: repeat(5, 1fr); } }
+.college-contact .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn.on-teal { border-color: #fff; color: #fff; }
+.btn.on-teal:hover { background: #fff; color: var(--teal-dark); }
+.hero-text > * { animation: rise .6s ease both; }
+.hero-text > :nth-child(2) { animation-delay: .08s; } .hero-text > :nth-child(3) { animation-delay: .16s; } .hero-text > :nth-child(4) { animation-delay: .24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-text > *, .offer-card, .seminar { animation: none; transition: none; } .offer-card:hover, .seminar:hover { transform: none; } }

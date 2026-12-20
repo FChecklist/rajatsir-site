@@ -1,14 +1,48 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
-import { CONTACT, MARKETS } from '../content/site'
+import { COLLEGE, CONTACT } from '../content/site'
 
 /**
- * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
- * Old anchors keep working: the nav anchors (#programme, #book) are the only ones kept.
- * The page wording follows the owner's order of 1 Dec 2026 and the no-product decision of 14 Dec 2026.
- * The page is a simple website with no product (14 Dec 2026).
- * v1.4.0 wording rules (BOSS rulings 2 Dec 2026): the rupee sign and never "Rs"; no we/our/us; one spelling "focused".
+ * The one-page site (v1.5.0 redesign): two offers, side by side.
+ *   1. College Online (Seminar): the live online seminar series "Raise Funds Successfully", for colleges. Colleges write by e-mail or WhatsApp.
+ *   2. Startup Founder's (Consultation): the 30-minute call, booked with the form below.
+ * Owner orders 20 Dec 2026: the West Bengal, Odisha, Assam and Bangladesh wording is gone everywhere; no "Book your 1st discussion" button;
+ * the Bangladesh mobile and time handling is gone from the booking form. The series follows the owner's own deck (the 4 questions).
+ * Wording rules (BOSS rulings 2 Dec 2026): the rupee sign and never "Rs"; no we/our/us; one spelling "focused". No numbers or claims that are not the owner's.
  */
+const SEMINARS = [
+  {
+    n: 1,
+    tag: 'Foundation',
+    title: 'What Makes a Startup Succeed',
+    line: 'How an investor defines a startup: repeatable, scalable and profitable. Why profit gives a company its real value.',
+  },
+  {
+    n: 2,
+    tag: 'Evaluate',
+    title: 'How Much to Raise, and Why',
+    line: 'Know your money cycle, work out what your business needs, and ask for a precise amount with a clear reason.',
+  },
+  {
+    n: 3,
+    tag: 'Identify',
+    title: 'Who Can Really Invest',
+    line: 'The right type of investor for your startup, and how to profile and identify the one who can really invest.',
+  },
+  {
+    n: 4,
+    tag: 'Approach',
+    title: 'How to Reach Investors, So They Listen to You',
+    line: 'How to approach the right investor, your first 2 minutes, and your first meeting.',
+  },
+  {
+    n: 5,
+    tag: 'Deal',
+    title: 'Why Investors Say Yes, and How to Close the Deal',
+    line: 'Why they will invest, how to make the “Godfather” offer, and how to close the deal.',
+  },
+] as const
+
 export function HomeSimple() {
   return (
     <>
@@ -20,16 +54,19 @@ export function HomeSimple() {
               Founders know what they want. <span>Still they are not able to. WHY?</span>
             </h1>
             <p className="lead">Rajat Sir is a Startup Coach, mentor and teacher, for startup founders and college students.</p>
-            <p className="lead">This programme is for startup founders and college students of {MARKETS.line}.</p>
-            <div className="card block offer">
-              <h2>Your 1st discussion</h2>
-              <p className="offer-for">Review your project, deck, and where you are stuck.</p>
-              <p className="cta">
-                <a className="btn btn-primary big" href="#book">
-                  Book your 1st discussion
-                </a>
-              </p>
-              <p className="small">Book your discussion.</p>
+            <div className="offers">
+              <a className="card offer-card college" href="#college">
+                <span className="offer-kicker">For colleges</span>
+                <span className="offer-title">College Online (Seminar)</span>
+                <span className="offer-line">Raise Funds Successfully: a live online seminar series for your students.</span>
+                <span className="offer-go">See the seminars →</span>
+              </a>
+              <a className="card offer-card founder" href="#founder">
+                <span className="offer-kicker">For founders</span>
+                <span className="offer-title">Startup Founder&apos;s (Consultation)</span>
+                <span className="offer-line">A 30-minute call on your project, your deck and where you are stuck.</span>
+                <span className="offer-go">Book a call →</span>
+              </a>
             </div>
           </div>
           <div className="hero-photo">
@@ -49,12 +86,43 @@ export function HomeSimple() {
         </div>
       </section>
 
-      <section className="section tint" id="programme">
+      <section className="section tint" id="college">
+        <div className="wrap">
+          <p className="eyebrow">College Online (Seminar)</p>
+          <h2>Raise Funds Successfully</h2>
+          <p className="lead">The 4 questions every founder must answer to raise funds and make money. A live online series for your students.</p>
+          <ol className="journey">
+            {SEMINARS.map((s) => (
+              <li className="card seminar" key={s.n}>
+                <span className="seminar-n" aria-hidden="true">
+                  {s.n}
+                </span>
+                <span className="seminar-tag">{s.tag}</span>
+                <h3>{`Seminar ${s.n}: ${s.title}`}</h3>
+                <p>{s.line}</p>
+              </li>
+            ))}
+          </ol>
+          <p>Each seminar can be booked on its own, or as the full series. Rajat Sir takes it live online for your college.</p>
+          <div className="card block teal college-contact">
+            <h3>Invite Rajat Sir to your college</h3>
+            <p>Write by e-mail, or message on WhatsApp. Please say your college, city, who will attend, and which seminar you want.</p>
+            <p className="cta">
+              <a className="btn btn-primary big" href={COLLEGE.mailtoHref}>
+                E-mail the college seminar enquiry
+              </a>{' '}
+              <a className="btn btn-ghost big on-teal" href={COLLEGE.whatsappHref} target="_blank" rel="noopener">
+                WhatsApp
+              </a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" id="founder">
         <div className="wrap narrow">
-          <p className="eyebrow">The programme</p>
-          <h2>“Focussed work on Start-up Success” is the programme designed exactly for you.</h2>
-          <p className="story">You know everything. Everyone gives advice. Still you are struggling.</p>
-          <h3>Two simple choices</h3>
+          <p className="eyebrow">Startup Founder&apos;s (Consultation)</p>
+          <h2>You know everything. Everyone gives advice. Still you are struggling.</h2>
           <div className="choices">
             <div className="card block">
               <h3>Choice 1</h3>
@@ -65,45 +133,7 @@ export function HomeSimple() {
               <p>Have faith and talk to Rajat Sir.</p>
             </div>
           </div>
-          <p className="cta">
-            <a className="btn btn-primary big" href="#book">
-              Book your 1st discussion
-            </a>
-          </p>
-        </div>
-      </section>
-
-      <section className="section" id="for-you">
-        <div className="wrap narrow">
-          <p className="eyebrow">Is this for you?</p>
-          <h2>Find yourself below</h2>
-          <div className="routes">
-            <div className="card block" id="founders">
-              <h3>If you are a founder</h3>
-              <p>You know what you want. Everyone gives you advice. Still you are not able to get there.</p>
-              <p>Bring your project and your deck to the 1st discussion. Say plainly where you are stuck.</p>
-            </div>
-            <div className="card block" id="colleges">
-              <h3>If you are a student</h3>
-              <p>You have a project or an idea, and you want to move it forward, but you are stuck somewhere.</p>
-              <p>Bring it to the 1st discussion. Say plainly where you are stuck.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section" id="markets">
-        <div className="wrap narrow">
-          <p className="eyebrow">Who the programme is for</p>
-          <h2>Founders and students of West Bengal, Odisha, Assam and Bangladesh</h2>
-          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</p>
-        </div>
-      </section>
-
-      <section className="section tint" id="thirty">
-        <div className="wrap narrow">
-          <p className="eyebrow">The 1st discussion</p>
-          <h2>What happens in the 30 minutes</h2>
+          <h3>What happens in the 30 minutes</h3>
           <ol className="steps3">
             <li>
               <b>Your project.</b> Rajat Sir reviews it with you.
@@ -118,19 +148,15 @@ export function HomeSimple() {
         </div>
       </section>
 
-
       <section className="section tint" id="book">
         <div className="wrap narrow">
-          <p className="eyebrow">Book</p>
-          <h2>Book your 1st discussion</h2>
+          <p className="eyebrow">Startup Founder&apos;s (Consultation)</p>
+          <h2>Book your call</h2>
           <ol className="steps3">
             <li>Pick a day in the calendar below.</li>
             <li>Write your name, mobile number and e-mail.</li>
             <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
           </ol>
-          <p className="lead">
-            Book your discussion. Rajat Sir calls you on the mobile number you give, at the time you choose.
-          </p>
           <Island name="call">
             <p className="small">Loading the calendar…</p>
           </Island>
@@ -147,12 +173,12 @@ export function HomeSimple() {
           <p className="eyebrow">Quick answers</p>
           <h2>Before you book</h2>
           <dl className="qa">
-            <dt>What do I get?</dt>
+            <dt>How do colleges book a seminar?</dt>
+            <dd>By e-mail or on WhatsApp. Say your college, city, who will attend and which seminar you want. Rajat Sir replies and agrees a date with you.</dd>
+            <dt>What do founders get?</dt>
             <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
-            <dt>When is the call?</dt>
+            <dt>When is the founder call?</dt>
             <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
-            <dt>I am in Bangladesh. What time is that for me?</dt>
-            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</dd>
           </dl>
         </div>
       </section>

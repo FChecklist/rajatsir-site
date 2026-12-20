@@ -102,31 +102,17 @@ describe('RS-7: home wording', () => {
     for (const f of PAGES) expect([f, visible(f).match(/\b(we|We|our|Our|us)\b/)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(/\b(we|We|our|Our|us)\b/)).toBeNull()
   })
-  test("one spelling focused in body copy; the owner's own heading Focussed work on Start-up Success stays exactly as he wrote it (BOSS ruling, 2 Dec 2026)", () => {
-    const HEADING = 'Focussed work on Start-up Success'
-    // every use of "focuss" on every page and in llms.txt is that exact heading, nothing else
-    for (const f of PAGES) {
-      const rest = raw(f).split(HEADING).join('')
-      expect([f, /focuss/i.test(rest)]).toEqual([f, false])
-    }
-    expect(LLMS().split(HEADING).join('')).not.toMatch(/focuss/i)
-    // the heading itself is on the home page (heading, meta description, structured data) and in llms.txt, and the body copy says "focused"
-    const home = raw('index.html')
-    expect(visible('index.html')).toContain('“' + HEADING + '” is the programme designed exactly for you.')
-    expect(home.match(/name="description" content="([^"]*)"/)![1]).toContain(HEADING)
-    expect(home).toContain(`"name":"${HEADING}"`)
-    expect(LLMS()).toContain(`"${HEADING}"`)
-    expect(visible('index.html')).toContain('The programme is focused on startup founders')
+  test("20 Dec 2026: the old programme heading Focussed work on Start-up Success is gone everywhere; no 'focuss' spelling remains", () => {
+    for (const f of PAGES) expect([f, /focuss/i.test(raw(f))]).toEqual([f, false])
+    expect(LLMS()).not.toMatch(/focuss/i)
+    expect(visible('index.html')).not.toContain('Who the programme is for')
   })
-  test('the WhatsApp prefilled line is about the 1st discussion, not fund raising', () => {
+  test('the WhatsApp links: the founder line is about the 1st discussion, the college line is "Hi, for college seminar"; neither mentions fund raising', () => {
     const links = [...raw('index.html').matchAll(/https:\/\/wa\.me\/919650397480\?text=([^"'\s<]+)/g)].map((m) => decodeURIComponent(m[1]!))
     expect(links.length).toBeGreaterThan(0)
-    for (const l of links) expect(l).toBe('Hi, I am interested in the 1st discussion with Rajat Sir')
+    for (const l of links) expect(['Hi, I am interested in the 1st discussion with Rajat Sir', 'Hi, for college seminar']).toContain(l)
+    expect(links).toContain('Hi, for college seminar')
     expect(decodeURIComponent(CONTACT.whatsappHref.split('?text=')[1]!)).not.toMatch(/fund|raising/i)
-  })
-  test('the heading that said "Where we focus" now says "Who the programme is for"', () => {
-    expect(visible('index.html')).toContain('Who the programme is for')
-    expect(visible('index.html')).not.toContain('Where we focus')
   })
 })
 

@@ -7,17 +7,6 @@ export const SITE = {
   tagline: 'Startup coaching for founders and the practical success workshop for college students.',
 }
 
-/** Owner order 1 Dec 2026: the programme is focused on these markets. Wording only: no office, visits, partners or local-language claims. */
-export const MARKETS = {
-  line: 'West Bengal, Odisha (Orissa), Assam and Bangladesh',
-  areas: [
-    { type: 'AdministrativeArea', name: 'West Bengal' },
-    { type: 'AdministrativeArea', name: 'Odisha', alternateName: 'Orissa' },
-    { type: 'AdministrativeArea', name: 'Assam' },
-    { type: 'Country', name: 'Bangladesh' },
-  ],
-} as const
-
 export const CONTACT = {
   email: 'rajatsiroffice@gmail.com',
   phoneDisplay: '(+91) 96503 97480',
@@ -38,9 +27,20 @@ export const SOCIAL = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rajatrajkamal' },
 ] as const
 
+/**
+ * College seminar enquiries (owner order 20 Dec 2026): a college writes to the mailbox already in use on this site, or opens WhatsApp
+ * with a ready first line. No new mailbox is set up. To move colleges to another address later, change COLLEGE.email only.
+ */
+export const COLLEGE = {
+  email: CONTACT.email,
+  mailtoHref: `mailto:${CONTACT.email}?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
+  whatsappHref: 'https://wa.me/919650397480?text=' + encodeURIComponent('Hi, for college seminar'),
+} as const
+
 export const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/#programme', label: 'Programme' },
-  { href: '/#book', label: 'Book' },
+  { href: '/#college', label: 'College Seminar' },
+  { href: '/#founder', label: "Startup Founder's" },
+  { href: '/#contact', label: 'Contact' },
 ] as const
 

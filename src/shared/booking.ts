@@ -84,13 +84,10 @@ const clean = (v: unknown, max: number) =>
 
 /**
  * Indian mobile: 10 digits starting 6 to 9, with optional +91 / 91 / 0 in front. Returns the bare 10 digits.
- * Bangladesh mobile: 1, then 3 to 9, then 8 digits, written with +880 / 880 / 0 in front. Returns +880 and those 10 digits,
- * so the two countries can be told apart in the stored row. Anything else returns ''.
+ * Anything else returns ''. (Bangladesh numbers were removed on 20 Dec 2026, owner order.)
  */
 export function normaliseMobile(raw: string): string {
   let d = raw.replace(/[\s()+-]/g, '')
-  const bd = /^(?:880|0)(1[3-9]\d{8})$/.exec(d)
-  if (bd) return `+880${bd[1]}`
   if (/^\d{12}$/.test(d) && d.startsWith('91')) d = d.slice(2)
   else if (/^\d{11}$/.test(d) && d.startsWith('0')) d = d.slice(1)
   return /^[6-9]\d{9}$/.test(d) ? d : ''
@@ -115,7 +112,7 @@ export function validateBooking(v: BookingInput, now: Date): BookingErrors {
   if (!inWindow(v.date, now)) e.date = 'Please pick a date from the calendar.'
   if (v.slot !== OPEN_SLOT) e.slot = 'Only the 11:00 to 11:30 AM slot can be booked.'
   if (v.name.length < 2) e.name = 'Please enter your name.'
-  if (!normaliseMobile(v.mobile)) e.mobile = 'Please enter an Indian 10-digit mobile number, or a Bangladesh one (+880 or 01).'
+  if (!normaliseMobile(v.mobile)) e.mobile = 'Please enter an Indian 10-digit mobile number.'
   if (!EMAIL.test(v.email)) e.email = 'Please enter a valid e-mail address.'
   return e
 }

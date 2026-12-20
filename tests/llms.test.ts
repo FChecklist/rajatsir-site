@@ -41,14 +41,14 @@ describe('llms.txt', () => {
     expect(txt()).not.toContain('No payment is taken')
   })
 
-  test('v1.3.0: names the four places once with (Orissa), India time with IST, Bangladesh 30 minutes ahead, no invented claims', () => {
+  test('20 Dec 2026: names both offers, India time with IST, and no state or Bangladesh wording', () => {
     const t = txt()
-    expect(t).toContain('West Bengal, Odisha (Orissa), Assam and Bangladesh')
+    expect(t).toContain('College Online (Seminar)')
+    expect(t).toContain("Startup Founder's (Consultation)")
+    expect(t).toContain('Raise Funds Successfully')
     expect(t).toContain('India time (IST)')
-    expect(t).toContain('Bangladesh time is 30 minutes ahead of India time')
-    expect(t).toContain('The booking form takes Indian and Bangladesh mobile numbers.')
-    expect(t).not.toMatch(/[ঀ-৿଀-୿]/)
-    expect(t).not.toMatch(/\b(our|an|local|regional) offices?\b|partner|past students|Bengali|Assamese/i)
+    expect(t).not.toMatch(/Bangladesh|West Bengal|Odisha|Orissa|Assam|\+880|Focussed work/i)
+    expect(t).not.toMatch(/\b(our|an|local|regional) offices?\b|partner|past students/i)
   })
 
   test('says nothing new: no contact details, no private routes, no promises', () => {
