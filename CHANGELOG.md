@@ -96,7 +96,7 @@ CI: `.github/workflows/ci.yml` runs typecheck, `bun run build:local` and `bun te
 **Rollback.** The live 1.4.5 deployment id is not recorded in this repository (unverified). The rollback targets in `docs/DEPLOY-RUNBOOK.md` are for 1.4.2 and older. Rolling back to 1.4.5 is safe for the data: the added columns stay and the old code ignores them. The reload notice does not appear for an older server (item 4).
 **Owner and lawyer, before publishing.** The tick box label; Terms clause 3; every statement in the owner and lawyer commitment blocks; the privacy rows; the retention periods.
 
-**Round 20 (20 Dec 2026): fixes from audits P09-A20 and P09-B20 (code head 63da446).**
+**Round 20 (20 Dec 2026): fixes from audits P09-A20 and P09-B20 (base 63da446).**
 - Owner values: no owner phone, WhatsApp number or personal e-mail is in the current tree. Checked by pattern (Indian mobile numbers, 852 numbers, wa.me links, gmail.com addresses) over every tracked file. The values remain in git history: an owner action (see the PR body).
 - The owner mailbox comes from the `OWNER_EMAIL` setting, with no default (`functions/_lib/mail.ts`, `functions/_lib/booking.ts`). Without it no enquiry or booking alert is sent.
 - The sign-in sender has no default. With Resend set and no `MAIL_FROM`, nothing is sent (`functions/_lib/mail.ts`; test `tests/auth.test.ts`).
@@ -110,6 +110,7 @@ CI: `.github/workflows/ci.yml` runs typecheck, `bun run build:local` and `bun te
 - Tests: the three timeout comments state each loop size (301, 700 and 40). New test: nothing is sent without MAIL_FROM.
 - Retention job header lists every table it deletes from (`functions/api/_retention.js`).
 - Not changed: the drafts stay in `legal/` (a public repository; an owner decision); the /api/enquiry endpoint is in the build; sign-in links carry the e-mail address (known limit).
+- CI on code head 66389b3 (round 20), run 50632905468 (manual; master comparison and mutation on): test job 294 pass, 0 fail, 19 files, with typecheck and the local build passing. Master comparison 113 pass, 39 fail of 152 (9 module-load errors). Mutation check 19 of 19 caught. The earlier round-20 run 50631778648 failed on a typecheck error in four test lines; fixed in 66389b3.
 
 **Round 19 (20 Dec 2026): fixes from audits P09-A19 and P09-B19.**
 - **Replay test.** `tests/auth.test.ts:125` replays a used code six times and expects 401 each time. The mutation "sign-in code can be replayed" was a test gap, not an equivalent mutant (see the CI paragraph in item list above).
