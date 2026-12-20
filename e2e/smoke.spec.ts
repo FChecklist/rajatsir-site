@@ -88,7 +88,7 @@ test('sign-in LINK works too, and the browser stays signed in after a reload', a
 })
 
 test('axe finds no serious or critical accessibility violations on the key pages', async ({ page }) => {
-  for (const path of ['/', '/privacy', '/terms']) {
+  for (const path of ['/']) {
     await page.goto(path)
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
     const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')

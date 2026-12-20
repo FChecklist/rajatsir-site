@@ -1,6 +1,6 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
-import { CONTACT, MARKETS } from '../content/site'
+import { MARKETS } from '../content/site'
 
 /**
  * The one-page site (v1.2.0 redesign, from the founder's and the student's side). The owner's own story lines stay, with polished grammar only.
@@ -96,7 +96,7 @@ export function HomeSimple() {
         <div className="wrap narrow">
           <p className="eyebrow">Who the programme is for</p>
           <h2>Founders and students of West Bengal, Odisha, Assam and Bangladesh</h2>
-          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</p>
+          <p>The programme is focused on startup founders and college students of West Bengal, Odisha, Assam and Bangladesh. If that is you, you are most welcome. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, this booking form does not take it.</p>
         </div>
       </section>
 
@@ -136,7 +136,7 @@ export function HomeSimple() {
           </Island>
           <noscript>
             <p className="banner">
-              The calendar needs JavaScript. Please message Rajat Sir on <a href={CONTACT.whatsappHref}>WhatsApp</a> or write to <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+              The calendar needs JavaScript. Please turn JavaScript on in your browser to book.
             </p>
           </noscript>
         </div>
@@ -152,7 +152,7 @@ export function HomeSimple() {
             <dt>When is the call?</dt>
             <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
             <dt>I am in Bangladesh. What time is that for me?</dt>
-            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, please write on WhatsApp or by e-mail. Rajat Sir will gladly help you arrange your 1st discussion.</dd>
+            <dd>Bangladesh time is 30 minutes ahead of India time. The call at 11:00 AM IST is at 11:30 AM in Bangladesh. The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, this booking form does not take it.</dd>
           </dl>
         </div>
       </section>
@@ -160,12 +160,8 @@ export function HomeSimple() {
       <section className="section tint" id="contact">
         <div className="wrap narrow">
           <p className="eyebrow">Contact</p>
-          <h2>Write to Rajat Sir</h2>
-          <p>
-            E-mail: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-            <br />
-            WhatsApp: <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>
-          </p>
+          <h2>Book your 1st discussion</h2>
+          <p>To book, use the booking form above.</p>
         </div>
       </section>
     </>

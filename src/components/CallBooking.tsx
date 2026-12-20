@@ -116,7 +116,7 @@ export function CallBooking() {
   if (loadError) {
     return (
       <p className="banner" role="alert">
-        The calendar could not be loaded. Please refresh the page, or write to Rajat Sir on WhatsApp from the footer.
+        The calendar could not be loaded. Please refresh the page and try again.
       </p>
     )
   }
@@ -204,7 +204,6 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
-      <p className="small">These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>
     </form>
   )
 }

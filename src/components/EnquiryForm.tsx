@@ -154,7 +154,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
           <label className="radio">
             <input {...f('consent')} type="checkbox" />
             <span>
-              I agree that Rajat Sir may contact me about this request and store these details as described in the <a href="/privacy">privacy notice</a>.
+              I agree that Rajat Sir may contact me about this request and store these details.
             </span>
           </label>
           {err('consent')}
