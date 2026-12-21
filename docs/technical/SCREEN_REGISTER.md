@@ -11,9 +11,9 @@ Routes are in `src/routes.tsx`. Every page uses the same layout (`src/components
 | SCR-001 | Home (with programme, booking area, enquiry) | `/` and `/#book` | Everyone | Explain the 1st discussion and let a visitor book it | C12, C13, C14, C15 | none on load | links; booking area (see SCR-002) | UNKNOWN | tests/v140.test.ts, tests/llms.test.ts | UNKNOWN (mobile check owner item B-14) |
 | SCR-002 | Booking area (calendar, verify e-mail, details) | `/#book` (island `call`) | Everyone sees it; booking needs a verified e-mail | Choose a slot and send the request | C03, C12, C14, C15 | day, slot, name, mobile, e-mail, purpose, e-mail code | verify step (Turnstile); booking answer | UNKNOWN | tests/booking.test.ts, tests/auth.test.ts | UNKNOWN |
 | SCR-003 | Pricing (REMOVED 14 Dec 2026: no product, no price; `/pricing` answers 404) | - | - | - | - | - | - | - | tests/v140.test.ts | - |
-| SCR-004 | Terms | `/terms` | Everyone | Terms of the 1st discussion | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
-| SCR-005 | Legal position | `/legal-position` | Everyone | Legal position text | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
-| SCR-006 | Privacy notice | `/privacy` | Everyone | Privacy notice | C07, C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
+| SCR-004 | Terms (removed in 1.4.5.1: not served, the draft is in `legal/`) | `/terms` (not in the route table since 1.4.5.1) | Everyone | Terms of the 1st discussion | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
+| SCR-005 | Legal position (removed in 1.4.5.1: not served, the draft is in `legal/`) | `/legal-position` (not in the route table since 1.4.5.1) | Everyone | Legal position text | C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
+| SCR-006 | Privacy notice (removed in 1.4.5.1: not served, the draft is in `legal/`) | `/privacy` (not in the route table since 1.4.5.1) | Everyone | Privacy notice | C07, C08, C13 | none | links | UNKNOWN | tests/v140.test.ts | UNKNOWN |
 | SCR-007 | Thank you | `/thank-you` | Everyone | Shown after an action | C13 | none | links | none | none | UNKNOWN |
 | SCR-008 | Offline page | `/offline` | Everyone (offline) | Shown when the network is off | C13 | none | none | none | none | UNKNOWN |
 | SCR-009 | Not found | `/404` and any unknown path | Everyone | Not found page | C13 | none | links | none | tests/redirects.test.ts | UNKNOWN |
@@ -27,7 +27,7 @@ Routes are in `src/routes.tsx`. Every page uses the same layout (`src/components
 | Required fields show an error message when empty | UNKNOWN (server returns field errors 422; not checked on screen) | functions/_lib/booking.ts; owner item B-14 |
 | Role-limited screen refuses a user without the role | PASS in code (booking answers 401 without a verified e-mail), UNKNOWN live | functions/_lib/booking.ts; tests/booking.test.ts |
 | Works on mobile width and desktop width | UNKNOWN (desktop checked in browser 12 Dec 2026; mobile is owner item B-14) | browser check |
-| Every button or link goes to a real route | PASS for the links in the live home page (`/terms`, `/privacy`, `/legal-position` return 200 at the 12 Dec check; `/pricing` was removed on 14 Dec 2026 and answers 404) | curl, 12 Dec 2026 |
+| Every button or link goes to a real route | PASS on 12 Dec 2026 for the links in the live home page (`/terms`, `/privacy`, `/legal-position` returned 200 at that check; those three routes were removed in 1.4.5.1, so this row is history only; `/pricing` was removed on 14 Dec 2026 and answers 404) | curl, 12 Dec 2026 |
 
 ## Notes
 

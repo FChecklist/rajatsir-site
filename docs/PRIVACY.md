@@ -1,6 +1,6 @@
 # Privacy (DPDP-aligned)
 
-The visitor-facing text is on the site at `/privacy` (source: `legal/privacy.frag.html`, reviewed text carried over from the Startup Coach site and extended for sign-in and the college forms).
+Not served since 1.4.5.1: the `/privacy` route is removed (`src/routes.tsx`). The draft text is `legal/privacy.frag.html`; it is not approved by the owner or a lawyer (`legal/README.md`). It was carried over from the Startup Coach site and extended for sign-in and the college forms.
 
 | Topic | Rule |
 |---|---|

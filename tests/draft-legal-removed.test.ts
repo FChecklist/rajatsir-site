@@ -1,4 +1,5 @@
-// 1.4.5.1 hotfix (P09): the draft Terms, Legal Position and Privacy pages are not served, and the built output
+// Project: P09 (rajatsir-site) | Version: 1.4.5.1 | Change ID: CHG-P09-20261220-001 | Date: 2026-12-20
+// Purpose: 1.4.5.1 hotfix (P09): the draft Terms, Legal Position and Privacy pages are not served, and the built output
 // and the served source carry no personal contact details. Reads the real build in dist/ (run `bun run build` first).
 // The contact patterns here are generic on purpose: no real contact value is written in this file.
 import { describe, expect, test } from 'bun:test'
