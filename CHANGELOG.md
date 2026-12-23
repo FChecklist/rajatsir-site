@@ -4,6 +4,13 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.5.0 - minor release (23 Dec 2026, not deployed: booking form topic dropdown, OD-12)
+**What.** Owner decision OD-12 (UX review of 23 Dec 2026, owner option A; owner UX rule S1 and R2: a choice instead of typing). The booking form's typed line "What is your project about?" is now a topic dropdown, "What is your 1st discussion about? (optional)", plus "A short note about your project (optional)". The topics come from the home page's own words: Project review, Deck review, Where you are stuck, and Project, deck and where you are stuck (the owner confirms the list). The dropdown starts at "Choose a topic": no topic is picked for the visitor. The role stays unticked (no default).
+**Stored shape kept.** The form joins the two into the one `purpose` text the server has always taken ("Topic: note", or just one of them), at most 200 characters; the note box is shortened by the topic's length so nothing is cut off. No server, database, mail or sender code changes; older bookings read the same.
+**Where.** `src/shared/topics.ts` (new: topic list and the join rule), `src/components/CallBooking.tsx`, `tests/topics.test.ts` (new, 8 tests), version files.
+**Not changed.** Booking mail and the mail sender (a separate open owner decision), the enquiry form, the live site.
+**Rollback.** Pages deployment 9654688d (version 1.4.4, the live one); 1.5.0 is not deployed.
+
 ## v1.4.5 - patch release (17 Dec 2026, no product: address redirect only, payment routes stay closed)
 **What.** (1) functions/_middleware.ts: a request on startupcoach.rajatsir.com gets 301 to https://startup.rajatsir.com with the same path and query (308 for any method other than GET or HEAD, so a POST keeps its method and body). Every other host is passed on unchanged. Tests: tests/host-redirect.test.ts (8 cases). (2) Mail sender: the code reads MAIL_FROM; the default stays coaching@veridian-aios.com because no rajatsir.com sender was confirmed as verified in Resend from this session.
 **Owner-only, still open (not changed here):** (a) choose and verify a rajatsir.com sender in Resend, then set MAIL_FROM on the Pages project (name only; no value in the repo); (b) one real booking and one mail test; (c) confirm the grievance inbox (B-12) and the privacy wording (B-7, B-16). The list is in ops-register projects/P09/BLOCKERS.md.

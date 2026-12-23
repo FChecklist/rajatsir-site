@@ -2,9 +2,12 @@
  * Project: RAJATSIR (rajatsir-site) | Version: 1.4.3 | Change ID: PR #20 (copy/remove-price-payment-no-product) | Date: 2026-12-14
  * Purpose: the booking calendar and form of the one-page home. A visitor picks a free day, verifies an e-mail, gives name, mobile and project line,
  * and sends a request for the 1st discussion. Rajat Sir then calls on the mobile number. No price and no payment appear here.
+ * 1.5.0 (OD-12, 23 Dec 2026): the typed "What is your project about?" line is now a topic dropdown plus an optional note.
+ * Both are joined into the same single `purpose` text the server already takes, so the request and the stored row keep their shape.
  */
 import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
+import { BOOKING_TOPICS, joinPurpose, noteMax } from '../shared/topics'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -33,6 +36,8 @@ export function CallBooking() {
   const [banner, setBanner] = useState('')
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
+  // OD-12: the chosen topic. It starts empty on purpose: a wrong topic picked for the visitor is worse than none.
+  const [topic, setTopic] = useState('')
   // The e-mail must be verified in this browser before a booking is sent (the server checks the same cookie).
   const { email: verified, setEmail: setVerified } = useVerifiedEmail()
 
@@ -61,6 +66,8 @@ export function CallBooking() {
     const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
     raw.date = date
     raw.slot = OPEN_SLOT
+    // OD-12: the topic dropdown and the optional note become the one project line the server has always stored ("Topic: note").
+    raw.purpose = joinPurpose(String(raw.topic ?? ''), String(raw.note ?? ''))
     const v = normaliseBooking(raw)
     const errs = validateBooking(v, new Date())
     setErrors(errs)
@@ -189,9 +196,22 @@ export function CallBooking() {
           {fe('email', 'cb-email')}
         </div>
       </div>
+      {/* OD-12 (owner rule S1, R2): pick a topic instead of typing it. Both boxes stay optional; no topic is chosen for the visitor. */}
       <div className="field">
-        <label htmlFor="cb-purpose">What is your project about? (optional)</label>
-        <input {...fp('purpose', 'cb-purpose')} type="text" maxLength={200} />
+        <label htmlFor="cb-topic">What is your 1st discussion about? (optional)</label>
+        <select id="cb-topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+          <option value="">Choose a topic</option>
+          {BOOKING_TOPICS.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="cb-note">A short note about your project (optional)</label>
+        {/* The note is shortened by the topic's length, so topic and note together stay within the 200 characters the server keeps. */}
+        <input id="cb-note" name="note" type="text" maxLength={noteMax(topic)} />
       </div>
       <div className="hp" aria-hidden="true">
         <label>
