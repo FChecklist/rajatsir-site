@@ -28,12 +28,12 @@ export const SOCIAL = [
 ] as const
 
 /**
- * College seminar enquiries (owner order 20 Dec 2026): a college writes to the mailbox already in use on this site, or opens WhatsApp
- * with a ready first line. No new mailbox is set up. To move colleges to another address later, change COLLEGE.email only.
+ * College seminar enquiries (owner order 23 Dec 2026): a college writes to with@rajatsir.com, or opens WhatsApp with a ready first line.
+ * The mailbox itself (Cloudflare Email Routing to the owner's inbox) is set up in the Cloudflare dashboard, not in this code. To change the address, edit COLLEGE.email and mailtoHref only.
  */
 export const COLLEGE = {
-  email: CONTACT.email,
-  mailtoHref: `mailto:${CONTACT.email}?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
+  email: 'with@rajatsir.com',
+  mailtoHref: `mailto:with@rajatsir.com?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
   whatsappHref: 'https://wa.me/919650397480?text=' + encodeURIComponent('Hi, for college seminar'),
 } as const
 
