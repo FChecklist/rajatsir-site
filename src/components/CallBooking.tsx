@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
-import { BOOKING_TOPICS, joinPurpose, noteMax } from '../shared/topics'
+import { BOOKING_TOPICS, joinPurpose, noteMax, noteOver } from '../shared/topics'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -38,6 +38,9 @@ export function CallBooking() {
   const [done, setDone] = useState<Done | null>(null)
   // OD-12: the chosen topic. It starts empty on purpose: a wrong topic picked for the visitor is worse than none.
   const [topic, setTopic] = useState('')
+  // The note is kept in state so the form can see when picking a topic makes an already typed note too long.
+  const [note, setNote] = useState('')
+  const over = noteOver(topic, note)
   // The e-mail must be verified in this browser before a booking is sent (the server checks the same cookie).
   const { email: verified, setEmail: setVerified } = useVerifiedEmail()
 
@@ -66,6 +69,11 @@ export function CallBooking() {
     const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
     raw.date = date
     raw.slot = OPEN_SLOT
+    // A note typed before the topic was picked may now be too long: hold the booking and say so, never cut the note silently.
+    if (noteOver(String(raw.topic ?? ''), String(raw.note ?? '')) > 0) {
+      setBanner('Please shorten your note (see the message under it).')
+      return
+    }
     // OD-12: the topic dropdown and the optional note become the one project line the server has always stored ("Topic: note").
     raw.purpose = joinPurpose(String(raw.topic ?? ''), String(raw.note ?? ''))
     const v = normaliseBooking(raw)
@@ -211,7 +219,22 @@ export function CallBooking() {
       <div className="field">
         <label htmlFor="cb-note">A short note about your project (optional)</label>
         {/* The note is shortened by the topic's length, so topic and note together stay within the 200 characters the server keeps. */}
-        <input id="cb-note" name="note" type="text" maxLength={noteMax(topic)} />
+        {/* A browser does not shorten text already typed when the limit drops, so an over-long note stays visible with a message. */}
+        <input
+          id="cb-note"
+          name="note"
+          type="text"
+          maxLength={noteMax(topic)}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-invalid={over > 0 ? 'true' : undefined}
+          aria-describedby={over > 0 ? 'cb-note-e' : undefined}
+        />
+        {over > 0 ? (
+          <p className="field-error" id="cb-note-e">
+            With this topic the note can have {noteMax(topic)} characters. Please remove {over} {over === 1 ? 'character' : 'characters'} before booking.
+          </p>
+        ) : null}
       </div>
       <div className="hp" aria-hidden="true">
         <label>
@@ -221,7 +244,7 @@ export function CallBooking() {
       <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">
         {banner}
       </p>
-      <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
+      <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified || over > 0}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
       <p className="small">These details are used only to reach you about this discussion, as in the <a href="/privacy">privacy notice</a>. The <a href="/terms">terms</a> apply to your booking.</p>

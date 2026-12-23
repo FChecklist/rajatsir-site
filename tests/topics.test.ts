@@ -3,7 +3,7 @@
 // The role stays unticked (no default). The stored booking keeps its shape: one `purpose` text of at most 200 characters.
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { BOOKING_TOPICS, PURPOSE_MAX, joinPurpose, noteMax } from '../src/shared/topics'
+import { BOOKING_TOPICS, PURPOSE_MAX, TOPIC_SOURCE_WORDS, joinPurpose, noteMax, noteOver } from '../src/shared/topics'
 import { addDays, normaliseBooking, validateBooking } from '../src/shared/booking'
 import { handleBooking } from '../functions/_lib/booking'
 import { mintSession, COOKIE } from '../functions/_lib/session'
@@ -18,9 +18,17 @@ describe('OD-12 topic list', () => {
   test('the topics come from the site\'s own words (project, deck, where you are stuck), none is empty or repeated', () => {
     expect([...BOOKING_TOPICS]).toEqual(['Project review', 'Deck review', 'Where you are stuck', 'Project, deck and where you are stuck'])
     expect(new Set(BOOKING_TOPICS).size).toBe(BOOKING_TOPICS.length)
-    // The home page names the same three things the 1st discussion covers, so no topic is invented.
-    const h = home()
-    for (const w of ['<b>Your project.</b>', '<b>Your deck.</b>', '<b>Where you are stuck.</b>', 'Review your project, deck, and where you are stuck.']) expect([w, h.includes(w)]).toEqual([w, true])
+    // The home page still names each of the three things the 1st discussion covers (read from the topics file, not a pinned sentence,
+    // so a rewording of the page keeps this test true as long as the page still names them).
+    const h = home().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase()
+    for (const w of TOPIC_SOURCE_WORDS) expect([w, h.includes(w)]).toEqual([w, true])
+    // Each topic is made only of those words plus "review" and "and": no topic is invented.
+    for (const t of BOOKING_TOPICS) {
+      let rest = t.toLowerCase()
+      const used = TOPIC_SOURCE_WORDS.filter((w) => rest.includes(w))
+      for (const w of used) rest = rest.replace(w, ' ')
+      expect([t, used.length > 0, rest.replace(/\b(review|and)\b|,/g, ' ').trim()]).toEqual([t, true, ''])
+    }
     // No "I / my" wording in a topic (owner wording rule).
     expect(BOOKING_TOPICS.some((t) => /\b(I|my|me)\b/i.test(t))).toBe(false)
   })
@@ -37,7 +45,7 @@ describe('OD-12 topic and note become the one stored project line', () => {
     expect(joinPurpose('Buy my product', 'hello')).toBe('hello')
     expect(joinPurpose('Project review', '  two\n\tlines  ')).toBe('Project review: two lines')
   })
-  test('topic plus a note of the allowed length never passes 200 characters, so nothing is cut off', () => {
+  test('topic plus a note within its limit never passes 200 characters, and the whole note is kept', () => {
     for (const t of BOOKING_TOPICS) {
       const note = 'x'.repeat(noteMax(t))
       const p = joinPurpose(t, note)
@@ -45,6 +53,36 @@ describe('OD-12 topic and note become the one stored project line', () => {
       expect(p.endsWith(note)).toBe(true)
     }
     expect(noteMax('')).toBe(200) // no topic: the note keeps the old 200-character limit
+  })
+  test('note typed first (200 characters), topic picked second: the note is reported as too long, so the form holds it instead of cutting it', () => {
+    const note = 'n'.repeat(200) // allowed while no topic is picked
+    expect(noteOver('', note)).toBe(0)
+    for (const t of BOOKING_TOPICS) {
+      // After the topic is picked the note is over by exactly the topic's length plus ": ".
+      expect([t, noteOver(t, note)]).toEqual([t, t.length + 2])
+      // Shortening the note by that much makes it fit, and then the whole note is kept in the stored line.
+      const fits = note.slice(0, note.length - noteOver(t, note))
+      expect(noteOver(t, fits)).toBe(0)
+      expect(joinPurpose(t, fits)).toBe(`${t}: ${fits}`)
+      expect(joinPurpose(t, fits).length).toBe(PURPOSE_MAX)
+    }
+    expect(noteOver('Project, deck and where you are stuck', note)).toBe(39) // the longest topic: 39 over
+    expect(noteOver('Deck review', '  short note  ')).toBe(0)
+  })
+  test('the form holds an over-long note: message under the box, the button is off, and the send stops before joining', () => {
+    const s = src()
+    expect(s).toContain("const [note, setNote] = useState('')")
+    expect(s).toContain('const over = noteOver(topic, note)')
+    expect(s).toContain('value={note}')
+    expect(s).toContain('onChange={(e) => setNote(e.target.value)}')
+    expect(s).toContain('Please remove {over} {over === 1 ? \'character\' : \'characters\'} before booking.')
+    expect(s).toContain('disabled={sending || !open || !verified || over > 0}')
+    // The check runs before the line is joined, so joinPurpose never has to cut a note on a real send.
+    const hold = s.indexOf("if (noteOver(String(raw.topic ?? ''), String(raw.note ?? '')) > 0)")
+    const join = s.indexOf("raw.purpose = joinPurpose(String(raw.topic ?? ''), String(raw.note ?? ''))")
+    expect(hold).toBeGreaterThan(0)
+    expect(join).toBeGreaterThan(hold)
+    expect(s.slice(hold, join)).toContain('return')
   })
   test('the joined line passes the same booking checks as before (the shape of the request is unchanged)', () => {
     const raw = { date: addDays(T, 40), slot: '11:00', name: 'Asha Verma', mobile: '98765 43210', email: 'asha@startup.test', purpose: joinPurpose('Deck review', 'farm-tech app') }
@@ -80,7 +118,7 @@ describe('OD-12 booking form (component source: the form is drawn in the browser
     expect(s).toContain('{BOOKING_TOPICS.map((t) => (')
     expect(s).toContain('<option value="">Choose a topic</option>')
     expect(s).toContain("const [topic, setTopic] = useState('')") // no topic is chosen for the visitor
-    expect(s).toContain('<input id="cb-note" name="note" type="text" maxLength={noteMax(topic)} />')
+    expect(s).toMatch(/id="cb-note"\s+name="note"\s+type="text"\s+maxLength=\{noteMax\(topic\)\}/)
     expect(s).toContain("raw.purpose = joinPurpose(String(raw.topic ?? ''), String(raw.note ?? ''))")
     // The old typed project box is gone.
     expect(s).not.toContain("fp('purpose', 'cb-purpose')")

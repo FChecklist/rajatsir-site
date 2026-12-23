@@ -14,6 +14,12 @@
  * and "where you are stuck" ("What happens in the 30 minutes", and the offer line "Review your project, deck, and where you are stuck").
  * No new topic is invented here. The owner confirms this list (OWNER-DECISION in the OD-12 results file).
  */
+/**
+ * The three things the home page says the 1st discussion covers. Every topic below is made only of these words, and the test
+ * checks that the home page still names each of them (so the test follows the page's words, not one pinned sentence).
+ */
+export const TOPIC_SOURCE_WORDS = ['project', 'deck', 'where you are stuck'] as const
+
 export const BOOKING_TOPICS = [
   'Project review',
   'Deck review',
@@ -33,6 +39,8 @@ const tidy = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s
  * The project line that is sent and stored:
  * topic and note -> "Topic: note"; topic only -> "Topic"; note only -> "note" (the same as the old typed line); neither -> "".
  * A topic that is not in the list is ignored (only the dropdown can send one).
+ * The form never sends a line that would be cut here: it checks `noteOver` first and asks the visitor to shorten the note.
+ * The slice stays only as a last safety net (the server cuts at 200 as well).
  */
 export function joinPurpose(topic: string, note: string): string {
   const t = isTopic(topic) ? topic : ''
@@ -40,7 +48,16 @@ export function joinPurpose(topic: string, note: string): string {
   return (t && n ? `${t}: ${n}` : t || n).slice(0, PURPOSE_MAX)
 }
 
-/** How many characters the note may have, so that the topic and the note together never pass the 200-character limit (nothing is cut off). */
+/** How many characters the note may have, so that the topic and the note together never pass the 200-character limit. */
 export function noteMax(topic: string): number {
   return PURPOSE_MAX - (isTopic(topic) ? topic.length + 2 : 0)
+}
+
+/**
+ * How many characters the note is over its limit for this topic (0 when it fits).
+ * Why: a visitor may type a long note first and pick a topic afterwards. The browser does not shorten text already typed when the
+ * limit drops, so the form uses this to show a plain message and hold the booking until the note is shorter. Nothing is dropped silently.
+ */
+export function noteOver(topic: string, note: string): number {
+  return Math.max(0, tidy(note).length - noteMax(topic))
 }
