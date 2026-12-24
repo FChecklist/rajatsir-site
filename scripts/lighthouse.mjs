@@ -6,7 +6,7 @@ import lighthouse from 'lighthouse'
 import * as chromeLauncher from 'chrome-launcher'
 
 const PORT = 8790
-const PAGES = ['/', '/privacy', '/terms']
+const PAGES = ['/']
 mkdirSync('lighthouse-reports', { recursive: true })
 
 const server = spawn(process.execPath, ['scripts/serve-dist.mjs', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] })

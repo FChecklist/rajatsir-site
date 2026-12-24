@@ -44,10 +44,10 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
       if (j.fields) setErrors(j.fields)
       setBanner(
         j.error === 'rate_limited'
-          ? 'Too many requests from your network. Please try again in an hour, or write to us by e-mail.'
+          ? 'Too many requests from your network. Please try again in an hour.'
           : j.error === 'email_not_verified'
             ? 'Please verify your e-mail address again.'
-            : 'Sorry, we could not send this. Please try again, or write to us by e-mail.',
+            : 'Sorry, we could not send this. Please try again.',
       )
       if (j.error === 'email_not_verified') setEmail(null)
       setStatus('error')
@@ -154,7 +154,7 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
           <label className="radio">
             <input {...f('consent')} type="checkbox" />
             <span>
-              I agree that Rajat Sir may contact me about this request and store these details as described in the <a href="/privacy">privacy notice</a>.
+              I agree that Rajat Sir may contact me about this request.
             </span>
           </label>
           {err('consent')}

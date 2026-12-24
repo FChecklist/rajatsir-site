@@ -10,7 +10,7 @@ describe('shared enquiry validation (runs in the browser and in the Function)', 
     for (const e of ['', 'a', 'a@b', 'a b@c.com', '@c.com']) expect(errs({ email: e }).email).toBeDefined()
   })
   test('phone: accepts +91 formats, rejects short or lettered', () => {
-    expect(errs({ phone: '+91 85277 36611' }).phone).toBeUndefined()
+    expect(errs({ phone: '+91 98765 43210' }).phone).toBeUndefined()
     expect(errs({ phone: '12345' }).phone).toBeDefined()
     expect(errs({ phone: 'call me' }).phone).toBeDefined()
   })
