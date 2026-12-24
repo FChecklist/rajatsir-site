@@ -4,6 +4,11 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.5.1 - patch release (24 Dec 2026, not deployed: price line and payee sentence, WO-19)
+**What.** (1) Home offer card: "1st discussion: ₹1,972. After that, as per project." (D-11, rule REG-S0619). This replaces, for these two words of price only, the 14 Dec 2026 "no price" rule; the price guard tests now allow exactly this line. (2) /terms, /legal-position and /privacy carry "Paid online through Razorpay to IT Services by Rajat Agarwal." and version 2026-12-24. (3) AUD-RJS-04: the migration 0004 note and docs/DECISIONS.md D-08 no longer say enquiries are deleted automatically.
+**Not changed.** No payment path (routes still answer 410), booking form, mail, refund text (the site has none).
+**Rollback.** Pages deployment 9654688d (version 1.4.4, the live one).
+
 ## v1.5.0 - minor release (23 Dec 2026, not deployed: booking form topic dropdown, OD-12)
 **What.** Owner decision OD-12 (UX review of 23 Dec 2026, owner option A; owner UX rule S1 and R2: a choice instead of typing). The booking form's typed line "What is your project about?" is now a topic dropdown, "What is your 1st discussion about? (optional)", plus "A short note about your project (optional)". The topics come from the home page's own words: Project review, Deck review, Where you are stuck, and Project, deck and where you are stuck (the owner confirms the list). The dropdown starts at "Choose a topic": no topic is picked for the visitor. The role stays unticked (no default).
 **Stored shape kept.** The form joins the two into the one `purpose` text the server has always taken ("Topic: note", or just one of them), at most 200 characters; the note box is shortened by the topic's length. If a long note was typed before the topic was picked, the form shows a plain message under the note (how many characters to remove) and the book button stays off until the note fits, so no part of a note is dropped silently. No server, database, mail or sender code changes; older bookings read the same.

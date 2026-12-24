@@ -20,11 +20,16 @@ const visible = (file: string) => visibleHtml(raw(file))
 const markup = (file: string) => raw(file).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
 const PAGES = ROUTES.map((r) => r.file).concat('404.html')
 const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
+// WO-19 (24 Dec 2026, D-11): the only two sentences allowed past the no-price scan, each on its own pages and only in these exact words.
+const PRICE_LINE = '1st discussion: ₹1,972. After that, as per project.'
+const PAYEE_LINE = 'Paid online through Razorpay to IT Services by Rajat Agarwal.'
+const LEGAL = ['terms.html', 'legal-position.html', 'privacy.html']
+const allowed = (f: string, t: string) => (f === 'index.html' ? t.replace(PRICE_LINE, '') : LEGAL.includes(f) ? t.replace(PAYEE_LINE, '') : t)
 
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
   const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b|Payment is due|\bPrice:? ?[\d,]+|\bFee:? ?[\d,]+|\bcosts? [\d,]+|Pay to book|\bINR ?[\d,]+|[\d,]+ ?INR\b/i
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
-    for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    for (const f of PAGES) expect([f, allowed(f, visible(f)).match(PAY)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
   })
   test('the page-level scan (same strip and PAY pattern) catches a plain price injected into a built page', () => {
@@ -96,7 +101,7 @@ describe('RS-7: home wording', () => {
   test('rupee sign everywhere, never "Rs" followed by a number (text, meta tags, llms.txt, footer test link)', () => {
     for (const f of PAGES) expect([f, raw(f).replace(/<script[\s\S]*?<\/script>/g, '').match(/\bRs\.? ?\d/)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(/\bRs\.? ?\d/)).toBeNull()
-    expect(visible('index.html')).not.toContain('₹')
+    expect(allowed('index.html', visible('index.html'))).not.toContain('₹') // only the WO-19 price line
   })
   test('no we, our or us on any page or in llms.txt', () => {
     for (const f of PAGES) expect([f, visible(f).match(/\b(we|We|our|Our|us)\b/)?.[0] ?? null]).toEqual([f, null])
