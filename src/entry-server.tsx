@@ -38,8 +38,6 @@ export function headTags(route: Route): string {
           '@type': 'Person',
           '@id': SITE.origin + '/#rajat',
           name: 'Rajat Rajkamal Agarwal',
-          telephone: '+919650397480',
-          email: 'rajatsiroffice@gmail.com',
           alternateName: 'Rajat Sir',
           url: SITE.origin + '/',
           jobTitle: 'Mentor, teacher and consultant',

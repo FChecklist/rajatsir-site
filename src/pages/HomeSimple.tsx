@@ -1,10 +1,10 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
-import { COLLEGE, CONTACT } from '../content/site'
+import { COLLEGE } from '../content/site'
 
 /**
- * The one-page site (v1.5.0 redesign): two offers, side by side.
- *   1. College Online (Seminar): the live online seminar series "Raise Funds Successfully", for colleges. Colleges write by e-mail or WhatsApp.
+ * The one-page site (v1.6.0 redesign): two offers, side by side.
+ *   1. College Online (Seminar): the live online seminar series "Raise Funds Successfully", for colleges. Colleges write to with@rajatsir.com.
  *   2. Startup Founder's (Consultation): the 30-minute call, booked with the form below.
  * Owner orders 20 Dec 2026: the West Bengal, Odisha, Assam and Bangladesh wording is gone everywhere; no "Book your 1st discussion" button;
  * the Bangladesh mobile and time handling is gone from the booking form. The series follows the owner's own deck (the 4 questions).
@@ -106,13 +106,10 @@ export function HomeSimple() {
           <p>Each seminar can be booked on its own, or as the full series. Rajat Sir takes it live online for your college.</p>
           <div className="card block teal college-contact">
             <h3>Invite Rajat Sir to your college</h3>
-            <p>Write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>, or message on WhatsApp. Please say your college, city, who will attend, and which seminar you want.</p>
+            <p>Write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>. Please say your college, city, who will attend, and which seminar you want.</p>
             <p className="cta">
               <a className="btn btn-primary big" href={COLLEGE.mailtoHref}>
                 E-mail the college seminar enquiry
-              </a>{' '}
-              <a className="btn btn-ghost big on-teal" href={COLLEGE.whatsappHref} target="_blank" rel="noopener">
-                WhatsApp
               </a>
             </p>
           </div>
@@ -162,7 +159,7 @@ export function HomeSimple() {
           </Island>
           <noscript>
             <p className="banner">
-              The calendar needs JavaScript. Please message Rajat Sir on <a href={CONTACT.whatsappHref}>WhatsApp</a> or write to <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+              The calendar needs JavaScript. Please turn JavaScript on in your browser to book.
             </p>
           </noscript>
         </div>
@@ -174,7 +171,7 @@ export function HomeSimple() {
           <h2>Before you book</h2>
           <dl className="qa">
             <dt>How do colleges book a seminar?</dt>
-            <dd>By e-mail or on WhatsApp. Say your college, city, who will attend and which seminar you want. Rajat Sir replies and agrees a date with you.</dd>
+            <dd>Write to {COLLEGE.email}. Say your college, city, who will attend and which seminar you want. Rajat Sir replies and agrees a date with you.</dd>
             <dt>What do founders get?</dt>
             <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
             <dt>When is the founder call?</dt>
@@ -186,12 +183,8 @@ export function HomeSimple() {
       <section className="section tint" id="contact">
         <div className="wrap narrow">
           <p className="eyebrow">Contact</p>
-          <h2>Write to Rajat Sir</h2>
-          <p>
-            E-mail: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-            <br />
-            WhatsApp: <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>
-          </p>
+          <h2>Get in touch</h2>
+          <p>Colleges: write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>. Founders: to book, use the booking form above.</p>
         </div>
       </section>
     </>

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { HomeSimple } from './pages/HomeSimple'
-import { LegalPosition, NotFound, Offline, Privacy, Terms, ThankYou } from './pages/Misc'
+import { NotFound, Offline, ThankYou } from './pages/Misc'
 
 export interface Route {
   path: string
@@ -22,31 +22,10 @@ export const ROUTES: Route[] = [
     element: () => <HomeSimple />,
   },
   {
-    path: '/terms',
-    file: 'terms.html',
-    title: 'Terms and Conditions | Rajat Sir, Startup Coach',
-    description: 'Terms and Conditions for booking a 1st discussion with Rajat Sir, Startup Coach: the call, the privacy notice and the law.',
-    element: () => <Terms />,
-  },
-  {
-    path: '/legal-position',
-    file: 'legal-position.html',
-    title: 'Legal Position Statement | Rajat Sir, Startup Coach',
-    description: 'Who offers the 1st discussion with Rajat Sir, what is and is not promised, and the law that applies. Issued by IT Services by Rajat Agarwal.',
-    element: () => <LegalPosition />,
-  },
-  {
-    path: '/privacy',
-    file: 'privacy.html',
-    title: 'Privacy Notice | Rajat Sir, Startup Coach',
-    description: 'Privacy Notice for the 1st discussion booking: what is kept, why, for how long, who receives it, and your rights.',
-    element: () => <Privacy />,
-  },
-  {
     path: '/thank-you',
     file: 'thank-you.html',
     title: 'Thank you | Rajat Sir',
-    description: 'Your message has reached Rajat Sir.',
+    description: 'If you sent a request from this site, it was received.',
     noindex: true,
     element: () => <ThankYou />,
   },
