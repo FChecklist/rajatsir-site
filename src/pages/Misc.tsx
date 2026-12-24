@@ -1,5 +1,4 @@
-// The Terms, Legal Position and Privacy drafts are NOT served (not approved by the owner or a lawyer).
-// Their texts stay in legal/ as draft files; nothing in src/ imports them. See legal/README.md.
+// The approved Terms and Privacy Notice are in Legal.tsx. The old drafts in legal/ (including the Legal Position) are not served.
 
 export function ThankYou() {
   return (

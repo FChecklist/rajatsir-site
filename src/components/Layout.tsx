@@ -82,6 +82,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <p>
               IT Services by Rajat Agarwal is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India.
             </p>
+            <p><a href="/privacy">Privacy Notice</a> · <a href="/terms">Terms</a></p>
             <p>© 2026 Rajat Agarwal. All rights reserved.</p>
             <p className="ver">
               <a href="/version.json">Version {versionInfo.version}, released {releasedOn(versionInfo.released)}</a>

@@ -1,6 +1,6 @@
 # Privacy (DPDP-aligned)
 
-Not served since 1.4.5.1: the `/privacy` route is removed (`src/routes.tsx`). The draft text is `legal/privacy.frag.html`; it is not approved by the owner or a lawyer (`legal/README.md`). It was carried over from the Startup Coach site and extended for sign-in and the college forms.
+Since 1.7.0 the published notice is `src/content/legal.ts` (page `/privacy`); where this file differs, the published notice applies. The older draft text is `legal/privacy.frag.html`; it is not approved by the owner or a lawyer (`legal/README.md`). It was carried over from the Startup Coach site and extended for sign-in and the college forms.
 
 | Topic | Rule |
 |---|---|

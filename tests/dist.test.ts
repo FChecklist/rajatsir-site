@@ -236,9 +236,9 @@ describe('source component text', () => {
       expect([f, text.match(/\boffice\b/i)?.[0] ?? null]).toEqual([f, null])
     }
   })
-  test('footer has no "A product of" line; the draft legal pages are not built (1.4.5.1)', () => {
+  test('footer has no "A product of" line; no Legal Position page is built', () => {
     expect(readFileSync('src/components/Layout.tsx', 'utf8')).not.toContain('A product of')
-    for (const f of ['privacy.html', 'terms.html', 'legal-position.html']) expect(existsSync(join('dist', f))).toBe(false)
+    for (const f of ['legal-position.html']) expect(existsSync(join('dist', f))).toBe(false)
   })
   test('no "office" wording in src/components or src/pages (the owner e-mail address is allowed)', () => {
     const OWNER_ADDRESS = new RegExp(DEFAULT_OWNER.replace(/[.]/g, '\\.'), 'gi')

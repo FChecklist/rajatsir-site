@@ -1,14 +1,14 @@
-// Project: P09 (rajatsir-site) | Version: 1.4.5.1 | Change ID: CHG-P09-20261220-001 | Date: 2026-12-20
-// Purpose: 1.4.5.1 hotfix (P09): the draft Terms, Legal Position and Privacy pages are not served, and the built output
-// and the served source carry no personal contact details. Reads the real build in dist/ (run `bun run build` first).
+// Project: RAJATSIR (rajatsir-site) | Version: 1.7.0 | Change ID: CHG-RAJATSIR-20261224-LEGAL | Date: 2026-12-24
+// Purpose: the old draft legal texts and the Legal Position page are not served, and the built output and the served
+// source carry no personal contact details. Since 1.7.0 /terms and /privacy are public with the approved text. Reads the real build in dist/ (run `bun run build` first).
 // The contact patterns here are generic on purpose: no real contact value is written in this file.
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { NOT_FOUND, ROUTES, findRoute } from '../src/routes'
 
-const DRAFT_PATHS = ['/terms', '/privacy', '/legal-position']
-const DRAFT_FILES = ['terms.html', 'privacy.html', 'legal-position.html']
+const DRAFT_PATHS = ['/legal-position']
+const DRAFT_FILES = ['legal-position.html']
 
 // Generic patterns: an Indian mobile number (optional +91 or 91), an e-mail at gmail.com, and a WhatsApp short link.
 const INDIAN_MOBILE = /(?<!\d)(?:\+?91[\s()-]*)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/
@@ -22,13 +22,30 @@ const isText = (f: string) => /\.(html|txt|xml|json|js|css|ts|tsx|svg|webmanifes
 // What a visitor can reach: the source that is served (src/, public/, index.html) and the built output (dist/).
 const SERVED = [...walk('src'), ...walk('public').filter(isText), 'index.html', ...walk('dist').filter(isText)]
 
-describe('1.4.5.1: the draft legal pages are not served', () => {
-  test('the three draft paths are not in the route table', () => {
+// Visible text of an HTML string, so a sentence is found even when tags or entities split it.
+const plain = (s: string) =>
+  s.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&#x27;|&apos;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+
+describe('1.7.0: the old draft text is not served', () => {
+  test('no sentence found only in an old draft appears in a built page or in the served source', () => {
+    const approved = plain(readFileSync('src/content/legal.ts', 'utf8'))
+    const served = SERVED.map((f) => [f, plain(readFileSync(f, 'utf8'))] as const)
+    for (const d of ['terms.frag.html', 'privacy.frag.html', 'legal-position.frag.html']) {
+      // A sentence the approved text also uses is not evidence of the draft, so it is left out.
+      const only = plain(readFileSync('legal/' + d, 'utf8')).split(/(?<=\.) /).map((s) => s.trim()).filter((s) => s.length >= 60 && !approved.includes(s))
+      expect(only.length).toBeGreaterThan(5)
+      for (const s of only) expect([d, served.find(([, t]) => t.includes(s))?.[0] ?? null, s]).toEqual([d, null, s])
+    }
+  })
+})
+
+describe('1.4.5.1: the Legal Position page is not served', () => {
+  test('the draft path is not in the route table', () => {
     const paths = ROUTES.map((r) => r.path)
     for (const p of DRAFT_PATHS) expect(paths).not.toContain(p)
   })
 
-  test('each draft path resolves to the not-found page', () => {
+  test('the draft path resolves to the not-found page', () => {
     for (const p of DRAFT_PATHS) expect(findRoute(p)).toBe(NOT_FOUND)
   })
 
@@ -114,9 +131,9 @@ describe('1.4.5.1: no visible claim relies on the unapproved drafts, and no plac
     }
   })
 
-  test('version.json names version 1.6.1, keeps the 1.4.5.1 note and carries no number of days', () => {
+  test('version.json names version 1.7.0, keeps the 1.4.5.1 note and carries no number of days', () => {
     const v = JSON.parse(readFileSync('public/version.json', 'utf8')) as { version: string; status: string; notes: string }
-    expect(v.version).toBe('1.6.1')
+    expect(v.version).toBe('1.7.0')
     expect(v.status).toContain('1.4.5.1')
     expect(v.notes).toContain('v1.4.5.1 ')
     expect(v.notes).not.toMatch(/\b\d+ days\b/)
@@ -129,9 +146,9 @@ describe('1.4.5.1: no visible claim relies on the unapproved drafts, and no plac
     }
   })
 
-  test('the served source has no "write to us", "by e-mail", "write on WhatsApp", "privacy notice" or approval wording', () => {
-    const BANNED = /write to us|by e-mail|write on WhatsApp|privacy notice|to approve|TODO/i
-    for (const f of walk('src').filter((n) => /\.(ts|tsx)$/.test(n))) {
+  test('the served source has no "write to us", "by e-mail", "write on WhatsApp" or approval wording (the approved legal text aside)', () => {
+    const BANNED = /write to us|by e-mail|write on WhatsApp|to approve|TODO/i
+    for (const f of walk('src').filter((n) => /\.(ts|tsx)$/.test(n) && !n.endsWith('legal.ts'))) {
       expect([f, readFileSync(f, 'utf8').match(BANNED)?.[0] ?? null]).toEqual([f, null])
     }
   })
