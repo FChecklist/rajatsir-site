@@ -1,4 +1,4 @@
-// Facts for the one-page site. Contact details are the ones on the Startup Coach site and IT Services site.
+// Facts for the one-page site.
 export const SITE = {
   name: 'Rajat Sir',
   brand: 'Rajat Agarwal, Startup Coach',
@@ -7,29 +7,7 @@ export const SITE = {
   tagline: 'Startup coaching for founders and the practical success workshop for college students.',
 }
 
-/** Owner order 1 Dec 2026: the programme is focused on these markets. Wording only: no office, visits, partners or local-language claims. */
-export const MARKETS = {
-  line: 'West Bengal, Odisha (Orissa), Assam and Bangladesh',
-  areas: [
-    { type: 'AdministrativeArea', name: 'West Bengal' },
-    { type: 'AdministrativeArea', name: 'Odisha', alternateName: 'Orissa' },
-    { type: 'AdministrativeArea', name: 'Assam' },
-    { type: 'Country', name: 'Bangladesh' },
-  ],
-} as const
-
-export const CONTACT = {
-  email: 'rajatsiroffice@gmail.com',
-  phoneDisplay: '(+91) 96503 97480',
-  phoneTel: '+919650397480',
-  // Opens WhatsApp with a ready first line (owner order 4 Nov 2026).
-  // v1.4.0 (RS-7): the line follows the site's current positioning (the 1st discussion), not the old fund-raising line.
-  whatsappHref: 'https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20the%201st%20discussion%20with%20Rajat%20Sir',
-}
-
-/** IT Services by Rajat Agarwal: the business the site is run with; its own policies are linked from the footer. */
-export const ITS = 'https://itservices-rajat-agarwal.pages.dev'
-
+// No personal contact details are kept here (removed in 1.4.5.1, see CHANGELOG.md).
 
 export const SOCIAL = [
   { label: 'Facebook', href: 'https://www.facebook.com/Mr.RajatSir/' },
@@ -38,9 +16,19 @@ export const SOCIAL = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rajatrajkamal' },
 ] as const
 
+/**
+ * College seminar enquiries (owner order 23 Dec 2026): a college writes to with@rajatsir.com (no phone or chat link is served).
+ * The mailbox itself (Cloudflare Email Routing to the owner's inbox) is set up in the Cloudflare dashboard, not in this code. To change the address, edit COLLEGE.email and mailtoHref only.
+ */
+export const COLLEGE = {
+  email: 'with@rajatsir.com',
+  mailtoHref: `mailto:with@rajatsir.com?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
+} as const
+
 export const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/#programme', label: 'Programme' },
-  { href: '/#book', label: 'Book' },
+  { href: '/#college', label: 'College Seminar' },
+  { href: '/#founder', label: "Startup Founder's" },
+  { href: '/#contact', label: 'Contact' },
 ] as const
 

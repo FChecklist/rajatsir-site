@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CONTACT, ITS, NAV, SOCIAL } from '../content/site'
+import { NAV, SOCIAL } from '../content/site'
 import versionInfo from '../../public/version.json'
 
 /** "2026-12-02" -> "2 Dec 2026". Read from public/version.json so the footer can never disagree with /version.json. */
@@ -34,8 +34,8 @@ export function SiteHeader({ path }: { path: string }) {
                 </li>
               ))}
             </ul>
-            <a className="btn btn-primary small" href="/#book">
-              Book your 1st discussion
+            <a className="btn btn-primary small" href="/#college">
+              Invite Rajat Sir
             </a>
           </nav>
         </div>
@@ -59,11 +59,6 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
             <div>
               <p className="ufb">Rajat Sir, Startup Coach</p>
               <p>Startup coaching by Rajat Sir.</p>
-              <p>
-                <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-                <br />
-                <a href={CONTACT.whatsappHref} target="_blank" rel="noopener">{CONTACT.phoneDisplay}</a>
-              </p>
               <ul className="social">
                 {SOCIAL.map((s) => (
                   <li key={s.label}>
@@ -82,27 +77,10 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
                 ))}
               </ul>
             </div>
-            <div>
-              <p className="uft">Legal</p>
-              <ul>
-                <li><a href="/terms">Terms</a></li>
-                <li><a href="/legal-position">Legal position</a></li>
-                <li><a href="/privacy">Privacy</a></li>
-                <li><a href={`${ITS}/shipping/`}>Shipping and delivery</a></li>
-              </ul>
-            </div>
-            <div>
-              <p className="uft">Help</p>
-              <ul>
-                <li><a href={`${ITS}/about/`}>About</a></li>
-                <li><a href={`${ITS}/contact/`}>Contact and grievance</a></li>
-              </ul>
-
-            </div>
           </div>
           <div className="ufl">
             <p>
-              <a href={ITS} target="_blank" rel="noopener">IT Services by Rajat Agarwal</a> is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India.
+              IT Services by Rajat Agarwal is the trade name of Rajat Agarwal, an individual running a sole proprietorship, India.
             </p>
             <p>© 2026 Rajat Agarwal. All rights reserved.</p>
             <p className="ver">

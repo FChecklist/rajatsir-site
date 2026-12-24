@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { App } from './App'
 import { NOT_FOUND, ROUTES, type Route } from './routes'
-import { MARKETS, SITE } from './content/site'
+import { SITE } from './content/site'
 
 export { ROUTES, NOT_FOUND }
 
@@ -38,8 +38,6 @@ export function headTags(route: Route): string {
           '@type': 'Person',
           '@id': SITE.origin + '/#rajat',
           name: 'Rajat Rajkamal Agarwal',
-          telephone: '+919650397480',
-          email: 'rajatsiroffice@gmail.com',
           alternateName: 'Rajat Sir',
           url: SITE.origin + '/',
           jobTitle: 'Mentor, teacher and consultant',
@@ -53,10 +51,9 @@ export function headTags(route: Route): string {
         {
           '@type': 'Service',
           '@id': SITE.origin + '/#programme',
-          name: 'Focussed work on Start-up Success',
+          name: 'Raise Funds Successfully: college seminar series and startup founder consultation',
           provider: { '@id': SITE.origin + '/#rajat' },
           audience: { '@type': 'Audience', audienceType: 'Startup founders and college students' },
-          areaServed: MARKETS.areas.map((a) => ({ '@type': a.type, name: a.name, ...('alternateName' in a ? { alternateName: a.alternateName } : {}) })),
         },
         { '@type': 'WebSite', name: SITE.brand, url: SITE.origin + '/', inLanguage: 'en-IN', publisher: { '@id': SITE.origin + '/#rajat' } },
       ],

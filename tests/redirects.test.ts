@@ -15,10 +15,10 @@ const LEGACY: Record<string, string> = {
   '/index.php': '/',
   '/about': '/#about',
   '/about-rajatsir.php': '/#about',
-  '/Achieve_Rs_1_Crore_First.php': '/#founders',
-  '/what-investors-want': '/#founders',
-  '/services': '/#founders',
-  '/service-details': '/#founders',
+  '/Achieve_Rs_1_Crore_First.php': '/#founder',
+  '/what-investors-want': '/#founder',
+  '/services': '/#founder',
+  '/service-details': '/#founder',
   '/blog': '/',
   '/testimonials': '/',
   '/contact': '/#contact',
@@ -36,8 +36,9 @@ describe('legacy URLs', () => {
       expect(r![2]).toBe('301')
     })
   }
-  test('paths that still exist as real pages are NOT redirected away', () => {
-    for (const p of ['/', '/terms', '/privacy', '/legal-position']) expect(target(p)).toBeUndefined()
+  test('the home page is NOT redirected away', () => {
+    // 1.4.5.1: the draft legal pages are removed from routing, so they have no redirect either (they answer with the not-found page).
+    for (const p of ['/']) expect(target(p)).toBeUndefined()
     // /pricing is removed (14 Dec 2026, no product). It has NO redirect: owner decision, listed in BLOCKERS.
   })
   test('every redirect target is a real pre-rendered route', () => {

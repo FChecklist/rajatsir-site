@@ -9,7 +9,6 @@ import { sessionMatches } from './session'
 import { hit } from './db'
 import { ensureSchema } from './schema'
 import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
-import { CONTACT } from '../../src/content/site'
 import {
   OPEN_SLOT,
   istToday,
@@ -38,13 +37,12 @@ export function renderBookerMail(v: BookingInput, ref: string): { subject: strin
   const lines = [
     `Dear ${v.name},`,
     '',
-    `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time (11:30 AM in Bangladesh), is received.`,
+    `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time, is received.`,
     `Rajat Sir will call you at the time you chose, on ${normaliseMobile(v.mobile)}.`,
     `Your booking number is ${ref}.`,
     'Please keep your phone with you at that time.',
     '',
     'No payment has been taken.',
-    `Questions: reply to this e-mail or write on WhatsApp, ${CONTACT.phoneDisplay}.`,
     '',
     'Rajat Sir, Startup Coach',
   ]

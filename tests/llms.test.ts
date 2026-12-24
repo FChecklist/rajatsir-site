@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
-import { SITE, CONTACT } from '../src/content/site'
+import { SITE } from '../src/content/site'
 
 const txt = () => readFileSync('dist/llms.txt', 'utf8')
 
@@ -41,21 +41,22 @@ describe('llms.txt', () => {
     expect(txt()).not.toContain('No payment is taken')
   })
 
-  test('v1.3.0: names the four places once with (Orissa), India time with IST, Bangladesh 30 minutes ahead, no invented claims', () => {
+  test('20 Dec 2026: names both offers, India time with IST, and no state or Bangladesh wording', () => {
     const t = txt()
-    expect(t).toContain('West Bengal, Odisha (Orissa), Assam and Bangladesh')
+    expect(t).toContain('College Online (Seminar)')
+    expect(t).toContain("Startup Founder's (Consultation)")
+    expect(t).toContain('Raise Funds Successfully')
     expect(t).toContain('India time (IST)')
-    expect(t).toContain('Bangladesh time is 30 minutes ahead of India time')
-    expect(t).toContain('The booking form takes Indian and Bangladesh mobile numbers.')
-    expect(t).not.toMatch(/[ঀ-৿଀-୿]/)
-    expect(t).not.toMatch(/\b(our|an|local|regional) offices?\b|partner|past students|Bengali|Assamese/i)
+    expect(t).not.toMatch(/Bangladesh|West Bengal|Odisha|Orissa|Assam|\+880|Focussed work/i)
+    expect(t).not.toMatch(/\b(our|an|local|regional) offices?\b|partner|past students/i)
   })
 
   test('says nothing new: no contact details, no private routes, no promises', () => {
     const t = txt()
-    expect(t).not.toContain(CONTACT.email)
-    expect(t).not.toContain('96503')
-    expect(t).not.toMatch(/@|\/api\/|\/owner|\/auth|thank-you|offline/)
+    // 1.4.5.1: no e-mail address, no WhatsApp link and no Indian mobile number (generic pattern, no literal).
+    expect(t).not.toMatch(/@|gmail\.com|wa\.me/)
+    expect(t).not.toMatch(/(?<!\d)(?:\+?91[\s()-]*)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/)
+    expect(t).not.toMatch(/\/api\/|\/owner|\/auth|thank-you|offline/)
     expect(t).not.toMatch(/guarantee/i)
   })
 

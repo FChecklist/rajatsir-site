@@ -1,9 +1,8 @@
 // v1.4.0 (BOSS rulings, 2 Dec 2026; ops-register pending.csv RS-1 to RS-10): one price on the whole site, no tick-box text, kind credit wording,
-// rupee sign, no we/our/us, 44 px footer links, footer version, no street address outside the Grievance Officer clause. Reads the real build in dist/ (run `bun run build` first).
+// rupee sign, no we/our/us, 44 px footer links, footer version. Reads the real build in dist/ (run `bun run build` first).
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { ROUTES } from '../src/routes'
-import { CONTACT } from '../src/content/site'
 
 const raw = (file: string) => readFileSync('dist/' + file, 'utf8')
 const decode = (s: string) => s.replace(/&#x27;|&apos;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"')
@@ -44,32 +43,29 @@ describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payme
   })
 })
 
-describe('RS-4: no tick-box text', () => {
-  test('/terms, /privacy and /legal-position never mention ticking a box, a check box, or "the three boxes"', () => {
-    for (const f of ['terms.html', 'privacy.html', 'legal-position.html']) {
-      const t = visible(f)
+// 1.4.5.1: the Terms, Legal Position and Privacy drafts are not served, so their wording tests now read the draft files in legal/.
+describe('RS-4: no tick-box text (drafts in legal/)', () => {
+  test('the drafts never mention ticking a box, a check box, or "the three boxes"', () => {
+    for (const f of ['terms.frag.html', 'privacy.frag.html', 'legal-position.frag.html']) {
+      const t = squashLegal(f)
       expect([f, t.match(/\btick(ed|ing)?\b|check ?box|three boxes|the box\b|I agree/i)?.[0] ?? null]).toEqual([f, null])
     }
   })
-  test('terms section 11 is a plain electronic-contract statement with a link line, no acceptance step', () => {
-    const t = visible('terms.html')
+  test('the draft terms section 11 is a plain electronic-contract statement', () => {
+    const t = squashLegal('terms.frag.html')
     expect(t).toContain('11. Electronic contract')
-    expect(t).toContain('A link to the Terms and the Privacy Notice sits under the booking button.')
-    expect(visible('legal-position.html')).toContain('How the Terms apply')
+    expect(squashLegal('legal-position.frag.html')).toContain('How the Terms apply')
   })
 })
+const squashLegal = (f: string) => readFileSync('legal/' + f, 'utf8').replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ')
 
-describe('RS-5: booking data retention is written down', () => {
-  test('/privacy has a row for the 1st discussion booking: what, why, and 365 days after the date of the discussion, then deleted', () => {
-    const row = raw('privacy.html').match(/<tr><td>1st discussion booking[\s\S]*?<\/tr>/)![0]
-    expect(row).toContain('mobile number')
-    expect(row).toContain('e-mail address')
-    expect(row).toContain('365 days after the date of your discussion, then deleted')
-  })
-  test('/terms (section 7), /legal-position (statement 5) and llms.txt agree on 365 days', () => {
-    expect(visible('terms.html')).toContain('deleted 365 days after the date of your discussion')
-    expect(visible('legal-position.html')).toContain('deleted 365 days after the date of the Discussion')
-    expect(LLMS()).toContain('365 days after the date of the discussion')
+// 1.4.5.1: the retention periods were in the unapproved drafts, so no served page or llms.txt may state one.
+describe('RS-5 (1.4.5.1): no retention period is published on the site', () => {
+  test('no built page and no llms.txt states a number of days for keeping booking data', () => {
+    // The booking window ("31 days from today") is not a retention period: only a number of days next to a keep, delete or retain word counts.
+    const KEEP = /(kept|keep|retain|retention|delet\w*)[^.]{0,80}\b\d+ days\b|\b\d+ days\b[^.]{0,80}(kept|keep|retain|retention|delet\w*)/i
+    for (const f of PAGES) expect([f, visible(f).match(KEEP)?.[0] ?? null]).toEqual([f, null])
+    expect(LLMS().match(KEEP)?.[0] ?? null).toBeNull()
   })
 })
 
@@ -79,12 +75,11 @@ describe('no credit promise (owner decision, 10 Dec 2026: nothing in the code ba
     const hits = ['public', 'legal', 'src', 'functions'].flatMap((d) => walk(d)).filter((f) => /\.(html|json|txt|ts|tsx|js|mjs)$/.test(f) && /credit for 365|stays with your order as credit|stays as credit/.test(readFileSync(f, 'utf8')))
     expect(hits).toEqual([])
   })
-  test('/terms has no billing section (removed 14 Dec 2026, no payment on the site): no fee, no billing corrections, no credit line', () => {
-    const t = visible('terms.html')
-    expect(t).not.toMatch(/Cancellation and billing corrections|billing corrections|No credit balance is held|as credit for 365 days/)
+  test('no billing or credit line on any built page (1.4.5.1 removed the draft terms, so only served pages are checked)', () => {
+    for (const f of PAGES) expect([f, visible(f).match(/billing corrections|No credit balance is held|as credit for 365 days/)?.[0] ?? null]).toEqual([f, null])
   })
-  test('no performance refund, no "whole fee back", no blunt "no other refund" anywhere', () => {
-    for (const f of ['terms.html', 'legal-position.html']) {
+  test('no performance refund, no "whole fee back", no blunt "no other refund" on any built page', () => {
+    for (const f of PAGES) {
       expect([f, visible(f).match(/performance refund|earned back|whole .{0,20}back|no other refund|no refund|back at Step/i)?.[0] ?? null]).toEqual([f, null])
     }
     expect(LLMS()).not.toMatch(/stays as credit for 365 days/)
@@ -102,31 +97,13 @@ describe('RS-7: home wording', () => {
     for (const f of PAGES) expect([f, visible(f).match(/\b(we|We|our|Our|us)\b/)?.[0] ?? null]).toEqual([f, null])
     expect(LLMS().match(/\b(we|We|our|Our|us)\b/)).toBeNull()
   })
-  test("one spelling focused in body copy; the owner's own heading Focussed work on Start-up Success stays exactly as he wrote it (BOSS ruling, 2 Dec 2026)", () => {
-    const HEADING = 'Focussed work on Start-up Success'
-    // every use of "focuss" on every page and in llms.txt is that exact heading, nothing else
-    for (const f of PAGES) {
-      const rest = raw(f).split(HEADING).join('')
-      expect([f, /focuss/i.test(rest)]).toEqual([f, false])
-    }
-    expect(LLMS().split(HEADING).join('')).not.toMatch(/focuss/i)
-    // the heading itself is on the home page (heading, meta description, structured data) and in llms.txt, and the body copy says "focused"
-    const home = raw('index.html')
-    expect(visible('index.html')).toContain('“' + HEADING + '” is the programme designed exactly for you.')
-    expect(home.match(/name="description" content="([^"]*)"/)![1]).toContain(HEADING)
-    expect(home).toContain(`"name":"${HEADING}"`)
-    expect(LLMS()).toContain(`"${HEADING}"`)
-    expect(visible('index.html')).toContain('The programme is focused on startup founders')
+  test("20 Dec 2026: the old programme heading Focussed work on Start-up Success is gone everywhere; no 'focuss' spelling remains", () => {
+    for (const f of PAGES) expect([f, /focuss/i.test(raw(f))]).toEqual([f, false])
+    expect(LLMS()).not.toMatch(/focuss/i)
+    expect(visible('index.html')).not.toContain('Who the programme is for')
   })
-  test('the WhatsApp prefilled line is about the 1st discussion, not fund raising', () => {
-    const links = [...raw('index.html').matchAll(/https:\/\/wa\.me\/919650397480\?text=([^"'\s<]+)/g)].map((m) => decodeURIComponent(m[1]!))
-    expect(links.length).toBeGreaterThan(0)
-    for (const l of links) expect(l).toBe('Hi, I am interested in the 1st discussion with Rajat Sir')
-    expect(decodeURIComponent(CONTACT.whatsappHref.split('?text=')[1]!)).not.toMatch(/fund|raising/i)
-  })
-  test('the heading that said "Where we focus" now says "Who the programme is for"', () => {
-    expect(visible('index.html')).toContain('Who the programme is for')
-    expect(visible('index.html')).not.toContain('Where we focus')
+  test('1.4.5.1: the home page has no WhatsApp link (wa.me)', () => {
+    expect(raw('index.html')).not.toMatch(/wa\.me/)
   })
 })
 
@@ -159,17 +136,12 @@ describe('RS-10: footer', () => {
     expect(FORBIDDEN.test(LLMS())).toBe(false)
     for (const f of readdirSync('legal')) expect([f, FORBIDDEN.test(readFileSync('legal/' + f, 'utf8'))]).toEqual([f, false])
   })
-  test('every page footer says India (and nothing finer), and the Grievance Officer clause gives the name, the e-mail and the phone, plus India', () => {
+  test('every page footer says India (and nothing finer)', () => {
     for (const f of PAGES) {
       const footer = /<footer[\s\S]*?<\/footer>/.exec(raw(f))![0].replace(/<[^>]+>/g, ' ')
       expect([f, /sole proprietorship, India\./.test(footer.replace(/\s+/g, ' '))]).toEqual([f, true])
       expect([f, FORBIDDEN.test(footer)]).toEqual([f, false])
     }
-    const grievance = visible('terms.html').match(/10\. Grievance Officer[\s\S]*?11\./)![0]
-    expect(grievance).toContain('Rajat Agarwal')
-    expect(grievance).toContain('India.')
-    expect(grievance).toContain('rajatsiroffice@gmail.com')
-    expect(grievance).toContain('+91 96503 97480')
   })
 })
 
@@ -215,20 +187,18 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(notes()).not.toContain('₹')
     expect(notes()).toContain('India')
   })
-  test('the booking button is followed by one line with a Privacy link AND a Terms link (so "a link sits under the booking button" is true), and no agree box', () => {
+  test('the booking form has no link to the draft Privacy or Terms pages and no agree box (1.4.5.1)', () => {
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')
-    const i = s.indexOf('These details are used only to reach you')
-    expect(i).toBeGreaterThan(s.indexOf('Book my 1st discussion'))
-    const line = s.slice(i, s.indexOf('</p>', i))
-    expect(line).toContain('href="/privacy"')
-    expect(line).toContain('href="/terms"')
+    // 1.4.5.1: the draft Privacy and Terms pages are not served, so the booking form has no link to them.
+    expect(s).not.toContain('href="/privacy"')
+    expect(s).not.toContain('href="/terms"')
     expect(/type="checkbox"|I agree/.test(s)).toBe(false)
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })
-  test('the privacy notice matches the live site: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {
+  test('the privacy draft in legal/ matches the booking code: booking only, booking e-mails only when the owner switches them on, no seats, no hidden features', () => {
     const p = squash(legal('privacy.frag.html'))
     expect(p).toContain('can send your booking confirmation e-mail')
     expect(p).toContain('when the owner switches that on; it is off today')
@@ -236,8 +206,8 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(p.match(/seats?|Proof Forge|private access link|progress|appointment|Student Success Workshop|passphrase|startup name/i)?.[0] ?? null).toBeNull()
     expect(p).toContain('365 days after the date of your discussion, then deleted')
     // Resend still sends sign-in codes and mail, so it must be named as a processor (audit B round 3)
-    expect(squash(visible('privacy.html'))).toContain('Resend')
-    expect(squash(visible('privacy.html'))).not.toMatch(/\bseats?\b/i)
+    expect(squash(legal('privacy.frag.html'))).toContain('Resend')
+    expect(squash(legal('privacy.frag.html'))).not.toMatch(/\bseats?\b/i)
   })
   test('the success card does not say the booking is confirmed by e-mail; "on its way" stays tied to mailed', () => {
     const src = readFileSync('src/components/CallBooking.tsx', 'utf8')

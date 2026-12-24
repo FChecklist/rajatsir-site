@@ -1,31 +1,12 @@
-import legalPosition from '../../legal/legal-position.frag.html?raw'
-import privacy from '../../legal/privacy.frag.html?raw'
-import terms from '../../legal/terms.frag.html?raw'
-import { CONTACT, ITS, SITE } from '../content/site'
-
-// The legal texts are trusted, reviewed files kept in the repository (legal/*.frag.html).
-const fill = (html: string) =>
-  html
-    .replace(/href="\/(terms|privacy|legal-position)\.html"/g, 'href="/$1"') // clean URLs on this site
-    .replace(/\{\{(\w+)\}\}/g, (_, k: string) => ({ ITS, SITE: SITE.origin, PHONE_DISPLAY: CONTACT.phoneDisplay, APP: 'https://proof-forge.pages.dev' })[k] ?? '')
-
-function Legal({ html }: { html: string }) {
-  return (
-    <section className="section">
-      <div className="wrap legaldoc" dangerouslySetInnerHTML={{ __html: fill(html) }} />
-    </section>
-  )
-}
-export const Terms = () => <Legal html={terms} />
-export const Privacy = () => <Legal html={privacy} />
-export const LegalPosition = () => <Legal html={legalPosition} />
+// The Terms, Legal Position and Privacy drafts are NOT served (not approved by the owner or a lawyer).
+// Their texts stay in legal/ as draft files; nothing in src/ imports them. See legal/README.md.
 
 export function ThankYou() {
   return (
     <section className="section">
       <div className="wrap narrow center">
         <h1>Thank you</h1>
-        <p className="lead">Your message has reached Rajat Sir. You will get a reply by e-mail.</p>
+        <p className="lead">If you sent a request from this site, it was received.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Back to home
@@ -41,13 +22,10 @@ export function NotFound() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>That page is not here</h1>
-        <p className="lead">Please go back to the home page or book your 1st discussion.</p>
+        <p className="lead">Please go back to the home page.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Home
-          </a>{' '}
-          <a className="btn btn-ghost" href="/#book">
-            Book your 1st discussion
           </a>
         </p>
       </div>
