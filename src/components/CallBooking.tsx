@@ -247,6 +247,9 @@ export function CallBooking() {
       <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified || over > 0}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
+      <p className="small">
+        <a href="/privacy">Privacy Notice</a> · <a href="/terms">Terms</a>
+      </p>
     </form>
   )
 }

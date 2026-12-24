@@ -23,7 +23,20 @@ const LLMS = () => readFileSync('dist/llms.txt', 'utf8')
 describe('14 Dec 2026 owner rule: no product, no price, no fee, no GST, no payment path', () => {
   const PAY = /₹|\bRs\.? ?\d|\bGST\b|Razorpay|checkout|Pay now|Pay link|pay\/\?|payframe|No payment is taken|Fees: as per project|1st discussion costs|costs ₹|refund|\bfees? (for|is|are|as)\b|\bcharge[sd]?\b|Payment is due|\bPrice:? ?[\d,]+|\bFee:? ?[\d,]+|\bcosts? [\d,]+|Pay to book|\bINR ?[\d,]+|[\d,]+ ?INR\b/i
   test('no built page and no llms.txt shows a price, a fee, GST, Razorpay, a pay button or the no-payment line', () => {
-    for (const f of PAGES) expect([f, visible(f).match(PAY)?.[0] ?? null]).toEqual([f, null])
+    // 1.7.0: the owner-approved legal text says no payment is taken and lists old payment records. Only those exact
+    // lines, on their own page, are set aside; any other price or payment wording there still fails.
+    const legal = readFileSync('src/content/legal.ts', 'utf8').split(/\r?\n/)
+    const noPay = 'No payment is taken on this website.'
+    const records = legal.find((l) => l.startsWith('- payment records:'))!.slice(2)
+    const allowed: Record<string, string> = { 'terms.html': noPay, 'privacy.html': records }
+    for (const f of PAGES) {
+      // The page text is compared after the same clean-up as the approved line, so entities and tags cannot hide a match.
+      const clean = (x: string) => x.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+      const hit = Object.entries(allowed).find(([name]) => f.endsWith(name))
+      const page = hit ? clean(visible(f)).split(clean(hit[1])).join(' ') : visible(f)
+      if (hit) expect([f, page.length < clean(visible(f)).length]).toEqual([f, true])
+      expect([f, page.match(PAY)?.[0] ?? null]).toEqual([f, null])
+    }
     expect(LLMS().match(PAY)?.[0] ?? null).toBeNull()
   })
   test('the page-level scan (same strip and PAY pattern) catches a plain price injected into a built page', () => {
@@ -187,14 +200,15 @@ describe('audit fixes: version notes, Terms link, privacy notice, success card, 
     expect(notes()).not.toContain('₹')
     expect(notes()).toContain('India')
   })
-  test('the booking form has no link to the draft Privacy or Terms pages and no agree box (1.4.5.1)', () => {
+  test('the booking form and the code button link the Privacy Notice and Terms, with no agree box (1.7.0)', () => {
     // The form loads its calendar in the browser, so the server HTML only says "Loading": read the component source (the same text the browser renders).
     const s = readFileSync('src/components/CallBooking.tsx', 'utf8')
     expect(s).toContain('Book my 1st discussion')
-    // 1.4.5.1: the draft Privacy and Terms pages are not served, so the booking form has no link to them.
-    expect(s).not.toContain('href="/privacy"')
-    expect(s).not.toContain('href="/terms"')
-    expect(/type="checkbox"|I agree/.test(s)).toBe(false)
+    for (const src of [s, readFileSync('src/components/VerifyEmail.tsx', 'utf8')]) {
+      expect(src).toContain('href="/privacy"')
+      expect(src).toContain('href="/terms"')
+      expect(/type="checkbox"|I agree/.test(src)).toBe(false)
+    }
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, legal(f).includes('sits under the booking button')]).toEqual([f, true])
     for (const f of ['terms.frag.html', 'legal-position.frag.html']) expect([f, /sits under each button/.test(legal(f))]).toEqual([f, false])
   })

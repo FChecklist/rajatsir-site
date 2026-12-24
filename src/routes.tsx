@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { HomeSimple } from './pages/HomeSimple'
+import { Privacy, Terms } from './pages/Legal'
 import { NotFound, Offline, ThankYou } from './pages/Misc'
 
 export interface Route {
@@ -20,6 +21,20 @@ export const ROUTES: Route[] = [
     description:
       'Startup coach Rajat Agarwal, known as Rajat Sir. College Online Seminars: Raise Funds Successfully, the 4 questions every founder must answer. Startup Founder\'s Consultation: book a 30-minute call to review your project, deck and where you are stuck.',
     element: () => <HomeSimple />,
+  },
+  {
+    path: '/terms',
+    file: 'terms.html',
+    title: 'Terms and Conditions | Rajat Sir',
+    description: 'Terms and Conditions for this website and the 30-minute founder call with Rajat Sir.',
+    element: () => <Terms />,
+  },
+  {
+    path: '/privacy',
+    file: 'privacy.html',
+    title: 'Privacy Notice | Rajat Sir',
+    description: 'What this website collects, why, who receives it and your choices.',
+    element: () => <Privacy />,
   },
   {
     path: '/thank-you',

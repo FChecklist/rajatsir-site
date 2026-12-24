@@ -161,6 +161,9 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
           <button className="btn btn-primary" type="submit" disabled={phase === 'sending'}>
             {phase === 'sending' ? 'Sending…' : 'E-mail me the code'}
           </button>
+          <p className="small">
+            <a href="/privacy">Privacy Notice</a> · <a href="/terms">Terms</a>
+          </p>
         </form>
       )}
       <p className={msg ? 'banner' : 'banner empty'} role="alert">

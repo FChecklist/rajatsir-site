@@ -4,6 +4,12 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.0 - minor release (24 Dec 2026, branch feat/legal-pages-2026-12-24, not deployed: Terms and Privacy pages)
+**What.** Public `/terms` and `/privacy` pages with the owner-approved text of 24 Dec 2026 (`src/content/legal.ts`, `src/pages/Legal.tsx`), footer links, links beside "E-mail me the code" and the booking button, and two sitemap entries. No tick box or accept button. No Legal Position page.
+**Not changed.** The old drafts stay in `legal/`, not served. No server, database or mail code behaviour.
+**Tests.** `tests/draft-legal-removed.test.ts` now allows the two new pages and still checks that old draft sentences, mobile numbers and gmail.com addresses are absent.
+**Rollback.** The deployment live before 1.7.0 is deployed (read its id from the Pages dashboard).
+
 ## v1.6.1 - patch release (24 Dec 2026, not deployed: booking limit, WO-28 unblocked parts)
 **What.** (1) At most 5 booking tries a day per verified e-mail, on top of the per-address and global limits; the message now says "try again later". (2) A test keeps the Razorpay script and host out of the build.
 **Dropped at merge.** The +880 Bangladesh phone rule of the original branch: Bangladesh numbers were removed by owner order of 20 Dec 2026 (v1.6.0).
