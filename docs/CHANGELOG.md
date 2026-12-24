@@ -3,6 +3,10 @@
 Newest first. Dates are commit dates. What a visitor or the owner would notice, in plain words. Commit ids are from `git log`.
 
 
+## v1.5.0 - minor release (23 Dec 2026, not deployed: booking form topic dropdown, OD-12)
+**What a visitor notices.** In step 3 of the booking form, the typed line "What is your project about?" is replaced by a dropdown of four topics (Project review, Deck review, Where you are stuck, Project, deck and where you are stuck) and an optional short note. Both stay optional; nothing is picked for the visitor.
+**What the owner notices.** The project line in a booking reads "Topic: note" (or just the topic, or just the note). It is the same single field as before, so older bookings and the booking e-mails look the same.
+
 ## v1.4.3 - patch release (14 Dec 2026, no product: no price, no fee, no GST, no payment path on the site)
 **What.** The /pricing page and its links are removed (no redirect: owner decision, see the ops-register blockers). The price, fee, GST, Razorpay and payment lines are removed from the home page, booking form, legal position, privacy notice, terms and llms.txt; the terms renumber (section 4 fee and payment and section 8 billing corrections removed). The dormant long home page, the founders and colleges sections, the Razorpay checkout form, the pay frame and `functions/api/_consent.js` are deleted (nothing imported them). Closed routes answer 410 with a neutral message. The security header allows no pay frame. Dead CSS rules are removed.
 **Wording.** The removed sentences are listed in the pull request body for the owner (B-25 to B-27). Legal version stamps are 14 Dec 2026.

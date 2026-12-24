@@ -2,9 +2,12 @@
  * Project: RAJATSIR (rajatsir-site) | Version: 1.4.5.1 | Change ID: CHG-P09-20261220-001 (PR 27, hotfix) | Date: 2026-12-20
  * Purpose: the booking calendar and form of the one-page home. A visitor picks a free day, verifies an e-mail, gives name, mobile and project line,
  * and sends a request for the 1st discussion. Rajat Sir then calls on the mobile number. No price and no payment appear here.
+ * 1.5.0 (OD-12, 23 Dec 2026): the typed "What is your project about?" line is now a topic dropdown plus an optional note.
+ * Both are joined into the same single `purpose` text the server already takes, so the request and the stored row keep their shape.
  */
 import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
+import { BOOKING_TOPICS, joinPurpose, noteMax, noteOver } from '../shared/topics'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -33,6 +36,11 @@ export function CallBooking() {
   const [banner, setBanner] = useState('')
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
+  // OD-12: the chosen topic. It starts empty on purpose: a wrong topic picked for the visitor is worse than none.
+  const [topic, setTopic] = useState('')
+  // The note is kept in state so the form can see when picking a topic makes an already typed note too long.
+  const [note, setNote] = useState('')
+  const over = noteOver(topic, note)
   // The e-mail must be verified in this browser before a booking is sent (the server checks the same cookie).
   const { email: verified, setEmail: setVerified } = useVerifiedEmail()
 
@@ -61,6 +69,13 @@ export function CallBooking() {
     const raw = Object.fromEntries(fd.entries()) as Record<string, unknown>
     raw.date = date
     raw.slot = OPEN_SLOT
+    // A note typed before the topic was picked may now be too long: hold the booking and say so, never cut the note silently.
+    if (noteOver(String(raw.topic ?? ''), String(raw.note ?? '')) > 0) {
+      setBanner('Please shorten your note (see the message under it).')
+      return
+    }
+    // OD-12: the topic dropdown and the optional note become the one project line the server has always stored ("Topic: note").
+    raw.purpose = joinPurpose(String(raw.topic ?? ''), String(raw.note ?? ''))
     const v = normaliseBooking(raw)
     const errs = validateBooking(v, new Date())
     setErrors(errs)
@@ -189,9 +204,37 @@ export function CallBooking() {
           {fe('email', 'cb-email')}
         </div>
       </div>
+      {/* OD-12 (owner rule S1, R2): pick a topic instead of typing it. Both boxes stay optional; no topic is chosen for the visitor. */}
       <div className="field">
-        <label htmlFor="cb-purpose">What is your project about? (optional)</label>
-        <input {...fp('purpose', 'cb-purpose')} type="text" maxLength={200} />
+        <label htmlFor="cb-topic">What is your 1st discussion about? (optional)</label>
+        <select id="cb-topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+          <option value="">Choose a topic</option>
+          {BOOKING_TOPICS.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="cb-note">A short note about your project (optional)</label>
+        {/* The note is shortened by the topic's length, so topic and note together stay within the 200 characters the server keeps. */}
+        {/* A browser does not shorten text already typed when the limit drops, so an over-long note stays visible with a message. */}
+        <input
+          id="cb-note"
+          name="note"
+          type="text"
+          maxLength={noteMax(topic)}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-invalid={over > 0 ? 'true' : undefined}
+          aria-describedby={over > 0 ? 'cb-note-e' : undefined}
+        />
+        {over > 0 ? (
+          <p className="field-error" id="cb-note-e">
+            With this topic the note can have {noteMax(topic)} characters. Please remove {over} {over === 1 ? 'character' : 'characters'} before booking.
+          </p>
+        ) : null}
       </div>
       <div className="hp" aria-hidden="true">
         <label>
@@ -201,7 +244,7 @@ export function CallBooking() {
       <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">
         {banner}
       </p>
-      <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified}>
+      <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified || over > 0}>
         {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
       </button>
     </form>
