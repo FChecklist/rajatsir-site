@@ -1,5 +1,6 @@
 -- Enquiries from the contact and appointment forms.
--- Retention: rows older than 18 months are deleted automatically (see functions/_lib/db.ts).
+-- Retention: rows are kept 18 months after they are sent, then deleted by the owner by hand.
+-- The automatic deletion job is not switched on (see the Privacy Notice, legal/privacy.frag.html).
 -- The raw IP address is never stored; ip_hash is a salted, daily-rotating HMAC.
 CREATE TABLE IF NOT EXISTS enquiries (
   id TEXT PRIMARY KEY,

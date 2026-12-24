@@ -24,6 +24,8 @@ export function HomeSimple() {
             <div className="card block offer">
               <h2>Your 1st discussion</h2>
               <p className="offer-for">Review your project, deck, and where you are stuck.</p>
+              {/* WO-19 (D-11, rule REG-S0619): the price of the first call, then work priced project by project. No payment is taken on this page. */}
+              <p className="offer-price">1st discussion: ₹1,972. After that, as per project.</p>
               <p className="cta">
                 <a className="btn btn-primary big" href="#book">
                   Book your 1st discussion
