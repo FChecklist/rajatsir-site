@@ -1,6 +1,6 @@
 // 1st discussion (30-minute call) booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
 import { describe, expect, test } from 'bun:test'
-import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
+import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR, BOOKINGS_PER_EMAIL_PER_DAY } from '../functions/_lib/booking'
 import { addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
 import { makeEnv } from './d1-shim'
 import { mintSession, COOKIE } from '../functions/_lib/session'
@@ -186,6 +186,12 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect((await handleBooking(req(body({ date: '2026-12-29' }), ip(5)), env, after)).status).toBe(422)
     expect((await handleBooking(req(body({ date: '2026-12-30' }), ip(6)), env, after)).status).toBe(200)
     expect((await handleBooking(req(body({ date: '2027-01-29' }), ip(7)), env, after)).status).toBe(200) // new last day
+  })
+
+  test('one e-mail has a daily limit, even from different internet addresses (WO-28)', async () => {
+    const { env } = makeEnv()
+    for (let i = 0; i < BOOKINGS_PER_EMAIL_PER_DAY; i++) expect((await handleBooking(req(body({ date: addDays(T, 45 + i) }), `198.51.100.${i}`), env, NOW)).status).toBe(200)
+    expect((await handleBooking(req(body({ date: addDays(T, 50) }), '198.51.100.9'), env, NOW)).status).toBe(429)
   })
 
   test('rate limit by IP: the 4th try in an hour is refused, another IP is fine', async () => {

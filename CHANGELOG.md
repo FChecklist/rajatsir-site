@@ -4,6 +4,12 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.6.1 - patch release (24 Dec 2026, not deployed: booking limit, WO-28 unblocked parts)
+**What.** (1) At most 5 booking tries a day per verified e-mail, on top of the per-address and global limits; the message now says "try again later". (2) A test keeps the Razorpay script and host out of the build.
+**Dropped at merge.** The +880 Bangladesh phone rule of the original branch: Bangladesh numbers were removed by owner order of 20 Dec 2026 (v1.6.0).
+**Not built.** IT Services pay link (no link or agreed order flow exists), AUD-RJS-01 and RJS-03, Bengali, Odia, Assamese and WhatsApp text, booking mail switch. Nothing from PR 29 is included.
+**Rollback.** The deployment live before 1.6.1 is deployed (read its id from the Pages dashboard). Not 1.4.5 or `9654688d`: both re-serve the draft pages and the contact data.
+
 ## v1.6.0 - minor release (24 Dec 2026, branch p09/college-seminar-founder-consult-home, not deployed)
 **What.** (1) Home page rebuilt around two offers: College Online (Seminar), the live online series "Raise Funds Successfully" in 5 seminars (What Makes a Startup Succeed; How Much to Raise, and Why; Who Can Really Invest; How to Reach Investors, So They Listen to You; Why Investors Say Yes, and How to Close the Deal), and Startup Founder's (Consultation), the 30-minute call booked in the calendar. (2) Colleges enquire by e-mail to with@rajatsir.com (setting `COLLEGE.email` in src/content/site.ts). (3) Removed: the West Bengal, Odisha, Assam and Bangladesh wording (page, description, structured data, llms.txt), the Book your 1st discussion buttons, and the Bangladesh mobile (+880, 01) and Bangladesh time handling in the booking form and the confirmation e-mail. (4) Livelier look: two offer cards, a 5-card seminar journey, hover lift, a gentle fade-in (off for reduced motion). The owner's photograph is unchanged.
 **Source.** Seminar content follows the owner's own deck (the 4 questions: how much, identify, approach, deal). No figures from the deck are on the site.
