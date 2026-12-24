@@ -83,6 +83,8 @@ describe('pre-rendered output', () => {
     expect(meta).not.toMatch(/₹|\bfees? (for|is|are|as)\b|refund|\bcharge[sd]?\b/i)
     for (const s of ['College Online (Seminar)', 'Review your project, deck, and where you are stuck'.replace('Review', 'review') && 'A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.']) expect(text.replace(/\s+/g, ' ')).toContain(s.replace(/&#x27;/g, "'"))
     expect(text).not.toContain('Book your 1st discussion')
+    // the 404 page must not keep the removed button either
+    expect(readFileSync('dist/404.html', 'utf8')).not.toContain('Book your 1st discussion')
     // the owner's photograph: its own proportions (960 x 1148), no filter, no overlay on it, no rounded crop
     const img = html.match(/<img [^>]*rajat-960\.webp[^>]*>/)![0]
     expect(img).toContain('width="960"')
