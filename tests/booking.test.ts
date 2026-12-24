@@ -1,6 +1,6 @@
 // 1st discussion (30-minute call) booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
 import { describe, expect, test } from 'bun:test'
-import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR } from '../functions/_lib/booking'
+import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR, BOOKINGS_PER_EMAIL_PER_DAY } from '../functions/_lib/booking'
 import { addDays, inWindow, istToday, normaliseMobile, slotsForDay, validateBooking, windowDates, normaliseBooking } from '../src/shared/booking'
 import { makeEnv } from './d1-shim'
 import { mintSession, COOKIE } from '../functions/_lib/session'
@@ -94,11 +94,11 @@ describe('input checks', () => {
     for (const m of bad) expect([m, 'email' in validateBooking(normaliseBooking(body({ email: m })), NOW)]).toEqual([m, true])
     for (const m of ['asha@startup.test', 'a.b+c@mail.example.co.in', 'o.neil@x.test', 'x_y-z@sub.domain.org']) expect([m, 'email' in validateBooking(normaliseBooking(body({ email: m })), NOW)]).toEqual([m, false])
   })
-  test('Bangladesh mobiles: +880, 880 and local 01 forms are accepted and stored as +880', () => {
-    for (const p of ['+8801712345678', '8801712345678', '01712345678', '+880 1712-345678', '(+880) 1712 345678'])
+  test('Bangladesh mobiles: +880 and 880 forms are accepted and stored as +880', () => {
+    for (const p of ['+8801712345678', '8801712345678', '+88001712345678', '+880 1712-345678', '(+880) 1712 345678'])
       expect(normaliseMobile(p)).toBe('+8801712345678')
     for (const n of ['3', '4', '5', '6', '7', '8', '9']) {
-      expect(normaliseMobile(`01${n}12345678`)).toBe(`+8801${n}12345678`)
+      expect(normaliseMobile(`8801${n}12345678`)).toBe(`+8801${n}12345678`)
       expect(validateBooking(normaliseBooking(body({ mobile: `+8801${n}12345678` })), NOW)).toEqual({})
     }
   })
@@ -106,7 +106,7 @@ describe('input checks', () => {
     for (const p of [
       '01012345678', '01112345678', '01212345678', '+8801212345678', // operator digit must be 3 to 9
       '0171234567', '017123456789', '+880171234567', '+88017123456789', // one short, one long
-      '1712345678', '+88001712345678', '008801712345678', '+8802712345678', // no prefix, doubled 0, landline
+      '1712345678', '01712345678', '01612345678', '01722345678', '+880001712345678', '008801712345678', '+8802712345678', // no prefix, doubled 0, landline
       '0171234567a', '+971501234567', '+14155550123', '+447911123456',
     ]) expect([p, normaliseMobile(p)]).toEqual([p, ''])
   })
@@ -126,7 +126,7 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     const { env, sqlite } = makeEnv()
     expect((await handleBooking(req(body({ mobile: '01212345678' })), env, NOW)).status).toBe(422)
     expect(rows(sqlite).length).toBe(0)
-    expect((await handleBooking(req(body({ mobile: '01712-345678' })), env, NOW)).status).toBe(200)
+    expect((await handleBooking(req(body({ mobile: '+880 1712-345678' })), env, NOW)).status).toBe(200)
     expect(rows(sqlite).map((r) => r.mobile)).toEqual(['+8801712345678'])
   })
   test('availability: 31 days x 4 slots, no personal data in the answer', async () => {
@@ -195,6 +195,12 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
     expect((await handleBooking(req(body({ date: '2026-12-29' }), ip(5)), env, after)).status).toBe(422)
     expect((await handleBooking(req(body({ date: '2026-12-30' }), ip(6)), env, after)).status).toBe(200)
     expect((await handleBooking(req(body({ date: '2027-01-29' }), ip(7)), env, after)).status).toBe(200) // new last day
+  })
+
+  test('one e-mail has a daily limit, even from different internet addresses (WO-28)', async () => {
+    const { env } = makeEnv()
+    for (let i = 0; i < BOOKINGS_PER_EMAIL_PER_DAY; i++) expect((await handleBooking(req(body({ date: addDays(T, 45 + i) }), `198.51.100.${i}`), env, NOW)).status).toBe(200)
+    expect((await handleBooking(req(body({ date: addDays(T, 50) }), '198.51.100.9'), env, NOW)).status).toBe(429)
   })
 
   test('rate limit by IP: the 4th try in an hour is refused, another IP is fine', async () => {

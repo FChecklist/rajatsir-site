@@ -105,7 +105,7 @@ export function CallBooking() {
       } else if (j.error === 'email-not-verified') {
         setVerified(null)
         setBanner('Please verify the e-mail address you are booking with (step 3), then press the button again.')
-      } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again after an hour.')
+      } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again later.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
     } catch {

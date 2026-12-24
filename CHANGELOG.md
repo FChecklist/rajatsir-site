@@ -4,6 +4,11 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.5.2 - patch release (24 Dec 2026, not deployed: phone parser and booking limit, WO-28 unblocked parts)
+**What.** (1) Bangladesh numbers need +880 or 880 (a 0 after it is now accepted); a bare leading 0 is no longer read as Bangladesh, because Indian landlines look the same. Page, llms.txt and error text say +880. (2) At most 5 booking tries a day per verified e-mail. (3) A test keeps the Razorpay script and host out of the build.
+**Not built.** IT Services pay link (no link or agreed order flow exists), AUD-RJS-01 and RJS-03 (private audit detail), Bengali, Odia, Assamese and WhatsApp text, booking mail switch.
+**Rollback.** Pages deployment 9654688d (version 1.4.4, the live one).
+
 ## v1.5.0 - minor release (23 Dec 2026, not deployed: booking form topic dropdown, OD-12)
 **What.** Owner decision OD-12 (UX review of 23 Dec 2026, owner option A; owner UX rule S1 and R2: a choice instead of typing). The booking form's typed line "What is your project about?" is now a topic dropdown, "What is your 1st discussion about? (optional)", plus "A short note about your project (optional)". The topics come from the home page's own words: Project review, Deck review, Where you are stuck, and Project, deck and where you are stuck (the owner confirms the list). The dropdown starts at "Choose a topic": no topic is picked for the visitor. The role stays unticked (no default).
 **Stored shape kept.** The form joins the two into the one `purpose` text the server has always taken ("Topic: note", or just one of them), at most 200 characters; the note box is shortened by the topic's length. If a long note was typed before the topic was picked, the form shows a plain message under the note (how many characters to remove) and the book button stays off until the note fits, so no part of a note is dropped silently. No server, database, mail or sender code changes; older bookings read the same.

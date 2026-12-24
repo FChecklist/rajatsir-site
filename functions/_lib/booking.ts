@@ -24,6 +24,8 @@ import {
 
 export const BOOKINGS_PER_IP_PER_HOUR = 3
 export const BOOKINGS_PER_DAY_GLOBAL = 100
+// WO-28 abuse limit: one verified e-mail may make only this many booking tries a day, even from changing internet addresses.
+export const BOOKINGS_PER_EMAIL_PER_DAY = 5
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -135,8 +137,10 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
 
   const ip = request.headers.get('CF-Connecting-IP') ?? '0.0.0.0'
   let ipHash: string
+  let emailHash: string // a code made from the e-mail address; the counter never holds the address itself
   try {
     ipHash = await hashIp(env, ip, now)
+    emailHash = await hashIp(env, v.email, now)
   } catch {
     return json(500, { ok: false, error: 'misconfigured' })
   }
@@ -145,7 +149,8 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   const nowMs = now.getTime()
   const perIp = await hit(env, `ip:call:${ipHash}`, 3600, nowMs)
   const perDay = await hit(env, 'form:call', 86400, nowMs)
-  if (perIp > BOOKINGS_PER_IP_PER_HOUR || perDay > BOOKINGS_PER_DAY_GLOBAL) {
+  const perEmail = await hit(env, `email:call:${emailHash}`, 86400, nowMs)
+  if (perEmail > BOOKINGS_PER_EMAIL_PER_DAY || perIp > BOOKINGS_PER_IP_PER_HOUR || perDay > BOOKINGS_PER_DAY_GLOBAL) {
     return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
 
