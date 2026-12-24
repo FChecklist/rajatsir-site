@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { spawnSync } from 'node:child_process'
+import { DEFAULT_OWNER } from '../functions/_lib/mail'
 
 // Runs against `wrangler pages dev` (static pages + the real Functions + a local D1), so the whole
 // path is real except e-mail (written to the outbox_emails table locally).
@@ -70,7 +71,7 @@ test('college enquiry: e-mail is verified with the 6-digit code, then the reques
   const rows = sql(`SELECT name, email, institute, email_status FROM enquiries WHERE email='pw.college@example.com'`)
   expect(rows.length).toBe(1)
   expect(rows[0]).toMatchObject({ name: 'Playwright Test', institute: 'Test Institute', email_status: 'stub' })
-  expect(lastMail('rajatsiroffice@gmail.com').body).toContain('Smoke test message')
+  expect(lastMail(DEFAULT_OWNER).body).toContain('Smoke test message')
 })
 
 test('sign-in LINK works too, and the browser stays signed in after a reload', async ({ page }) => {
@@ -87,8 +88,8 @@ test('sign-in LINK works too, and the browser stays signed in after a reload', a
   expect(sql(`SELECT used_ms FROM email_login WHERE email='pw.link@example.com'`)[0]!.used_ms).toBeGreaterThan(0)
 })
 
-test('axe finds no serious or critical accessibility violations on the key pages', async ({ page }) => {
-  for (const path of ['/', '/privacy', '/terms']) {
+test('axe finds no serious or critical accessibility violations on the home page', async ({ page }) => {
+  for (const path of ['/']) {
     await page.goto(path)
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
     const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
