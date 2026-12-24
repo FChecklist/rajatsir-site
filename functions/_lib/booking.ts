@@ -35,7 +35,7 @@ export function renderBookerMail(v: BookingInput, ref: string): { subject: strin
   const lines = [
     `Dear ${v.name},`,
     '',
-    `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time (11:30 AM in Bangladesh), is received.`,
+    `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time, is received.`,
     `Rajat Sir will call you at the time you chose, on ${normaliseMobile(v.mobile)}.`,
     `Your booking number is ${ref}.`,
     'Please keep your phone with you at that time.',

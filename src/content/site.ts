@@ -7,20 +7,7 @@ export const SITE = {
   tagline: 'Startup coaching for founders and the practical success workshop for college students.',
 }
 
-/** Owner order 1 Dec 2026: the programme is focused on these markets. Wording only: no office, visits, partners or local-language claims. */
-export const MARKETS = {
-  line: 'West Bengal, Odisha (Orissa), Assam and Bangladesh',
-  areas: [
-    { type: 'AdministrativeArea', name: 'West Bengal' },
-    { type: 'AdministrativeArea', name: 'Odisha', alternateName: 'Orissa' },
-    { type: 'AdministrativeArea', name: 'Assam' },
-    { type: 'Country', name: 'Bangladesh' },
-  ],
-} as const
-
 // No personal contact details are kept here (removed in 1.4.5.1, see CHANGELOG.md).
-
-
 
 export const SOCIAL = [
   { label: 'Facebook', href: 'https://www.facebook.com/Mr.RajatSir/' },
@@ -29,9 +16,19 @@ export const SOCIAL = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rajatrajkamal' },
 ] as const
 
+/**
+ * College seminar enquiries (owner order 23 Dec 2026): a college writes to with@rajatsir.com (no phone or chat link is served).
+ * The mailbox itself (Cloudflare Email Routing to the owner's inbox) is set up in the Cloudflare dashboard, not in this code. To change the address, edit COLLEGE.email and mailtoHref only.
+ */
+export const COLLEGE = {
+  email: 'with@rajatsir.com',
+  mailtoHref: `mailto:with@rajatsir.com?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
+} as const
+
 export const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/#programme', label: 'Programme' },
-  { href: '/#book', label: 'Book' },
+  { href: '/#college', label: 'College Seminar' },
+  { href: '/#founder', label: "Startup Founder's" },
+  { href: '/#contact', label: 'Contact' },
 ] as const
 

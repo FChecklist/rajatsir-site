@@ -34,8 +34,8 @@ export function SiteHeader({ path }: { path: string }) {
                 </li>
               ))}
             </ul>
-            <a className="btn btn-primary small" href="/#book">
-              Book your 1st discussion
+            <a className="btn btn-primary small" href="/#college">
+              Invite Rajat Sir
             </a>
           </nav>
         </div>

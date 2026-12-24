@@ -18,7 +18,7 @@ export const ROUTES: Route[] = [
     file: 'index.html',
     title: 'Rajat Sir | Startup Coach and Student Success Workshop',
     description:
-      'Startup coaching by Rajat Agarwal, known as Rajat Sir. Founders know what they want, still they are not able to. Why? Book your 1st discussion: a 30-minute call to review your project, deck, and where you are stuck. Focussed work on Start-up Success. For startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.',
+      'Startup coach Rajat Agarwal, known as Rajat Sir. College Online Seminars: Raise Funds Successfully, the 4 questions every founder must answer. Startup Founder\'s Consultation: book a 30-minute call to review your project, deck and where you are stuck.',
     element: () => <HomeSimple />,
   },
   {

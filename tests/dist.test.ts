@@ -33,7 +33,7 @@ describe('pre-rendered output', () => {
   simple('one-page home: the owner story in order, one H1, three nav links, calendar island, no agree box', () => {
     const html = read('index.html')
     expect([...html.matchAll(/<h1[ >]/g)].length).toBe(1)
-    const order = ['Founders know what they want.', 'WHY?', 'torch does not create the way', '“Focussed work on Start-up Success” is the programme designed exactly for you.', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'If you are a founder', 'If you are a student', 'What happens in the 30 minutes', 'Book your 1st discussion']
+    const order = ['Founders know what they want.', 'WHY?', 'College Online (Seminar)', 'torch does not create the way', 'Raise Funds Successfully', 'Seminar 1: What Makes a Startup Succeed', 'Seminar 2: How Much to Raise, and Why', 'Seminar 3: Who Can Really Invest', 'Seminar 4: How to Reach Investors, So They Listen to You', 'Seminar 5: Why Investors Say Yes, and How to Close the Deal', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'What happens in the 30 minutes', 'Book your call']
     let at = -1
     for (const s of order) {
       const i = html.indexOf(s, at + 1)
@@ -41,11 +41,11 @@ describe('pre-rendered output', () => {
       at = i
     }
     const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)![0]
-    expect([...nav.matchAll(/<li><a [^>]*>([^<]+)<\/a><\/li>/g)].map((m) => m[1])).toEqual(['Home', 'Programme', 'Book'])
+    expect([...nav.matchAll(/<li><a [^>]*>([^<]+)<\/a><\/li>/g)].map((m) => m[1])).toEqual(['Home', 'College Seminar', "Startup Founder&#x27;s", 'Contact'])
     expect(html).toContain('data-island="call"')
     expect(html).not.toMatch(/type="checkbox"/)
     expect(html).toContain('/img/rajat-960.webp')
-    for (const id of ['programme', 'book', 'about', 'founders', 'colleges', 'faq']) expect(html).toContain('id="' + id + '"')
+    for (const id of ['college', 'founder', 'book', 'about', 'faq', 'contact']) expect(html).toContain('id="' + id + '"')
   })
 
   simple('owner order 1 Dec 2026: a slot that cannot be chosen says For Existing Clients, not Booked', () => {
@@ -53,27 +53,23 @@ describe('pre-rendered output', () => {
     expect(src).toContain("s.state === 'available' ? 'Available' : 'For Existing Clients'")
     expect(src).not.toContain("'Booked'")
   })
-  simple('owner order 1 Dec 2026 (v1.3.0): focus on West Bengal, Odisha (Orissa), Assam, Bangladesh; IST; no invented claims', () => {
+  simple('owner order 20 Dec 2026: no state or Bangladesh wording anywhere; IST kept; college e-mail link present, no WhatsApp link; no invented claims', () => {
     const html = read('index.html')
     const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
     const meta = html.match(/name="description" content="([^"]*)"/)![1]!
-    expect(meta).toContain('West Bengal, Odisha (Orissa), Assam and Bangladesh')
-    expect(visible).toContain('This programme is for startup founders and college students of West Bengal, Odisha (Orissa), Assam and Bangladesh.')
-    expect(html).toContain('id="markets"')
-    expect(visible.match(/Orissa/g)!.length).toBe(1) // once on the page
-    expect(visible.match(/\(Orissa\)/g)!.length).toBe(1)
+    for (const s of [html, visible, meta]) expect(s).not.toMatch(/Bangladesh|West Bengal|Odisha|Orissa|Assam|\+880|areaServed/i)
     expect(visible).toContain('India time (IST)')
-    expect(visible).toContain('Bangladesh time is 30 minutes ahead of India time')
-    expect(visible).toContain("The booking form takes Indian and Bangladesh mobile numbers. From Bangladesh, you may begin your number with +880 or with 01. If your number is from another country, this booking form does not take it.")
+    expect(html).not.toContain('id="markets"')
+    expect(visible).toContain('Invite Rajat Sir to your college')
+    expect(html).toContain('mailto:with@rajatsir.com?subject=')
+    expect(visible).toContain('with@rajatsir.com')
+    expect(html).not.toMatch(/wa\.me/)
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!)
     const svc = ld['@graph'].find((n: any) => n['@type'] === 'Service')
-    expect(svc.areaServed.map((a: any) => a.name)).toEqual(['West Bengal', 'Odisha', 'Assam', 'Bangladesh'])
-    expect(svc.areaServed[1].alternateName).toBe('Orissa')
-    // no Bengali, Odia or Assamese script (U+0980-09FF, U+0B00-0B7F), no office / visit / partner / language claims
+    expect(svc.areaServed).toBeUndefined()
     expect(html).not.toMatch(/[ঀ-৿଀-୿]/)
     expect(visible).not.toMatch(/\b(our|an|local) office\b|we visit|partners?\b|past students|in (Bengali|Odia|Assamese)|Bengali|Assamese/i)
-    expect(visible).not.toMatch(/bkash|bank transfer|pay (from|in) Bangladesh/i)
-    expect(visible).not.toMatch(/\boffice\b/i) // no "office" wording on the page (owner: no office; 14 Dec 2026)
+    expect(visible).not.toMatch(/\boffice\b/i)
   })
   simple('owner order 1 Dec 2026 (14 Dec: no price on the site): no "free", no wait list, no old programme name, photo untouched', () => {
     const html = read('index.html')
@@ -82,12 +78,14 @@ describe('pre-rendered output', () => {
     for (const s of [text, meta, html]) {
       expect(s).not.toMatch(/\bfree\b/i)
       expect(s).not.toMatch(/wait ?list|4 weeks/i)
-      expect(s).not.toMatch(/raise funds successfully/i)
       expect(s).not.toMatch(/Book (your|my) 30-minute call/)
     }
-    expect(meta).toContain('Focussed work on Start-up Success')
+    expect(meta).toContain('Raise Funds Successfully')
     expect(meta).not.toMatch(/₹|\bfees? (for|is|are|as)\b|refund|\bcharge[sd]?\b/i)
-    for (const s of ['Book your 1st discussion', 'Book your discussion.', 'Review your project, deck, and where you are stuck']) expect(text).toContain(s)
+    for (const s of ['College Online (Seminar)', 'Review your project, deck, and where you are stuck'.replace('Review', 'review') && 'A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.']) expect(text.replace(/\s+/g, ' ')).toContain(s.replace(/&#x27;/g, "'"))
+    expect(text).not.toContain('Book your 1st discussion')
+    // the 404 page must not keep the removed button either
+    expect(readFileSync('dist/404.html', 'utf8')).not.toContain('Book your 1st discussion')
     // the owner's photograph: its own proportions (960 x 1148), no filter, no overlay on it, no rounded crop
     const img = html.match(/<img [^>]*rajat-960\.webp[^>]*>/)![0]
     expect(img).toContain('width="960"')
@@ -251,8 +249,8 @@ describe('source component text', () => {
       }
     }
   })
-  test('the redirect anchors #about, #founders and #contact exist on the one-page home', () => {
+  test('the redirect anchors #about, #founder and #contact exist on the one-page home', () => {
     const src = readFileSync('src/pages/HomeSimple.tsx', 'utf8')
-    for (const id of ['about', 'founders', 'contact']) expect(src).toContain(`id="${id}"`)
+    for (const id of ['about', 'founder', 'contact']) expect(src).toContain(`id="${id}"`)
   })
 })
