@@ -2,7 +2,7 @@
 
 One installable React 19 + TypeScript + Vite page (pre-rendered to static HTML) for Rajat Sir's startup coaching: a free booking form for the 1st discussion, and e-mail sign-in (6-digit code or sign-in link). No product, no price and no payment on this site; the payment routes answer 410. Cloudflare Pages Functions + D1; Resend for e-mail; Turnstile bot check.
 
-**Deployed (pages.dev only; DNS not switched):** https://rajat-agarwal-startup-coach.pages.dev . See `docs/DEPLOY-RUNBOOK.md`.
+**Live:** https://startup.rajatsir.com (Cloudflare Pages project `rajat-agarwal-startup-coach`). See `docs/DEPLOY-RUNBOOK.md`.
 
 ## Run it
 ```
@@ -20,7 +20,7 @@ Locally, mail goes to the `outbox_emails` table instead of Resend: `wrangler d1 
 bun test test tests           # closed payment routes (410), sign-in, booking, enquiry, validation, redirects, built dist/ (build first)
 node scripts/mutation-check.mjs # seen-to-fail check: breaks 19 behaviours on purpose, expects a failing test for each
 bun run e2e                   # one Playwright smoke + axe (needs `bun run preview` running; heavy)
-node scripts/lighthouse.mjs   # mobile Lighthouse on 6 pages (heavy)
+node scripts/lighthouse.mjs   # mobile Lighthouse on the home page (heavy)
 ```
 Heavy runs follow `C:\ct\HEAVY_JOB_PROTOCOL.md`: take `C:/ct/heavy.lock`, only with free RAM above 1.2 GB.
 
