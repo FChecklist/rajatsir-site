@@ -18,11 +18,12 @@ export const SOCIAL = [
 
 /**
  * College seminar enquiries (owner order 23 Dec 2026): a college writes to with@rajatsir.com (no phone or chat link is served).
- * The mailbox itself (Cloudflare Email Routing to the owner's inbox) is set up in the Cloudflare dashboard, not in this code. To change the address, edit COLLEGE.email and mailtoHref only.
+ * The mailbox itself (Cloudflare Email Routing to the owner's inbox) is set up in the Cloudflare dashboard, not in this code. To change the address, edit COLLEGE_EMAIL only.
  */
+const COLLEGE_EMAIL = 'with@rajatsir.com'
 export const COLLEGE = {
-  email: 'with@rajatsir.com',
-  mailtoHref: `mailto:with@rajatsir.com?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
+  email: COLLEGE_EMAIL,
+  mailtoHref: `mailto:${COLLEGE_EMAIL}?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
 } as const
 
 export const NAV = [

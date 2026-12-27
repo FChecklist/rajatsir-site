@@ -4,7 +4,7 @@
 Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startupcoach.rajatsir.com` (owner decision 10 Dec 2026); keep www and apex in any allow-list (the pay-frame allow-list is in the IT Services repo, not checked here).
 
 ## Where things are
-- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target for the 1.4.2 deploy: deployment `97ca550b` (version 1.4.1, the deployment before 1.4.2; Pages Functions working; checked with `wrangler pages deployment list`). Earlier: `ca7eb05f` (1.4.0 from commit e9a0fa1). Do not roll back to `4ec6c6f2` (no Pages Functions).** **For 1.4.5.1 the rollback target is NOT 1.4.2 (`97ca550b`).** Read the live 1.4.5 deployment id from the Pages dashboard (Deployments) first; it is not recorded in this repository. Rolling back to 1.4.5, or to `9654688d` (version 1.4.4), re-serves the unapproved draft pages and the contact data, so fix forward is the only safe path for 1.4.5.1.
+- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target while 1.7.0 (deployment `1a09ba1f`) is live: deployment `a8c169fe` (1.4.5).** Before each deploy, note the deployment then live and use it as that deploy's rollback target (`wrangler pages deployment list --project-name rajat-agarwal-startup-coach`).
 - Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The new tables (`enquiries`, `rate_hits`, `outbox_emails`, `email_login`, `email_login_log`) are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). `migrations/0004` and `0005` are the same statements; `tests/schema.test.ts` fails if the two ever differ.
 - Proof Forge: its own project `proof-forge` (https://proof-forge.pages.dev, live, HTTP 200). The confirmation e-mail's access link points there via `APP_URL` (default). Not changed by this work.
 
@@ -38,7 +38,7 @@ The DNS host and zone for rajatsir.com are not checked in this release (owner to
 After cutover: submit `https://startup.rajatsir.com/sitemap.xml` in Google Search Console (the site's canonical origin); keep the current DNS host hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
 
 ## Rollback
-Pages project, Deployments, open the rollback target for the deploy in question (for the 1.4.2 deploy: `97ca550b`, version 1.4.1), then "Rollback to this deployment". For 1.4.5.1 do not use `97ca550b`: read the live 1.4.5 deployment id from the Pages dashboard, and note that rolling back to 1.4.5 or to `9654688d` re-serves the unapproved draft pages and the contact data, so fix forward is the only safe path (see the CHANGELOG 1.4.5.1 Rollback line). Older deployments: `ca7eb05f` (1.4.0 from commit e9a0fa1), `b7ce5d11` (1.3.x era, commit 067ecc4, live 11 Dec 2026). Never `4ec6c6f2` (no Pages Functions). Secrets and the database are unaffected (the new tables are harmless to the old site).
+Pages project, Deployments, open the rollback target for the deploy in question (see the Live project line at the top of this file) and choose "Rollback to this deployment". The database is not changed by a rollback.
 
 ## Handling a data request (DPDP)
 In the Cloudflare dashboard, D1, `rajat-startup-coach-ledger`, Console: `SELECT * FROM enquiries WHERE email = 'x@y.z'` (export), `DELETE FROM enquiries WHERE email = 'x@y.z'` (erase), same for `email_login`. Booking records (1st discussion): `SELECT * FROM call_bookings WHERE email = 'x@y.z'` (export), `DELETE FROM call_bookings WHERE email = 'x@y.z'` (erase). Paid rows are billing records and are kept as the Privacy Notice says. Enquiries older than 18 months are deleted only when the owner runs the retention job with `RETENTION_LIVE=1` (not yet scheduled).
@@ -52,3 +52,6 @@ node C:\ct\tools\wrangler3\node_modules\wrangler\bin\wrangler.js d1 migrations a
 node C:\ct\tools\wrangler3\node_modules\wrangler\bin\wrangler.js pages dev dist --port 8788 --local
 ```
 (Since v1.3.0 a plain `bun run build` stops when `VITE_TURNSTILE_SITEKEY` is empty. For local runs use `bun run build:local`, which sets `ALLOW_TEST_SITEKEY=1`. Build **without** the key for local runs: the default is Cloudflare's always-pass test key. With the real key the widget refuses localhost.)
+
+## Reading the bookings (owner)
+`curl -H "Authorization: Bearer $OWNER_LEDGER_KEY" https://startup.rajatsir.com/api/owner/bookings` lists bookings from today on (from version 1.7.1, after deploy). Without the key the address answers 404.

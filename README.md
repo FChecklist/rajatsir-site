@@ -28,6 +28,7 @@ Heavy runs follow `C:\ct\HEAVY_JOB_PROTOCOL.md`: take `C:/ct/heavy.lock`, only w
 | Path | What |
 |---|---|
 | `src/pages`, `src/components`, `src/content/site.ts` | The pages; every fact from the original lives in `site.ts` or the page files |
+| `functions/api/owner/bookings.js` | Owner-key-only list of coming bookings (`GET /api/owner/bookings`) |
 | `src/shared/enquiry.ts` | Validation shared by the browser and the Function |
 | `functions/api/enquiry.ts`, `functions/_lib/*` | The only server code |
 | `migrations/` | D1 schema |

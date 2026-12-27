@@ -4,6 +4,9 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.1 - patch release (27 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261227-BOOKINGS)
+**What.** (1) `GET /api/owner/bookings`: owner-key-only, read-only list of coming bookings (`functions/api/owner/bookings.js`). (2) The college mailbox is one constant in `src/content/site.ts`. (3) Deploy runbook rollback lines brought up to date. No change to booking, sign-in, mail or payment behaviour; no database change.
+
 ## v1.7.0 - minor release (24 Dec 2026, branch feat/legal-pages-2026-12-24, not deployed: Terms and Privacy pages)
 **What.** Public `/terms` and `/privacy` pages with the owner-approved text of 24 Dec 2026 (`src/content/legal.ts`, `src/pages/Legal.tsx`), footer links, links beside "E-mail me the code" and the booking button, and two sitemap entries. No tick box or accept button. No Legal Position page.
 **Not changed.** The old drafts stay in `legal/`, not served. No server, database or mail code behaviour.
