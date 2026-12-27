@@ -1,7 +1,6 @@
 // Project: RAJATSIR | Version: 1.7.1 | Change ID: CHG-RAJATSIR-20261227-BOOKINGS | Date: 2026-12-27
 // Purpose: the owner's booking list answers only to the owner's key and returns no connection-address hash.
 import { describe, expect, test } from 'bun:test'
-// @ts-expect-error plain JS route
 import { onRequestGet, onRequest } from '../functions/api/owner/bookings.js'
 import { makeEnv } from './d1-shim'
 
@@ -32,7 +31,7 @@ describe('GET /api/owner/bookings', () => {
     expect(r.headers.get('cache-control')).toBe('no-store')
     const j = (await r.json()) as { bookings: Record<string, string>[] }
     expect(j.bookings.map((b) => b.ref)).toEqual(['ABCDEF12'])
-    expect(j.bookings[0].mobile).toBe('9876543210')
+    expect(j.bookings[0]!.mobile).toBe('9876543210')
     expect(JSON.stringify(j)).not.toContain('hash-')
   })
   test('other methods: 404', () => {
