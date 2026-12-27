@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
+import { normalise } from '../src/shared/enquiry'
 import { handleLink, handleLogout, handleMe, handleStart, handleVerify, LIMIT_START_PER_EMAIL_HOUR } from '../functions/_lib/auth'
 import { CODE_TTL_MS, MAX_TRIES, generateCode, hashSecret, isCodeShape, safeEqual } from '../functions/_lib/passcode'
 import { readSession } from '../functions/_lib/session'
@@ -252,5 +253,20 @@ describe('S19 (1.4.2): missing IP salt fails closed on code checks', () => {
     const { env } = makeEnv({ IP_SALT_SECRET: undefined })
     const r = await handleVerify(post({ email: EMAIL, code: '000000' }, '198.51.100.20', { cookie: '' }, '/api/auth/verify'), env, T0)
     expect(r.status).toBe(500)
+  })
+})
+
+describe('e-mail sign-in: one claim per code, and one-line enquiry fields', () => {
+  test('two requests with the same right code at once: only one signs in', async () => {
+    net = mockNetwork()
+    const { env, sqlite } = makeEnv()
+    await start(env)
+    const code = codeOf(mail(sqlite))
+    const [a, b] = await Promise.all([verify(env, code, EMAIL, T0 + 1000), verify(env, code, EMAIL, T0 + 1000)])
+    expect([a.status, b.status].sort()).toEqual([200, 401])
+  })
+  test('tabs and line breaks in name and institute become spaces; the message keeps its lines', () => {
+    const v = normalise({ name: 'A\r\nVerified: yes', institute: 'B\tC', message: 'one\ntwo' })
+    expect([v.name, v.institute, v.message]).toEqual(['A Verified: yes', 'B C', 'one\ntwo'])
   })
 })

@@ -4,6 +4,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.4 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-MINOR)
+**What.** (1) The service worker reads pages from the network first and no longer precaches them; `/api/` is never stored. (2) A sign-in code or link is claimed in one statement, as one step. (3) One-line enquiry fields are tidied to one line. (4) Runbook, security note, env names; the hand-run build workflow has pinned actions and no old branch triggers.
+**Rollback.** The deployment live before 1.7.4 (read its id from the Pages dashboard).
+
 ## v1.7.3 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-BDMOBILE)
 **What.** The booking form and the server accept Bangladesh mobile numbers again, beside Indian ones: `+880` or `880`, with or without the 0 after it, stored as `+880` and 10 digits (`src/shared/booking.ts`). A number starting with 0 is not read as Bangladesh. Owner answer of 27 Dec 2026.
 **Not changed.** Page wording, Terms and Privacy Notice, database, the closed payment routes. Terms 4.1 and the Privacy Notice still say "an Indian mobile number": new wording needs the owner.
