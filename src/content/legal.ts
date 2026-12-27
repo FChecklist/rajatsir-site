@@ -4,7 +4,7 @@
 // Change the wording only with the owner's approval, and give the new text a new version date.
 
 export const TERMS_TEXT = `
-Rajat Sir, Startup Coach. Version 2026-12-24.
+Rajat Sir, Startup Coach. Version 2026-12-27.
 
 ## 1. Who offers this
 IT Services by Rajat Agarwal ("IT Services") is the trade name of Rajat Agarwal, an individual running a sole proprietorship in India. "Discussion" means the 30-minute founder call with Rajat Sir. "You" means anyone who uses this website, sends an enquiry or books a Discussion. By using this website or booking a Discussion, you agree to these Terms.
@@ -52,7 +52,7 @@ A new version of these Terms is published on this page with a new version date. 
 
 ## 13. Law and disputes
 13.1 The laws of India apply.
-13.2 A dispute is first raised with the Grievance Officer. If it is not settled in 30 days, it is referred to a sole arbitrator appointed by agreement of both sides, or failing agreement as the Arbitration and Conciliation Act, 1996 provides. The arbitration is seated in India, in English. Subject to this, the courts in India have exclusive jurisdiction. Nothing here takes away a right you have under consumer protection law.
+13.2 A dispute is first raised with the Grievance Officer. If it is not settled in 30 days, it is referred to a sole arbitrator appointed by agreement of both sides, or failing agreement as the Arbitration and Conciliation Act, 1996 provides. The arbitration is seated in New Delhi, India, in English. Subject to this, the courts in New Delhi, India have exclusive jurisdiction. Nothing here takes away a right you have under consumer protection law.
 
 ## 14. General
 An unenforceable part does not affect the rest.
