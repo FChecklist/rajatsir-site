@@ -33,11 +33,18 @@ export default defineConfig(({ command, mode, isSsrBuild }) => {
         ],
       },
       workbox: {
-        // Shell only: HTML pages, JS, CSS, fonts. Images are cached on first view.
-        globPatterns: ['**/*.{html,js,css,woff2}', 'icons/*.png'],
+        // Precached: JS, CSS, fonts and icons. Pages are not precached: they are read from the network first, so a changed or removed
+        // page is not kept on a returning visitor's device; the stored copy is used only when there is no connection. Images are cached on first view.
+        globPatterns: ['**/*.{js,css,woff2}', 'icons/*.png'],
         cleanupOutdatedCaches: true,
         navigateFallback: null,
         runtimeCaching: [
+          {
+            // Never /api/ addresses: a sign-in link must not be stored.
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'pages', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 20 } },
+          },
           {
             urlPattern: ({ request }) => request.destination === 'image',
             handler: 'CacheFirst',

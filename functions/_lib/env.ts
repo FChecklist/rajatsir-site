@@ -8,6 +8,11 @@ export interface Env {
   /** Unused since 1.4.1: no payment route is open (checkout, verify and webhook answer 410). Kept only so the type matches the old settings. */
   PAYMENT_LIVE?: string
   OWNER_EMAIL?: string
+  /** Key the owner sends to the owner-only routes (/api/owner/*). Unset means those routes answer 404. */
+  OWNER_LEDGER_KEY?: string
+  /** Central ledger of IT Services: used only when the key is set; the address has a default in functions/api/_ledgerc.js. */
+  PAY_SERVICE_KEY?: string
+  PAY_SERVICE_URL?: string
   /** Cloudflare Email Sending, used for the two booking e-mails only. Names only here; the values are Pages secrets the owner sets. */
   CLOUDFLARE_EMAIL_TOKEN?: string
   CLOUDFLARE_ACCOUNT_ID?: string
