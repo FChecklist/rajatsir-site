@@ -74,18 +74,50 @@ async function central(env: PayEnv, path: string, body: unknown): Promise<Record
 
 /** The same table as migrations/0007_call_payments.sql, made on first use and only once payment is switched on. */
 export const CALL_PAYMENTS_SQL = `CREATE TABLE IF NOT EXISTS call_payments (
-  booking_id TEXT NOT NULL,
+  booking_id TEXT NOT NULL PRIMARY KEY,
   currency TEXT NOT NULL CHECK (currency IN ('INR','USD')),
   amount_minor INTEGER NOT NULL,
   order_id TEXT NOT NULL UNIQUE,
   key_id TEXT NOT NULL,
   payment_id TEXT,
+  signature TEXT,
+  reported_at TEXT,
+  paid_by TEXT,
   created_at TEXT NOT NULL,
-  paid_at TEXT,
-  PRIMARY KEY (booking_id, currency)
+  paid_at TEXT
 )`
 
-interface Row { booking_id: string; currency: Currency; amount_minor: number; order_id: string; key_id: string; paid_at: string | null }
+export interface PayRow {
+  booking_id: string
+  currency: Currency
+  amount_minor: number
+  order_id: string
+  key_id: string
+  payment_id: string | null
+  signature: string | null
+  reported_at: string | null
+  paid_at: string | null
+}
+
+/**
+ * Asks IT Services what happened to a payment the window reported, and records the answer. 'paid' only on a matching answer.
+ * 'failed': IT Services says the payment itself failed, so the report is cleared and the booking may be paid again (same order).
+ * 'pending': no clear answer yet; the report stays and no new payment is offered.
+ */
+export async function confirmPayment(env: PayEnv, row: PayRow, now: Date): Promise<'paid' | 'failed' | 'pending'> {
+  if (row.paid_at) return 'paid'
+  if (!env.PAY_SERVICE_KEY || !row.payment_id || !row.signature) return 'pending'
+  const v = await central(env, '/api/pay/verify', { site: PAY_SITE, razorpay_order_id: row.order_id, razorpay_payment_id: row.payment_id, razorpay_signature: row.signature })
+  if (!v || v.razorpay_order_id !== row.order_id) return 'pending'
+  if (v.paid !== true) {
+    if (v.status !== 'failed') return 'pending'
+    await env.DB.prepare('UPDATE call_payments SET payment_id = NULL, signature = NULL, reported_at = NULL WHERE order_id = ?1 AND paid_at IS NULL').bind(row.order_id).run()
+    return 'failed'
+  }
+  if (v.amount_minor !== row.amount_minor || v.currency !== row.currency) return 'pending'
+  await env.DB.prepare("UPDATE call_payments SET paid_at = ?1, paid_by = 'it-services' WHERE order_id = ?2 AND paid_at IS NULL").bind(now.toISOString(), row.order_id).run()
+  return 'paid'
+}
 
 /** GET: tells the page whether to offer payment at all. Reads nothing from the database. */
 export function handleStatus(request: Request, env: PayEnv, gate: Gate = {}): Response {
@@ -118,9 +150,8 @@ export async function handleOrder(request: Request, env: PayEnv, gate: Gate = {}
   if (!booking) return json(404, { ok: false, error: 'booking_not_found' })
 
   await env.DB.prepare(CALL_PAYMENTS_SQL).run()
-  const rows = (await env.DB.prepare('SELECT * FROM call_payments WHERE booking_id = ?1').bind(booking.id).all<Row>()).results ?? []
-  if (rows.some((r) => r.paid_at)) return json(409, { ok: false, error: 'already_paid' })
-  let row = rows.find((r) => r.currency === currency && r.amount_minor === amountMinor)
+  const find = () => env.DB.prepare('SELECT * FROM call_payments WHERE booking_id = ?1').bind(booking.id).first<PayRow>()
+  let row = await find()
   if (!row) {
     const o = await central(env, '/api/pay/order', {
       site: PAY_SITE,
@@ -136,12 +167,23 @@ export async function handleOrder(request: Request, env: PayEnv, gate: Gate = {}
     if (!o || typeof o.orderId !== 'string' || typeof o.keyId !== 'string' || o.amount_minor !== amountMinor || o.currency !== currency) {
       return json(502, { ok: false, error: 'payment_unavailable' })
     }
-    await env.DB.prepare('INSERT OR REPLACE INTO call_payments (booking_id, currency, amount_minor, order_id, key_id, created_at) VALUES (?1,?2,?3,?4,?5,?6)')
+    // One order per booking. If another request stored its order first, that one stays and this one is never shown to anybody.
+    await env.DB.prepare('INSERT OR IGNORE INTO call_payments (booking_id, currency, amount_minor, order_id, key_id, created_at) VALUES (?1,?2,?3,?4,?5,?6)')
       .bind(booking.id, currency, amountMinor, o.orderId, o.keyId, now.toISOString())
       .run()
-    row = { booking_id: booking.id, currency, amount_minor: amountMinor, order_id: o.orderId, key_id: o.keyId, paid_at: null }
+    row = await find()
+    if (!row) return json(502, { ok: false, error: 'payment_unavailable' })
   }
-  return json(200, { ok: true, keyId: row.key_id, orderId: row.order_id, amount: row.amount_minor, currency, prefill: { name: booking.name, email, contact: booking.mobile } })
+  if (row.paid_at) return json(409, { ok: false, error: 'already_paid' })
+  // A payment was reported for this booking and is not yet confirmed: check it again, and offer no second payment meanwhile.
+  if (row.payment_id) {
+    const state = await confirmPayment(env, row, now)
+    if (state === 'paid') return json(409, { ok: false, error: 'already_paid' })
+    if (state === 'pending') return json(409, { ok: false, error: 'payment_pending' })
+  }
+  // The money of a booking is fixed by its first order, so a changed choice can never open a second one.
+  if (row.currency !== currency) return json(409, { ok: false, error: 'currency_locked', currency: row.currency })
+  return json(200, { ok: true, keyId: row.key_id, orderId: row.order_id, amount: row.amount_minor, currency: row.currency, prefill: { name: booking.name, email, contact: booking.mobile } })
 }
 
 /**
@@ -156,21 +198,44 @@ export async function handleVerify(request: Request, env: PayEnv, gate: Gate = {
   const paymentId = str(b?.razorpay_payment_id)
   const signature = str(b?.razorpay_signature)
   if (!/^order_\w+$/.test(orderId) || !/^pay_\w+$/.test(paymentId) || !/^[0-9a-f]{64}$/i.test(signature)) return json(400, { ok: false, error: 'bad_request' })
-  let row: Row | null = null
+  let row: PayRow | null = null
   try {
-    row = await env.DB.prepare('SELECT * FROM call_payments WHERE order_id = ?1').bind(orderId).first<Row>()
+    row = await env.DB.prepare('SELECT * FROM call_payments WHERE order_id = ?1').bind(orderId).first<PayRow>()
   } catch {
     row = null // the table does not exist: nothing was ever ordered
   }
   if (!row) return json(404, { ok: false, error: 'unknown_order' })
   if (row.paid_at) return json(200, { ok: true, paid: true })
-  const v = await central(env, '/api/pay/verify', { site: PAY_SITE, razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature })
-  if (!v) return json(502, { ok: false, error: 'not_confirmed' })
-  if (v.paid !== true || v.amount_minor !== row.amount_minor || v.currency !== row.currency || v.razorpay_order_id !== orderId) {
-    return json(409, { ok: false, error: 'not_confirmed' })
-  }
-  await env.DB.prepare('UPDATE call_payments SET payment_id = ?1, paid_at = ?2 WHERE order_id = ?3 AND paid_at IS NULL')
-    .bind(paymentId, (gate.now ?? new Date()).toISOString(), orderId)
+  const now = gate.now ?? new Date()
+  // Keep the report first, so it can be checked again later even if IT Services cannot be reached now.
+  await env.DB.prepare('UPDATE call_payments SET payment_id = ?1, signature = ?2, reported_at = ?3 WHERE order_id = ?4 AND paid_at IS NULL')
+    .bind(paymentId, signature, now.toISOString(), orderId)
     .run()
-  return json(200, { ok: true, paid: true })
+  const state = await confirmPayment(env, { ...row, payment_id: paymentId, signature }, now)
+  if (state === 'paid') return json(200, { ok: true, paid: true })
+  return json(state === 'failed' ? 409 : 502, { ok: false, error: state === 'failed' ? 'payment_failed' : 'not_confirmed' })
+}
+
+export type PayStatus = { status: 'paid' | 'not_confirmed' | 'unpaid'; order_id: string; amount_minor: number; currency: Currency; payment_id?: string; paid_by?: string }
+
+/** For the owner's list: what is on file for each booking. Empty while payment has never been on (no table). */
+export async function payStatusByBooking(env: PayEnv): Promise<Map<string, PayStatus>> {
+  const out = new Map<string, PayStatus>()
+  let rows: (PayRow & { paid_by: string | null })[] = []
+  try {
+    rows = (await env.DB.prepare('SELECT * FROM call_payments').all<PayRow & { paid_by: string | null }>()).results ?? []
+  } catch {
+    return out
+  }
+  for (const r of rows) {
+    out.set(r.booking_id, {
+      status: r.paid_at ? 'paid' : r.payment_id ? 'not_confirmed' : 'unpaid',
+      order_id: r.order_id,
+      amount_minor: r.amount_minor,
+      currency: r.currency,
+      ...(r.payment_id ? { payment_id: r.payment_id } : {}),
+      ...(r.paid_by ? { paid_by: r.paid_by } : {}),
+    })
+  }
+  return out
 }

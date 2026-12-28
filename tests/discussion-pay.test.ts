@@ -7,6 +7,8 @@ import { makeEnv, cookieFor, NOW_MS } from './d1-shim'
 import { CALL_PAYMENTS_SQL, handleOrder, handleStatus, handleVerify, payOpen, type PayEnv } from '../functions/_lib/discussion-pay'
 import { onRequestPost as liveOrder } from '../functions/api/discussion/order'
 import { TERMS_ALLOW_PAYMENT } from '../src/shared/discussion-price'
+import { onRequestPost as ownerCheck } from '../functions/api/owner/payment-check'
+import { onRequestGet as ownerList } from '../functions/api/owner/bookings.js'
 
 const NOW = new Date(NOW_MS)
 const ON = { DISCUSSION_PAY_LIVE: '1', PAY_SERVICE_KEY: 'test-site-key' }
@@ -142,5 +144,61 @@ describe('opened in a test only', () => {
   test('the migration file and the table the code creates are the same', () => {
     const sql = readFileSync('migrations/0007_call_payments.sql', 'utf8').replace(/\r/g, '').replace(/^--.*\n/gm, '').trim()
     expect(sql).toBe(CALL_PAYMENTS_SQL.replace(/\r/g, ''))
+  })
+
+  test('two requests at once: one order is stored and both get that one', async () => {
+    const { env, sqlite } = setup()
+    let n = 0
+    answer = (_u, b) => ({ ok: true, keyId: 'k', orderId: `order_${++n}`, amount_minor: b.amount_minor, currency: b.currency })
+    const got = await Promise.all([handleOrder(await req(BODY, IN), env, OPEN), handleOrder(await req(BODY, IN), env, OPEN)])
+    const ids = await Promise.all(got.map(async (r) => ((await r.json()) as { orderId: string }).orderId))
+    expect(rows(sqlite).length).toBe(1)
+    expect(ids[0]).toBe(ids[1]!)
+  })
+
+  test('changing India or outside India after an order opens no second order', async () => {
+    const { env } = setup()
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    const r = await handleOrder(await req({ ...BODY, country: 'US' }, IN), env, OPEN)
+    expect(r.status).toBe(409)
+    expect(await r.json()).toMatchObject({ error: 'currency_locked', currency: 'INR' })
+    expect(calls.length).toBe(1)
+  })
+
+  test('an unconfirmed payment blocks a new one, and is confirmed on a later check', async () => {
+    const { env, sqlite } = setup()
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    answer = () => ({ ok: false })
+    expect((await handleVerify(await req(proof), env)).status).toBe(502)
+    const again = await handleOrder(await req({ ...BODY, country: 'US' }), env, OPEN)
+    expect(await again.json()).toMatchObject({ error: 'payment_pending' })
+    expect(calls.filter((c) => c.url.endsWith('/order')).length).toBe(1)
+    answer = (_u, b) => paidAnswer(b)
+    expect(await (await handleOrder(await req(BODY, IN), env, OPEN)).json()).toMatchObject({ error: 'already_paid' })
+    expect(rows(sqlite)[0]!.paid_at).not.toBeNull()
+  })
+
+  test('a failed payment may be tried again on the same order', async () => {
+    const { env } = setup()
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    answer = (_u, b) => paidAnswer(b, { paid: false, status: 'failed' })
+    expect((await handleVerify(await req(proof), env)).status).toBe(409)
+    expect(await (await handleOrder(await req(BODY, IN), env, OPEN)).json()).toMatchObject({ orderId: 'order_1' })
+  })
+
+  test('the owner sees paid status, and only the owner can record a payment seen in the ledger', async () => {
+    const KEY = 'k'.repeat(32)
+    const { env } = setup({ ...ON, OWNER_LEDGER_KEY: KEY })
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    const check = (auth: string) =>
+      ownerCheck({ env, request: new Request('https://x.test/api/owner/payment-check', { method: 'POST', headers: { authorization: auth }, body: JSON.stringify({ order_id: 'order_1', payment_id: 'pay_9', seen_in_ledger: true }) }) } as never)
+    const list = async () => {
+      const r = await ownerList({ env, request: new Request('https://x.test/api/owner/bookings', { headers: { authorization: 'Bearer ' + KEY } }) } as never)
+      return ((await r.json()) as { bookings: { payment: { status: string } }[] }).bookings[0]!.payment.status
+    }
+    expect((await check('Bearer ' + 'x'.repeat(32))).status).toBe(404)
+    expect(await list()).toBe('unpaid')
+    expect((await check('Bearer ' + KEY)).status).toBe(200)
+    expect(await list()).toBe('paid')
   })
 })

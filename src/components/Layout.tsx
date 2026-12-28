@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { NAV, SOCIAL } from '../content/site'
 import versionInfo from '../../public/version.json'
+import { CHAT_ON, CHAT_TAG } from '../shared/chat'
 
 /** "2026-12-02" -> "2 Dec 2026". Read from public/version.json so the footer can never disagree with /version.json. */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -90,6 +91,7 @@ export function Layout({ children, path }: { children: ReactNode; path: string }
           </div>
         </div>
       </footer>
+      {CHAT_ON && <script {...CHAT_TAG} />}
     </>
   )
 }

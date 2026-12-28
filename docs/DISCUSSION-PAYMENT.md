@@ -21,9 +21,13 @@ IT Services needs no code change: its live branch already accepts INR and USD or
 
 To switch off: delete `DISCUSSION_PAY_LIVE` and redeploy.
 
-## Known limits
-- If the payer's browser closes after paying, IT Services still records the payment from Razorpay's message, but this site does not mark the booking paid. Check the IT Services ledger.
-- The booking e-mail and the owner's bookings list do not show paid or unpaid.
+## Unconfirmed payments
+- A booking has one order, and its currency is fixed by that order. To change India or outside India afterwards, the payer writes to Rajat Sir (there is no self-service change).
+- Once the payment window reports a payment, no new payment is offered until IT Services confirms it or says it failed.
+- `GET /api/owner/bookings` shows `payment.status`: `paid`, `not_confirmed` or `unpaid`.
+- `POST /api/owner/payment-check` with `{"order_id": "..."}` checks a `not_confirmed` payment again.
+- If the payer's browser closed before reporting, the booking shows `unpaid` although IT Services has the money. Look for `COA-DISC-<booking number>` in the IT Services ledger, then send `{"order_id": "...", "payment_id": "pay_...", "seen_in_ledger": true}`. Check the ledger this way before asking anyone to pay again.
+- The booking e-mail does not show paid or unpaid.
 
 ## Proposed Terms change (NOT published; for the owner)
 Replace clause 4.4 "No payment is taken on this website." with:
