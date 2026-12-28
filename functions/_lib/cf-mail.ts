@@ -31,7 +31,7 @@ export async function sendCloudflareMail(env: Env, to: string, subject: string, 
       signal: stop.signal,
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: BOOKING_FROM, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject: subj, text }),
+      body: JSON.stringify({ from: BOOKING_FROM, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject: subj, text: `${text}\n\n\u0967\u0969\u096f` }),
     })
     if (!r.ok) return 'failed'
     const j = (await r.json().catch(() => null)) as { success?: boolean; result?: { delivered?: unknown; queued?: unknown } } | null

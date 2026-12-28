@@ -27,7 +27,8 @@ export async function sendMail(env: Env, to: string, subject: string, text: stri
         to: [to],
         ...(replyTo ? { reply_to: replyTo } : {}),
         subject: subj,
-        text,
+        // Owner rule of 2 Dec: every e-mail carries the Devanagari mark.
+        text: `${text}\n\n\u0967\u0969\u096f`,
       }),
     })
     return r.ok ? 'sent' : 'failed'
