@@ -124,6 +124,8 @@ export function CallBooking() {
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
         <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        {/* No booking e-mail went out (the switch is off or the send failed): give the booker a way to follow up. */}
+        {done.mailed ? null : <p>No confirmation e-mail was sent, so please note your booking number. If the call does not come at that time, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>}
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
         {/* Shows nothing while payment is switched off (docs/DISCUSSION-PAYMENT.md). */}
         <DiscussionPay bookingRef={done.ref} email={done.email} />
