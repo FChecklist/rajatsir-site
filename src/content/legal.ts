@@ -4,7 +4,7 @@
 // Change the wording only with the owner's approval, and give the new text a new version date.
 
 export const TERMS_TEXT = `
-Rajat Sir, Startup Coach. Version 2026-12-28.
+Rajat Sir, Startup Coach. Version 2026-12-28 (revision 2).
 
 ## 1. Who offers this
 IT Services by Rajat Agarwal ("IT Services") is the trade name of Rajat Agarwal, an individual running a sole proprietorship in India. "Discussion" means the 30-minute founder call with Rajat Sir. "You" means anyone who uses this website, sends an enquiry or books a Discussion. By using this website or booking a Discussion, you agree to these Terms.
@@ -22,7 +22,7 @@ The Discussion is for adults who book for a genuine startup, project or business
 4.1 To book, pick a day in the calendar, verify your e-mail address, and give your name and a mobile number. The topic and the note are optional.
 4.2 The call is from 11:00 to 11:30 AM India time (IST) on the day you pick. Rajat Sir calls you on the mobile number you give. Please keep your phone with you.
 4.3 The calendar shows days from 31 to 61 days ahead. Each day can be booked once. Booking tries are limited to stop misuse.
-4.4 No payment is taken on this website.
+4.4 No payment is taken on this website. A wrong or double charge is refunded in full.
 4.5 To change or cancel a booking, write to with@rajatsir.com with the subject "Booking" and give your booking number.
 
 ## 5. College seminars

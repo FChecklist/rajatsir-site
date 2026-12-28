@@ -4,6 +4,9 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## Unreleased - change ID CHG-RAJATSIR-20261228-REFUND (not deployed)
+Terms clause 4.4 gains "A wrong or double charge is refunded in full." and the Terms version reads 2026-12-28 (revision 2).
+
 ## v1.7.5 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-MOBILE)
 **What.** Owner order of 28 Dec 2026: the product can be used by anyone in the world. The booking form and server take a mobile number from any country (optional + and country code, 8 to 15 digits; the usual 10-digit entry is stored as before). The enquiry form says "mobile number". Terms 4.1 and the Privacy Notice say "a mobile number" (version 2026-12-28).
 **Changed behaviour.** Numbers that are not mobiles by the Indian pattern, including landline-style numbers beginning 0, are no longer refused.
