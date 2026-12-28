@@ -8,7 +8,19 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').slice(0, 120)
 export type MailResult = 'sent' | 'stub' | 'not_configured' | 'failed'
 
 /**
- * Plain text only, so nothing a visitor typed is ever interpreted as HTML.
+ * Owner rule of 2 Dec 2026: every e-mail shows the Devanagari mark at its very top, in the text part and in the HTML part
+ * (top centre, 6px bold). The message is escaped for HTML, so nothing a person typed is ever read as markup.
+ */
+export function markedMail(body: string): { text: string; html: string } {
+  const safe = body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return {
+    text: `\u0967\u0969\u096f\n\n${body}`,
+    html: `<!doctype html><html><body><div class="mark139 notranslate" lang="hi" translate="no" style="text-align:center;font-size:6px;font-weight:700;line-height:1">\u0967\u0969\u096f</div><div style="white-space:pre-wrap;font-family:sans-serif">${safe}</div></body></html>`,
+  };
+}
+
+/**
+ * The message is written as plain text and escaped in the HTML part, so nothing a visitor typed is ever read as HTML.
  * With no Resend key and MAIL_MODE=stub (local only) the message goes to the outbox_emails table instead.
  */
 export async function sendMail(env: Env, to: string, subject: string, text: string, replyTo: string | undefined, now: Date): Promise<MailResult> {
@@ -27,7 +39,7 @@ export async function sendMail(env: Env, to: string, subject: string, text: stri
         to: [to],
         ...(replyTo ? { reply_to: replyTo } : {}),
         subject: subj,
-        text,
+        ...markedMail(text),
       }),
     })
     return r.ok ? 'sent' : 'failed'

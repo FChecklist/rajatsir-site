@@ -337,7 +337,8 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
         expect(c.body.from).toEqual({ address: 'booking@rajatsir.com', name: 'Rajat Agarwal, Startup Coach' })
         expect(Array.isArray(c.body.to) && (c.body.to as string[]).length).toBe(1)
         expect(typeof c.body.text).toBe('string')
-        expect(c.body).not.toHaveProperty('html')
+        expect(String(c.body.text).startsWith('\u0967\u0969\u096f\n\n')).toBe(true) // owner rule of 2 Dec: the mark is at the top of both parts
+        expect(String(c.body.html)).toMatch(/<body><div [^>]*font-size:6px[^>]*>\u0967\u0969\u096f<\/div><div style="white-space:pre-wrap[^"]*">[^<]*<\/div><\/body><\/html>$/) // the message is one escaped text block, no other markup
       }
       const toBooker = s.seen.find((c) => (c.body.to as string[])[0] === 'asha@startup.test')!
       const toOwner = s.seen.find((c) => (c.body.to as string[])[0] === BOOKING_OWNER)!

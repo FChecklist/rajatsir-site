@@ -1,11 +1,11 @@
 // Sends one plain-text e-mail through Cloudflare Email Sending (the owner's default mail provider), for the two 1st-discussion booking mails only.
 // Same request shape as the other FChecklist sites (marketing-ledger email/scripts/sender.gs, voter-list src/auth.ts):
 //   POST https://api.cloudflare.com/client/v4/accounts/<account id>/email/sending/send, header "Authorization: Bearer <token>",
-//   JSON { from: { address, name }, to: [address], reply_to, subject, text }.
+//   JSON { from: { address, name }, to: [address], reply_to, subject, text, html }.
 // Secrets are read by NAME only (CLOUDFLARE_EMAIL_TOKEN, CLOUDFLARE_ACCOUNT_ID); no value is written in this repository.
 // Never throws; the answer is 'sent' only when Cloudflare really accepted the message.
 import type { Env } from './env'
-import type { MailResult } from './mail'
+import { markedMail, type MailResult } from './mail'
 
 export const BOOKING_FROM = { address: 'booking@rajatsir.com', name: 'Rajat Agarwal, Startup Coach' } as const
 /** Replies to the booker's confirmation land here, and the owner's booking alert goes here. */
@@ -31,7 +31,7 @@ export async function sendCloudflareMail(env: Env, to: string, subject: string, 
       signal: stop.signal,
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: BOOKING_FROM, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject: subj, text }),
+      body: JSON.stringify({ from: BOOKING_FROM, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject: subj, ...markedMail(text) }),
     })
     if (!r.ok) return 'failed'
     const j = (await r.json().catch(() => null)) as { success?: boolean; result?: { delivered?: unknown; queued?: unknown } } | null
