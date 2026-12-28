@@ -139,7 +139,8 @@ describe('contact form handler', () => {
     await handleEnquiry(post({ ...GOOD, message: '<script>alert(1)</script>' }), env, NOW)
     const resend = net.calls.find((c) => c.url.includes('resend.com'))!
     const sent = JSON.parse(String(resend.init!.body))
-    expect(sent.html).toBeUndefined()
+    expect(sent.html).not.toContain('<script>') // the HTML part (it carries the mark) only ever holds the escaped message
+    expect(sent.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(sent.text).toContain('<script>alert(1)</script>')
     expect(sent.reply_to).toBe('asha@college.test')
     expect((resend.init!.headers as Record<string, string>).Authorization).toBe('Bearer re_test')
