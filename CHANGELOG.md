@@ -4,6 +4,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## Unreleased, 28 Dec 2026: owner console page for the payment test (not deployed)
+
+- CHG-RAJATSIR-20261228-CONSOLE: the temporary Rs 1 / US$ 1 test is now on the owner-only page `/console/` (owner's test key). `/paytest/` sends there. Off unless `PAYTEST_ENABLED` is `1`, as before. Product `startup`, item `rs1_test`. Nothing else changes.
+
 ## v1.7.6 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-CHATON)
 
 **Correction (same day).** The chat stays switched off (`CHAT_ON = false`, PR 46) until the owner says to switch it on; the lines below about switching it on do not apply.
