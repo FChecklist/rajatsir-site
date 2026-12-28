@@ -85,7 +85,7 @@ describe('input checks', () => {
   test('mobile and e-mail formats', () => {
     expect(normaliseMobile('+91 98765-43210')).toBe('9876543210')
     expect(normaliseMobile('09876543210')).toBe('9876543210')
-    expect(normaliseMobile('1234567890')).toBe('')
+    expect(normaliseMobile('1234567')).toBe('')
     expect(normaliseMobile('98765')).toBe('')
     const e = validateBooking(normaliseBooking(body({ mobile: '12345', email: 'not-an-email', name: ' ' })), NOW)
     expect(Object.keys(e).sort()).toEqual(['email', 'mobile', 'name'])
@@ -103,21 +103,26 @@ describe('input checks', () => {
       expect(validateBooking(normaliseBooking(body({ mobile: `+8801${n}12345678` })), NOW)).toEqual({})
     }
   })
-  test('without 880 in front nothing is read as Bangladesh (Indian landlines start with 0); wrong lengths and other countries are refused', () => {
-    for (const p of [
-      '01712345678', '01612345678', '01722345678', '01312345678', '1712345678', // no country code
-      '0161 2345678', '0172 2345678', '0135-2345678', // Indian landlines
-      '+8801212345678', '+880171234567', '+88017123456789', '+880001712345678', '008801712345678', '+8802712345678',
-      '+971501234567', '+14155550123', '+447911123456',
-    ]) expect([p, normaliseMobile(p)]).toEqual([p, ''])
-    const e = validateBooking(normaliseBooking(body({ mobile: '01712345678' })), NOW)
-    expect(e.mobile).toBe('Please enter an Indian 10-digit mobile number, or a Bangladesh one (starting with +880).')
+  test('owner order 28 Dec 2026: a mobile from any country, with or without + and the country code, 8 to 15 digits', () => {
+    for (const [p, stored] of [
+      ['+44 7911 123456', '+447911123456'], ['+1 (415) 555-2671', '+14155552671'], ['+65 9123 4567', '+6591234567'],
+      ['00971 50 123 4567', '+971501234567'], ['01712345678', '01712345678'], ['07911.123456', '07911123456'], ['91234567', '91234567'],
+    ]) {
+      expect([p, normaliseMobile(p!)]).toEqual([p, stored])
+      expect(validateBooking(normaliseBooking(body({ mobile: p })), NOW)).toEqual({})
+    }
+    for (const p of ['1234567', '1234567890123456', '+0 1712 345678', '98765abc10', '+91 12345 67890', '++44 7911 123456', '']) {
+      expect([p, normaliseMobile(p)]).toEqual([p, ''])
+    }
+    const e = validateBooking(normaliseBooking(body({ mobile: '1234567' })), NOW)
+    expect(e.mobile).toBe('Please enter a mobile number, 8 to 15 digits. You can start with + and your country code.')
   })
+
   test('Indian forms are unchanged, including numbers that begin 880', () => {
     for (const p of ['9876543210', '+919876543210', '919876543210', '09876543210']) expect(normaliseMobile(p)).toBe('9876543210')
     expect(normaliseMobile('8801712345')).toBe('8801712345')
     expect(normaliseMobile('+91 88017 12345')).toBe('8801712345')
-    expect(normaliseMobile('5876543210')).toBe('')
+    expect(normaliseMobile('5876543210')).toBe('5876543210')
   })
   test('purpose is optional', () => {
     expect(validateBooking(normaliseBooking(body({ purpose: '' })), NOW)).toEqual({})
@@ -125,9 +130,9 @@ describe('input checks', () => {
 })
 
 describe('availability and booking handler (real SQLite, real migration)', () => {
-  test('the server takes a +880 mobile and stores it as +880; a bare 01 number is refused (422) and nothing is stored', async () => {
+  test('the server takes a +880 mobile and stores it as +880; a too-short number is refused (422) and nothing is stored', async () => {
     const { env, sqlite } = makeEnv()
-    expect((await handleBooking(req(body({ mobile: '01712345678' })), env, NOW)).status).toBe(422)
+    expect((await handleBooking(req(body({ mobile: '0171234' })), env, NOW)).status).toBe(422)
     expect(rows(sqlite).length).toBe(0)
     expect((await handleBooking(req(body({ mobile: '+880 01712-345678' })), env, NOW)).status).toBe(200)
     expect(rows(sqlite).map((r) => r.mobile)).toEqual(['+8801712345678'])

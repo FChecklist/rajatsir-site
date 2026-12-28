@@ -1,10 +1,10 @@
-// Project: RAJATSIR (rajatsir-site) | Version: 1.7.0 | Change ID: CHG-RAJATSIR-20261224-LEGAL | Date: 2026-12-24
+// Project: RAJATSIR (rajatsir-site) | Version: 1.7.5 | Change ID: CHG-RAJATSIR-20261228-MOBILE | Date: 2026-12-28
 // Purpose: the owner-approved Terms and Privacy Notice shown at /terms and /privacy. This is the only copy the site serves.
 // Format, one block per line: "## " starts a heading, "- " is a list item, anything else is a paragraph. A blank line only separates.
 // Change the wording only with the owner's approval, and give the new text a new version date.
 
 export const TERMS_TEXT = `
-Rajat Sir, Startup Coach. Version 2026-12-27.
+Rajat Sir, Startup Coach. Version 2026-12-28.
 
 ## 1. Who offers this
 IT Services by Rajat Agarwal ("IT Services") is the trade name of Rajat Agarwal, an individual running a sole proprietorship in India. "Discussion" means the 30-minute founder call with Rajat Sir. "You" means anyone who uses this website, sends an enquiry or books a Discussion. By using this website or booking a Discussion, you agree to these Terms.
@@ -19,7 +19,7 @@ IT Services by Rajat Agarwal ("IT Services") is the trade name of Rajat Agarwal,
 The Discussion is for adults who book for a genuine startup, project or business purpose.
 
 ## 4. Booking and the call
-4.1 To book, pick a day in the calendar, verify your e-mail address, and give your name and an Indian mobile number. The topic and the note are optional.
+4.1 To book, pick a day in the calendar, verify your e-mail address, and give your name and a mobile number. The topic and the note are optional.
 4.2 The call is from 11:00 to 11:30 AM India time (IST) on the day you pick. Rajat Sir calls you on the mobile number you give. Please keep your phone with you.
 4.3 The calendar shows days from 31 to 61 days ahead. Each day can be booked once. Booking tries are limited to stop misuse.
 4.4 No payment is taken on this website.
@@ -59,7 +59,7 @@ An unenforceable part does not affect the rest.
 `
 
 export const PRIVACY_TEXT = `
-Version 2026-12-24. This notice covers startup.rajatsir.com.
+Version 2026-12-28. This notice covers startup.rajatsir.com.
 
 Who is responsible: IT Services by Rajat Agarwal (see clause 1 of the Terms). Contact: with@rajatsir.com. It takes seminar, booking, privacy and grievance mail.
 
@@ -72,14 +72,14 @@ Who is responsible: IT Services by Rajat Agarwal (see clause 1 of the Terms). Co
 
 For the connection address, the database keeps a keyed hash whose key changes every day, not the address itself.
 
-Giving data is a choice, but a Discussion cannot be booked without a verified e-mail address, a name and an Indian mobile number. Please do not put sensitive details in the note.
+Giving data is a choice, but a Discussion cannot be booked without a verified e-mail address, a name and a mobile number. Please do not put sensitive details in the note.
 
 Asking for a sign-in code or sending a booking gives consent to use the data as this notice says.
 
 ## Records from earlier versions of this website
 The database can still hold:
-- college enquiry or appointment requests: name, e-mail, phone, institute, role, preferred date, time and mode, message, consent time, mail delivery status and a keyed hash of the connection address;
-- payment records: name, e-mail, phone, organisation, plan and number of startups, amounts, fees, taxes, status, dates, payment method details received from Razorpay (such as bank, card network and type, last four card digits or a masked UPI ID, bank reference), payment and order references, failure reasons, refunds, the consent wording accepted at that time and the payment message log.
+- college enquiry or appointment requests: name, e-mail, mobile number, institute, role, preferred date, time and mode, message, consent time, mail delivery status and a keyed hash of the connection address;
+- payment records: name, e-mail, mobile number, organisation, plan and number of startups, amounts, fees, taxes, status, dates, payment method details received from Razorpay (such as bank, card network and type, last four card digits or a masked UPI ID, bank reference), payment and order references, failure reasons, refunds, the consent wording accepted at that time and the payment message log.
 These are kept to answer the people concerned and for accounts and tax.
 
 ## Cookie and browser storage
