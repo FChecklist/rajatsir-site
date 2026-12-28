@@ -1,6 +1,7 @@
 // This file is all that loads with the page, and it needs no framework. The HTML is already complete and readable.
 // React is fetched only when a form comes near the screen or the visitor first touches the page.
 import './styles.css'
+import { withAuthLock } from './lib/auth-lock'
 
 // Mobile menu: plain DOM, no framework.
 const btn = document.getElementById('menu-btn')
@@ -13,6 +14,10 @@ if (btn && nav) {
   btn.addEventListener('click', () => set(!nav.classList.contains('open')))
   nav.addEventListener('click', () => set(false))
 }
+
+// Every visit asks who is signed in: the server then starts the 400 days of the sign-in cookie again (at most once a day),
+// also for a visitor who never scrolls to a form. A failure changes nothing.
+void withAuthLock('shared', () => fetch('/api/auth/me', { cache: 'no-store' })).catch(() => {})
 
 // Interactive islands (booking, enquiry): hydrated by a separate chunk.
 const islands = document.querySelectorAll('[data-island]')
