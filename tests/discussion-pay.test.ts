@@ -190,6 +190,8 @@ describe('opened in a test only', () => {
     const KEY = 'k'.repeat(32)
     const { env } = setup({ ...ON, OWNER_LEDGER_KEY: KEY })
     await handleOrder(await req(BODY, IN), env, OPEN)
+    // the owner's list shows coming days only, by the real clock
+    env.DB.prepare("UPDATE call_bookings SET slot_date = '2099-01-02'").run()
     const check = (auth: string) =>
       ownerCheck({ env, request: new Request('https://x.test/api/owner/payment-check', { method: 'POST', headers: { authorization: auth }, body: JSON.stringify({ order_id: 'order_1', payment_id: 'pay_9', seen_in_ledger: true }) }) } as never)
     const list = async () => {
