@@ -96,8 +96,8 @@ export function normaliseMobile(raw: string): string {
   const plus = d.startsWith('+')
   if (plus) d = d.slice(1)
   if (!/^\d{8,15}$/.test(d) || (plus && d.startsWith('0'))) return ''
-  // A 0 written between country code 880 and the number is dropped, so the number can be dialled (kept from 1.7.3).
-  const trunk = /^8800(1\d{9})$/.exec(d)
+  // Kept from 1.7.3: 880 and a number is stored with its +, and a 0 written after 880 is dropped so it can be dialled.
+  const trunk = /^8800?(1[3-9]\d{8})$/.exec(d)
   if (trunk) return `+880${trunk[1]}`
   const home = (plus ? /^91([6-9]\d{9})$/ : /^(?:91|0)?([6-9]\d{9})$/).exec(d)
   if (home) return home[1]!

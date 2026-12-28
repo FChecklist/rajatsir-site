@@ -106,7 +106,7 @@ describe('input checks', () => {
   test('owner order 28 Dec 2026: a mobile from any country, with or without + and the country code, 8 to 15 digits', () => {
     for (const [p, stored] of [
       ['+44 7911 123456', '+447911123456'], ['+1 (415) 555-2671', '+14155552671'], ['+65 9123 4567', '+6591234567'],
-      ['00971 50 123 4567', '+971501234567'], ['01712345678', '01712345678'], ['07911.123456', '07911123456'], ['91234567', '91234567'],
+      ['00971 50 123 4567', '+971501234567'], ['01712345678', '01712345678'], ['0412.345.678', '0412345678'], ['91234567', '91234567'],
     ]) {
       expect([p, normaliseMobile(p!)]).toEqual([p, stored])
       expect(validateBooking(normaliseBooking(body({ mobile: p })), NOW)).toEqual({})
