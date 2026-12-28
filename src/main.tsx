@@ -14,6 +14,10 @@ if (btn && nav) {
   nav.addEventListener('click', () => set(false))
 }
 
+// Every visit asks who is signed in: the server then starts the 400 days of the sign-in cookie again (at most once a day),
+// also for a visitor who never scrolls to a form. A failure changes nothing.
+void fetch('/api/auth/me', { cache: 'no-store' }).catch(() => {})
+
 // Interactive islands (booking, enquiry): hydrated by a separate chunk.
 const islands = document.querySelectorAll('[data-island]')
 if (islands.length) {

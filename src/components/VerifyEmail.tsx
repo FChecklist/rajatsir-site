@@ -114,7 +114,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
       <div className="verified" role="status">
         <span aria-hidden="true">✓</span> E-mail verified: <b>{email}</b>{' '}
         <button type="button" className="linklike" onClick={signOut}>
-          Use another e-mail
+          Log out
         </button>
       </div>
     )
