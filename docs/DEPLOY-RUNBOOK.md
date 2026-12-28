@@ -1,10 +1,10 @@
 # Deploy runbook
 
 
-Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startupcoach.rajatsir.com` (owner decision 10 Dec 2026); keep www and apex in any allow-list (the pay-frame allow-list is in the IT Services repo, not checked here).
+Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were only a 301 redirect to `https://startup.rajatsir.com` (checked 1 Dec 2026). The site's origin is now `https://startup.rajatsir.com` (owner decisions 10 and 17 Dec 2026; `startupcoach.rajatsir.com` redirects to it); keep www and apex in any allow-list (the pay-frame allow-list is in the IT Services repo, not checked here).
 
 ## Where things are
-- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target while 1.7.0 (deployment `1a09ba1f`) is live: deployment `a8c169fe` (1.4.5).** Before each deploy, note the deployment then live and use it as that deploy's rollback target (`wrangler pages deployment list --project-name rajat-agarwal-startup-coach`).
+- Live project: Cloudflare Pages `rajat-agarwal-startup-coach`. **Rollback target while 1.7.5 (deployment `44d0f58f`) is live: deployment `73f2b843` (the earlier 1.7.5 release).** Source: ops-register `releases.csv`, 28 Dec 2026. Before each deploy, note the deployment then live and use it as that deploy's rollback target (`wrangler pages deployment list --project-name rajat-agarwal-startup-coach`).
 - Database: D1 `rajat-startup-coach-ledger` (id in `wrangler.toml`). The new tables (`enquiries`, `rate_hits`, `outbox_emails`, `email_login`, `email_login_log`) are created automatically on first use by `functions/_lib/schema.ts` (the API token on this laptop has no D1 rights, so migrations cannot be run from here). `migrations/0004` and `0005` are the same statements; `tests/schema.test.ts` fails if the two ever differ.
 - Proof Forge: its own project `proof-forge` (https://proof-forge.pages.dev, live, HTTP 200). The confirmation e-mail's access link points there via `APP_URL` (default). Not changed by this work.
 
