@@ -4,6 +4,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## Unreleased - Moneypenny chat wired, switched off (28 Dec 2026, not deployed; WO-41, REG-S1003)
+**What.** One chat tag in the shared layout behind `CHAT_ON` in `src/shared/chat.ts` (false). The Content-Security-Policy in `public/_headers` allows the chat host for script, style and data. Needs the Moneypenny release that serves `/mpc/`. No page changes while the switch is off.
+**Rollback.** Revert the commit.
+
 ## v1.7.2 - patch release (27 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261227-NEWDELHI)
 **What.** Terms 13.2 (served page and the unserved old drafts) and legal-position statement 7 (unserved) name New Delhi as arbitration seat and place of the courts (owner answer of 27 Dec 2026). Terms version 2026-12-27.
 **Rollback.** The deployment live before 1.7.2 (read its id from the Pages dashboard).
