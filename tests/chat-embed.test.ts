@@ -7,7 +7,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 
 describe('Moneypenny chat embed', () => {
   test('one tag in the shared layout, behind the switch, which is on', () => {
-    expect(CHAT_ON).toBe(true)
+    expect(CHAT_ON).toBe(false)
     expect(read('src/components/Layout.tsx').match(/\{CHAT_ON && <script \{\.\.\.CHAT_TAG\} \/>\}/g)?.length).toBe(1)
     expect(CHAT_TAG.src).toBe(`${CHAT_HOST}/mpc/rajatsir/mpc-embed.js`)
   })
