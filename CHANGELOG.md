@@ -5,6 +5,8 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
 ## v1.7.6 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-CHATON)
+
+**Correction (same day).** The chat stays switched off (`CHAT_ON = false`, PR 46) until the owner says to switch it on; the lines below about switching it on do not apply.
 **What.** The Moneypenny chat is switched on with a short help list made only from this site's published text (default A, reversible; REG-S0600, REG-S1021). "Ask a person" goes to the Contact section. The deploy runbook names the current rollback target and address.
 **Release order.** Deploy Moneypenny 0.5.13 first. If this goes first, no chat shows and nothing else changes.
 **Rollback.** Set `CHAT_ON` to false in `src/shared/chat.ts`, or roll back the deployment.
