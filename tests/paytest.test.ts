@@ -1,7 +1,8 @@
 // @ts-nocheck (a test of plain JavaScript files)
 // The owner's Rs 1 / US$ 1 test: off by default, owner key needed, fixed price, seven PASS/FAIL steps. Stand-in Moneypenny: no money, no network.
 import { describe, expect, test } from "bun:test";
-import { handleApi, onRequest } from "../functions/paytest/[[path]].js";
+import { handleApi, onRequest } from "../functions/console/[[path]].js";
+import { onRequest as old } from "../functions/paytest/[[path]].js";
 import { onRequest as home } from "../functions/index.js";
 
 const env = { PAYTEST_ENABLED: "1", PAYTEST_OWNER_KEY: "k".repeat(24), MNP_URL: "https://mnp.test", MNP_KEY: "key", MNP_SECRET: "secret" };
@@ -21,7 +22,7 @@ function fake({ balance = 0 } = {}) {
   return { f, calls };
 }
 const call = async (w, path, body, e = env, key = env.PAYTEST_OWNER_KEY) => {
-  const r = await handleApi(new Request("https://site.test/paytest/" + path, { method: "POST", headers: { "x-paytest-key": key }, body: JSON.stringify({ email: "owner@example.com", ...body }) }), e, path, w.f);
+  const r = await handleApi(new Request("https://site.test/console/" + path, { method: "POST", headers: { "x-paytest-key": key }, body: JSON.stringify({ email: "owner@example.com", ...body }) }), e, path, w.f);
   return { status: r.status, j: (await r.json()) as any };
 };
 const results = (a) => a.j.steps.map((s) => s.n + ":" + s.result);
@@ -31,7 +32,7 @@ describe("payment test", () => {
     const w = fake();
     for (const v of [undefined, "0"]) {
       expect((await call(w, "quote", { currency: "INR" }, { ...env, PAYTEST_ENABLED: v })).status).toBe(404);
-      expect((await onRequest({ request: new Request("https://site.test/paytest/"), env: { ...env, PAYTEST_ENABLED: v } })).status).toBe(404);
+      expect((await onRequest({ request: new Request("https://site.test/console/"), env: { ...env, PAYTEST_ENABLED: v } })).status).toBe(404);
       const page = new Response("<body>x</body>", { headers: { "content-type": "text/html" } });
       expect(await (await home({ request: new Request("https://site.test/"), env: { PAYTEST_ENABLED: v }, next: async () => page })).text()).toBe("<body>x</body>");
     }
@@ -39,7 +40,13 @@ describe("payment test", () => {
   });
   test("on: the home page gets the link", async () => {
     const page = new Response("<body>x</body>", { headers: { "content-type": "text/html" } });
-    expect(await (await home({ request: new Request("https://site.test/"), env, next: async () => page })).text()).toContain('href="/paytest/"');
+    expect(await (await home({ request: new Request("https://site.test/"), env, next: async () => page })).text()).toContain('href="/console/"');
+  });
+  test("the earlier address /paytest/ sends the owner to /console/ only while the test is on", async () => {
+    const request = new Request("https://site.test/paytest/");
+    expect((await old({ request, env: {} })).status).toBe(404);
+    const r = await old({ request, env });
+    expect([r.status, r.headers.get("location")]).toEqual([302, "/console/"]);
   });
   test("wrong key is refused and Moneypenny is not asked", async () => {
     const w = fake();
