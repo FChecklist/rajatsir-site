@@ -27,7 +27,8 @@ beforeEach(() => {
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body ?? '{}'))
     calls.push({ url: String(input), body })
-    return new Response(JSON.stringify(answer(String(input), body)), { status: 200 })
+    const a = answer(String(input), body) as { __status?: number }
+    return new Response(JSON.stringify(a), { status: a.__status ?? 200 })
   }) as typeof fetch
 })
 afterEach(() => {
@@ -202,5 +203,54 @@ describe('opened in a test only', () => {
     expect(await list()).toBe('unpaid')
     expect((await check('Bearer ' + KEY)).status).toBe(200)
     expect(await list()).toBe('paid')
+  })
+
+  const REJECT = { __status: 400, error: 'bad signature' }
+  const forged = { razorpay_order_id: 'order_1', razorpay_payment_id: 'pay_forged', razorpay_signature: 'b'.repeat(64) }
+  const onFile = (s: ReturnType<typeof setup>['sqlite']) => (s.query('SELECT payment_id FROM call_payments').get() as { payment_id: string | null }).payment_id
+
+  test('a report IT Services rejects is not saved: the booking stays payable', async () => {
+    const { env, sqlite } = setup()
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    answer = () => REJECT
+    expect((await handleVerify(await req(forged, { cookie: '' }), env)).status).toBe(400)
+    expect(onFile(sqlite)).toBeNull()
+    expect(await (await handleOrder(await req(BODY, IN), env, OPEN)).json()).toMatchObject({ orderId: 'order_1' })
+  })
+
+  test('a rejected or unchecked report never replaces a genuine one', async () => {
+    const { env, sqlite } = setup()
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    answer = (_u, b) => paidAnswer(b, { paid: false, status: 'authorized' })
+    await handleVerify(await req(proof), env)
+    expect(onFile(sqlite)).toBe('pay_1')
+    for (const a of [REJECT, { __status: 502, error: 'x' }]) {
+      answer = () => a
+      await handleVerify(await req(forged), env)
+      expect(onFile(sqlite)).toBe('pay_1')
+    }
+  })
+
+  test('with IT Services unreachable, only the signed-in booker can leave a report', async () => {
+    const { env, sqlite } = setup()
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    answer = () => ({ __status: 503, error: 'payments are not configured' })
+    await handleVerify(await req(forged, { cookie: '' }), env)
+    expect(onFile(sqlite)).toBeNull()
+    await handleVerify(await req(proof), env)
+    expect(onFile(sqlite)).toBe('pay_1')
+  })
+
+  test('a saved report that is later rejected is cleared; a wrong site key is not a rejection', async () => {
+    const { env, sqlite } = setup()
+    await handleOrder(await req(BODY, IN), env, OPEN)
+    answer = () => ({ __status: 502, error: 'x' })
+    await handleVerify(await req(forged), env)
+    answer = () => ({ __status: 401, error: 'unknown site or wrong key' })
+    expect(await (await handleOrder(await req(BODY, IN), env, OPEN)).json()).toMatchObject({ error: 'payment_pending' })
+    expect(onFile(sqlite)).toBe('pay_forged')
+    answer = () => REJECT
+    expect(await (await handleOrder(await req(BODY, IN), env, OPEN)).json()).toMatchObject({ orderId: 'order_1' })
+    expect(onFile(sqlite)).toBeNull()
   })
 })

@@ -55,8 +55,8 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
 }
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
-/** One call to IT Services. null = it could not be reached or did not say ok. Gives up after 10 seconds. */
-async function central(env: PayEnv, path: string, body: unknown): Promise<Record<string, unknown> | null> {
+/** One call to IT Services. null = it could not be reached or gave no readable answer. Gives up after 10 seconds. */
+async function central(env: PayEnv, path: string, body: unknown): Promise<{ status: number; j: Record<string, unknown> } | null> {
   const base = (env.PAY_SERVICE_URL ?? 'https://itservices-rajat-agarwal.pages.dev').replace(/\/+$/, '')
   try {
     const r = await fetch(base + path, {
@@ -66,7 +66,7 @@ async function central(env: PayEnv, path: string, body: unknown): Promise<Record
       signal: AbortSignal.timeout(10_000),
     })
     const j = (await r.json()) as Record<string, unknown>
-    return r.ok && j?.ok === true ? j : null
+    return j && typeof j === 'object' ? { status: r.status, j } : null
   } catch {
     return null
   }
@@ -99,24 +99,48 @@ export interface PayRow {
   paid_at: string | null
 }
 
+type Answer = 'paid' | 'failed' | 'rejected' | 'accepted' | 'unreachable'
+
 /**
- * Asks IT Services what happened to a payment the window reported, and records the answer. 'paid' only on a matching answer.
- * 'failed': IT Services says the payment itself failed, so the report is cleared and the booking may be paid again (same order).
- * 'pending': no clear answer yet; the report stays and no new payment is offered.
+ * Asks IT Services about one reported payment (order, payment id, signature).
+ * 'paid': a matching paid answer; recorded. 'failed': the payment itself failed. 'rejected': IT Services says the proof is not genuine.
+ * 'accepted': it took the proof but the money is not yet confirmed. 'unreachable': no usable answer, so nothing is known about the proof.
+ * A stored report is cleared only if it is the very one that failed or was rejected.
+ */
+async function askCentral(env: PayEnv, row: PayRow, paymentId: string, signature: string, now: Date): Promise<Answer> {
+  const r = await central(env, '/api/pay/verify', { site: PAY_SITE, razorpay_order_id: row.order_id, razorpay_payment_id: paymentId, razorpay_signature: signature })
+  if (!r) return 'unreachable'
+  const clear = () =>
+    env.DB.prepare('UPDATE call_payments SET payment_id = NULL, signature = NULL, reported_at = NULL WHERE order_id = ?1 AND payment_id = ?2 AND signature = ?3 AND paid_at IS NULL')
+      .bind(row.order_id, paymentId, signature)
+      .run()
+  if (r.status === 400 && (r.j.error === 'bad signature' || r.j.error === 'bad ids')) {
+    await clear()
+    return 'rejected'
+  }
+  const v = r.j
+  if (r.status !== 200 || v.ok !== true || v.razorpay_order_id !== row.order_id) return 'unreachable'
+  if (v.paid !== true) {
+    if (v.status !== 'failed') return 'accepted'
+    await clear()
+    return 'failed'
+  }
+  if (v.amount_minor !== row.amount_minor || v.currency !== row.currency) return 'accepted'
+  await env.DB.prepare("UPDATE call_payments SET payment_id = ?1, signature = ?2, paid_at = ?3, paid_by = 'it-services' WHERE order_id = ?4 AND paid_at IS NULL")
+    .bind(paymentId, signature, now.toISOString(), row.order_id)
+    .run()
+  return 'paid'
+}
+
+/**
+ * Checks the report already on file. 'paid' only on a matching answer. 'failed': the report was cleared (the payment failed or the proof
+ * was not genuine), so the booking may be paid again on the same order. 'pending': no clear answer yet; no new payment is offered.
  */
 export async function confirmPayment(env: PayEnv, row: PayRow, now: Date): Promise<'paid' | 'failed' | 'pending'> {
   if (row.paid_at) return 'paid'
   if (!env.PAY_SERVICE_KEY || !row.payment_id || !row.signature) return 'pending'
-  const v = await central(env, '/api/pay/verify', { site: PAY_SITE, razorpay_order_id: row.order_id, razorpay_payment_id: row.payment_id, razorpay_signature: row.signature })
-  if (!v || v.razorpay_order_id !== row.order_id) return 'pending'
-  if (v.paid !== true) {
-    if (v.status !== 'failed') return 'pending'
-    await env.DB.prepare('UPDATE call_payments SET payment_id = NULL, signature = NULL, reported_at = NULL WHERE order_id = ?1 AND paid_at IS NULL').bind(row.order_id).run()
-    return 'failed'
-  }
-  if (v.amount_minor !== row.amount_minor || v.currency !== row.currency) return 'pending'
-  await env.DB.prepare("UPDATE call_payments SET paid_at = ?1, paid_by = 'it-services' WHERE order_id = ?2 AND paid_at IS NULL").bind(now.toISOString(), row.order_id).run()
-  return 'paid'
+  const a = await askCentral(env, row, row.payment_id, row.signature, now)
+  return a === 'paid' ? 'paid' : a === 'failed' || a === 'rejected' ? 'failed' : 'pending'
 }
 
 /** GET: tells the page whether to offer payment at all. Reads nothing from the database. */
@@ -153,7 +177,7 @@ export async function handleOrder(request: Request, env: PayEnv, gate: Gate = {}
   const find = () => env.DB.prepare('SELECT * FROM call_payments WHERE booking_id = ?1').bind(booking.id).first<PayRow>()
   let row = await find()
   if (!row) {
-    const o = await central(env, '/api/pay/order', {
+    const r = await central(env, '/api/pay/order', {
       site: PAY_SITE,
       product: 'startup_coach',
       plan: 'first_discussion',
@@ -163,6 +187,7 @@ export async function handleOrder(request: Request, env: PayEnv, gate: Gate = {}
       payer_email: email,
       payer_phone: booking.mobile,
     })
+    const o = r && r.status === 200 && r.j.ok === true ? r.j : null
     // Trust the order only if IT Services repeats exactly the amount and money that were asked for.
     if (!o || typeof o.orderId !== 'string' || typeof o.keyId !== 'string' || o.amount_minor !== amountMinor || o.currency !== currency) {
       return json(502, { ok: false, error: 'payment_unavailable' })
@@ -207,13 +232,23 @@ export async function handleVerify(request: Request, env: PayEnv, gate: Gate = {
   if (!row) return json(404, { ok: false, error: 'unknown_order' })
   if (row.paid_at) return json(200, { ok: true, paid: true })
   const now = gate.now ?? new Date()
-  // Keep the report first, so it can be checked again later even if IT Services cannot be reached now.
-  await env.DB.prepare('UPDATE call_payments SET payment_id = ?1, signature = ?2, reported_at = ?3 WHERE order_id = ?4 AND paid_at IS NULL')
-    .bind(paymentId, signature, now.toISOString(), orderId)
-    .run()
-  const state = await confirmPayment(env, { ...row, payment_id: paymentId, signature }, now)
-  if (state === 'paid') return json(200, { ok: true, paid: true })
-  return json(state === 'failed' ? 409 : 502, { ok: false, error: state === 'failed' ? 'payment_failed' : 'not_confirmed' })
+  // Ask first, keep afterwards: this address needs no sign-in, so an unchecked report must not be able to lock or overwrite a booking.
+  const answer = await askCentral(env, row, paymentId, signature, now)
+  if (answer === 'paid') return json(200, { ok: true, paid: true })
+  if (answer === 'failed') return json(409, { ok: false, error: 'payment_failed' })
+  if (answer === 'rejected') return json(400, { ok: false, error: 'not_confirmed' })
+  const keep = (onlyIfNone: boolean) =>
+    env.DB.prepare(`UPDATE call_payments SET payment_id = ?1, signature = ?2, reported_at = ?3 WHERE order_id = ?4 AND paid_at IS NULL${onlyIfNone ? ' AND payment_id IS NULL' : ''}`)
+      .bind(paymentId, signature, now.toISOString(), orderId)
+      .run()
+  if (answer === 'accepted') await keep(false)
+  else {
+    // IT Services could not be asked. Keep the report for a later check only from the signed-in person who made the booking,
+    // and never in place of one already on file.
+    const booking = await env.DB.prepare('SELECT email FROM call_bookings WHERE id = ?1').bind(row.booking_id).first<{ email: string }>()
+    if (booking && (await sessionMatches(env.AUTH_SECRET, request, booking.email, now.getTime()))) await keep(true)
+  }
+  return json(502, { ok: false, error: 'not_confirmed' })
 }
 
 export type PayStatus = { status: 'paid' | 'not_confirmed' | 'unpaid'; order_id: string; amount_minor: number; currency: Currency; payment_id?: string; paid_by?: string }

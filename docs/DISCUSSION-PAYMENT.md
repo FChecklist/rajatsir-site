@@ -23,7 +23,8 @@ To switch off: delete `DISCUSSION_PAY_LIVE` and redeploy.
 
 ## Unconfirmed payments
 - A booking has one order, and its currency is fixed by that order. To change India or outside India afterwards, the payer writes to Rajat Sir (there is no self-service change).
-- Once the payment window reports a payment, no new payment is offered until IT Services confirms it or says it failed.
+- A report is checked with IT Services before it is kept. A rejected one is not kept. If IT Services cannot be asked, only the signed-in booker's report is kept, and it is cleared if IT Services later rejects it.
+- Once a report is kept, no new payment is offered until IT Services confirms it or says it failed.
 - `GET /api/owner/bookings` shows `payment.status`: `paid`, `not_confirmed` or `unpaid`.
 - `POST /api/owner/payment-check` with `{"order_id": "..."}` checks a `not_confirmed` payment again.
 - If the payer's browser closed before reporting, the booking shows `unpaid` although IT Services has the money. Look for `COA-DISC-<booking number>` in the IT Services ledger, then send `{"order_id": "...", "payment_id": "pay_...", "seen_in_ledger": true}`. Check the ledger this way before asking anyone to pay again.
