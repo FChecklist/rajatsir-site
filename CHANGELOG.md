@@ -4,6 +4,11 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.6 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-CHATON)
+**What.** The Moneypenny chat is switched on with a short help list made only from this site's published text (default A, reversible; REG-S0600, REG-S1021). "Ask a person" goes to the Contact section. The deploy runbook names the current rollback target and address.
+**Release order.** Deploy Moneypenny 0.5.13 first. If this goes first, no chat shows and nothing else changes.
+**Rollback.** Set `CHAT_ON` to false in `src/shared/chat.ts`, or roll back the deployment.
+
 ## v1.7.5 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-MOBILE)
 **What.** Owner order of 28 Dec 2026: the product can be used by anyone in the world. The booking form and server take a mobile number from any country (optional + and country code, 8 to 15 digits; the usual 10-digit entry is stored as before). The enquiry form says "mobile number". Terms 4.1 and the Privacy Notice say "a mobile number" (version 2026-12-28).
 **Changed behaviour.** Numbers that are not mobiles by the Indian pattern, including landline-style numbers beginning 0, are no longer refused.
