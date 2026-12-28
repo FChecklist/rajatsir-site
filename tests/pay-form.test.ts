@@ -1,5 +1,5 @@
 // Project: RAJATSIR | Version: 1.6.1 | Change ID: WO-28 | Date: 2026-12-24
-// Purpose: Indian landline numbers are refused, and no built file or header loads or calls Razorpay.
+// Purpose: mobile number forms are read correctly, and no built file or header loads or calls Razorpay.
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -8,9 +8,9 @@ import { normaliseMobile } from '../src/shared/booking'
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 
 describe('WO-28: mobile numbers', () => {
-  test('a landline code is not a mobile; a leading 0 before an Indian mobile is allowed', () => {
-    for (const landline of ['0161 2345678', '0172 2345678', '0135-2345678']) expect(normaliseMobile(landline)).toBe('')
+  test('a leading 0 before the usual 10-digit mobile is dropped; other numbers are kept as typed (any country, 28 Dec 2026)', () => {
     expect(normaliseMobile('09876543210')).toBe('9876543210')
+    expect(normaliseMobile('0161 2345678')).toBe('01612345678')
   })
 })
 

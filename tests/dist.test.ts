@@ -193,6 +193,10 @@ describe('pre-rendered output', () => {
     expect(m.theme_color).toBe('#0E7C6E')
     expect(m.icons.some((i: { purpose?: string }) => i.purpose === 'maskable')).toBe(true)
     expect(existsSync('dist/sw.js')).toBe(true)
+    // Pages are network-first and never precached, so a removed or changed page is not kept for returning visitors.
+    const sw = read('sw.js')
+    expect(sw).toContain('NetworkFirst')
+    expect(sw).not.toMatch(/url:"[^"]*\.html"/)
     for (const i of m.icons) expect(existsSync(join('dist', i.src))).toBe(true)
   })
 

@@ -23,18 +23,15 @@ Today (1 Dec 2026) `https://www.rajatsir.com` and `https://rajatsir.com` were on
 6. **Checkout is closed (owner decision, 10 Dec 2026).** `/api/checkout` answers 410 whatever `PAYMENT_LIVE` is set to, so no order can be opened from this site. `PAYMENT_LIVE` no longer has any effect. Payments go only through IT Services by Rajat Agarwal.
 
 ## 6. First live sign-in (owner, 2 minutes, normal browser)
-Open the page, press "Book your seat", type your e-mail, press "E-mail me the code". Check: the e-mail arrives (code and link), the code or the link signs you in, the pay form appears. Automated tests cannot do this on the live site because Cloudflare's real bot check does not accept automated browsers (the same flow is tested end to end locally with Cloudflare's test key). If the code e-mail does not arrive, check Resend's dashboard and that `coaching@veridian-aios.com` is still a verified sender.
+Open the page, go to the booking form, type your e-mail and press "E-mail me the code". Check: the e-mail arrives (code and link), and the code or the link signs you in. Automated tests cannot do this on the live site because Cloudflare's real bot check does not accept automated browsers (the same flow is tested locally with Cloudflare's test key). If the code e-mail does not arrive, check Resend's dashboard and that the sender in `MAIL_FROM` (or the default in `functions/_lib/mail.ts`) is still verified.
 
-## 7. Real payment test (owner only)
-Use the footer's "Test a payment (₹1)" and one real booking or a refunded test, to confirm the ledgers A/B/C match and the confirmation e-mail with the Proof Forge link arrives.
+## 7. No payment test
+There is no payment or pay form on this site (v1.4.3 onwards), so there is nothing to pay or test here.
 
 ## 5. DNS cutover (owner step; not checked in this release)
 The DNS host and zone for rajatsir.com are not checked in this release (owner to confirm). Pick one:
 - **Recommended:** add the zone `rajatsir.com` to Cloudflare (free), copy every existing record first (**especially MX/TXT for e-mail**), then change the nameservers at the current DNS host to the two Cloudflare gives you. Then in the Pages project, Custom domains: add `rajatsir.com` and `www.rajatsir.com` (Cloudflare creates the records). Add `app.rajatsir.com` to the `proof-forge` project the same way.
 - Or keep the current DNS host DNS: CNAME `www` to `rajat-agarwal-startup-coach.pages.dev` and forward the bare domain to `www` (the current DNS host cannot CNAME the apex).
-**Do these two things in the same sitting, or payments from rajatsir.com will not open:**
-1. IT Services site (`C:\ct\itservices-site`, `build.py`): add `https://www.rajatsir.com`, `https://rajatsir.com` and the live origin `https://startupcoach.rajatsir.com` to the pay-frame allow-list (`ALLOWED` in `payframe/pay.js` and `frame-ancestors` in `_headers`), rebuild and deploy that site. Until then booking works on the pages.dev address only.
-2. Proof Forge: if `app.rajatsir.com` should be its address, set `APP_URL=https://app.rajatsir.com` on the coach project (secret/var) so the access link uses it.
 After cutover: submit `https://startup.rajatsir.com/sitemap.xml` in Google Search Console (the site's canonical origin); keep the current DNS host hosting untouched for a week as a rollback; check `/about-rajatsir.php` redirects to `/#about`.
 
 ## Rollback

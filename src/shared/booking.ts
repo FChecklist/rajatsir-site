@@ -83,14 +83,26 @@ const clean = (v: unknown, max: number) =>
   (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
 
 /**
- * Indian mobile: 10 digits starting 6 to 9, with optional +91 / 91 / 0 in front. Returns the bare 10 digits.
- * Anything else returns ''. (Bangladesh numbers were removed on 20 Dec 2026, owner order.)
+ * Project RAJATSIR, version 1.7.5, change CHG-RAJATSIR-20261228-MOBILE (28 Dec 2026). Used by both the browser form and the server.
+ * A mobile number from any country (owner order 28 Dec 2026: the product can be used by anyone in the world).
+ * Allowed: an optional + (or 00) and country code, 8 to 15 digits; spaces, dashes, dots and brackets are ignored.
+ * The usual Indian entry still works as before and is stored as the bare 10 digits (10 digits starting 6 to 9, with an
+ * optional +91 / 91 / 0 in front). A number written with +91 must be such a mobile. Every other number is stored as typed,
+ * without the punctuation, keeping the + when one was given. Returns '' when the number is not acceptable.
  */
 export function normaliseMobile(raw: string): string {
-  let d = raw.replace(/[\s()+-]/g, '')
-  if (/^\d{12}$/.test(d) && d.startsWith('91')) d = d.slice(2)
-  else if (/^\d{11}$/.test(d) && d.startsWith('0')) d = d.slice(1)
-  return /^[6-9]\d{9}$/.test(d) ? d : ''
+  let d = raw.trim().replace(/[\s().-]/g, '')
+  if (d.startsWith('00')) d = `+${d.slice(2)}`
+  const plus = d.startsWith('+')
+  if (plus) d = d.slice(1)
+  if (!/^\d{8,15}$/.test(d) || (plus && d.startsWith('0'))) return ''
+  // Kept from 1.7.3: 880 and a number is stored with its +, and a 0 written after 880 is dropped so it can be dialled.
+  const trunk = /^8800?(1[3-9]\d{8})$/.exec(d)
+  if (trunk) return `+880${trunk[1]}`
+  const home = (plus ? /^91([6-9]\d{9})$/ : /^(?:91|0)?([6-9]\d{9})$/).exec(d)
+  if (home) return home[1]!
+  if (plus && d.startsWith('91')) return ''
+  return plus ? `+${d}` : d
 }
 
 export function normaliseBooking(raw: Record<string, unknown>): BookingInput {
@@ -98,7 +110,7 @@ export function normaliseBooking(raw: Record<string, unknown>): BookingInput {
     date: clean(raw.date, 10),
     slot: clean(raw.slot, 5),
     name: clean(raw.name, 100),
-    mobile: clean(raw.mobile, 20),
+    mobile: clean(raw.mobile, 30),
     email: clean(raw.email, 150).toLowerCase(),
     purpose: clean(raw.purpose, 200),
   }
@@ -112,7 +124,7 @@ export function validateBooking(v: BookingInput, now: Date): BookingErrors {
   if (!inWindow(v.date, now)) e.date = 'Please pick a date from the calendar.'
   if (v.slot !== OPEN_SLOT) e.slot = 'Only the 11:00 to 11:30 AM slot can be booked.'
   if (v.name.length < 2) e.name = 'Please enter your name.'
-  if (!normaliseMobile(v.mobile)) e.mobile = 'Please enter an Indian 10-digit mobile number.'
+  if (!normaliseMobile(v.mobile)) e.mobile = 'Please enter a mobile number, 8 to 15 digits. You can start with + and your country code.'
   if (!EMAIL.test(v.email)) e.email = 'Please enter a valid e-mail address.'
   return e
 }
