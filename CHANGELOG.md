@@ -4,6 +4,25 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.5 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-MOBILE)
+**What.** Owner order of 28 Dec 2026: the product can be used by anyone in the world. The booking form and server take a mobile number from any country (optional + and country code, 8 to 15 digits; the usual 10-digit entry is stored as before). The enquiry form says "mobile number". Terms 4.1 and the Privacy Notice say "a mobile number" (version 2026-12-28).
+**Changed behaviour.** Numbers that are not mobiles by the Indian pattern, including landline-style numbers beginning 0, are no longer refused.
+**Not changed.** Database, prices, payment routes, India time (IST) for the call, the seat and court clause.
+**Rollback.** The deployment live before 1.7.5 (read its id from the Pages dashboard).
+
+## Unreleased - Moneypenny chat wired, switched off (28 Dec 2026, not deployed; WO-41, REG-S1003)
+**What.** One chat tag in the shared layout behind `CHAT_ON` in `src/shared/chat.ts` (false). The Content-Security-Policy in `public/_headers` allows the chat host for script, style and data. Needs the Moneypenny release that serves `/mpc/`. No page changes while the switch is off.
+**Rollback.** Revert the commit.
+
+## v1.7.4 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-MINOR)
+**What.** (1) The service worker reads pages from the network first and no longer precaches them; `/api/` is never stored. (2) A sign-in code or link is claimed in one statement, as one step. (3) One-line enquiry fields are tidied to one line. (4) Runbook, security note, env names; the hand-run build workflow has pinned actions and no old branch triggers.
+**Rollback.** The deployment live before 1.7.4 (read its id from the Pages dashboard).
+
+## v1.7.3 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-BDMOBILE)
+**What.** The booking form and the server accept Bangladesh mobile numbers again, beside Indian ones: `+880` or `880`, with or without the 0 after it, stored as `+880` and 10 digits (`src/shared/booking.ts`). A number starting with 0 is not read as Bangladesh. Owner answer of 27 Dec 2026.
+**Not changed.** Page wording, Terms and Privacy Notice, database, the closed payment routes. Terms 4.1 and the Privacy Notice still say "an Indian mobile number": new wording needs the owner.
+**Rollback.** The deployment live before 1.7.3 (read its id from the Pages dashboard).
+
 ## v1.7.2 - patch release (27 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261227-NEWDELHI)
 **What.** Terms 13.2 (served page and the unserved old drafts) and legal-position statement 7 (unserved) name New Delhi as arbitration seat and place of the courts (owner answer of 27 Dec 2026). Terms version 2026-12-27.
 **Rollback.** The deployment live before 1.7.2 (read its id from the Pages dashboard).

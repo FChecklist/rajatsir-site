@@ -82,8 +82,8 @@ export function EnquiryForm({ kind, id }: { kind: EnquiryKind; id: string }) {
             {err('name')}
           </div>
           <div className="field">
-            <label htmlFor={`${uid}-phone`}>Your phone number</label>
-            <input {...f('phone')} type="tel" autoComplete="tel" inputMode="tel" required placeholder="Enter your phone number" />
+            <label htmlFor={`${uid}-phone`}>Your mobile number</label>
+            <input {...f('phone')} type="tel" autoComplete="tel" inputMode="tel" required placeholder="Enter your mobile number" />
             {err('phone')}
           </div>
           <div className="field">

@@ -61,7 +61,7 @@ test('college enquiry: e-mail is verified with the 6-digit code, then the reques
   await c.getByRole('button', { name: 'Verify', exact: true }).click()
   await expect(c.getByText('E-mail verified')).toBeVisible()
   await c.getByLabel('Your name').fill('Playwright Test')
-  await c.getByLabel('Your phone number').fill('9876543210')
+  await c.getByLabel('Your mobile number').fill('9876543210')
   await c.getByLabel('Your institute name').fill('Test Institute')
   await c.getByLabel('Student').check()
   await c.getByLabel('Leave a comment here').fill('Smoke test message')

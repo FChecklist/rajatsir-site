@@ -5,8 +5,6 @@
 name: p09-build
 on:
   workflow_dispatch:
-  push:
-    branches: [build/p09-e9a0fa1-ci, fix/p09-patch-1-4-1]
 permissions:
   contents: write
 jobs:
@@ -16,8 +14,8 @@ jobs:
     env:
       VITE_TURNSTILE_SITEKEY: 0x4AAAAAAFiTu9xUGtM1IkZi
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.4
       - name: Install (frozen lockfile)

@@ -297,3 +297,8 @@ picture { display: block; }
 .hero-text > :nth-child(2) { animation-delay: .08s; } .hero-text > :nth-child(3) { animation-delay: .16s; } .hero-text > :nth-child(4) { animation-delay: .24s; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-text > *, .offer-card, .seminar { animation: none; transition: none; } .offer-card:hover, .seminar:hover { transform: none; } }
+
+/* 1st-discussion payment: the IT Services frame covers the page while the payment window is open. */
+.payframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; }
+.pay fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+.pay label { display: block; }

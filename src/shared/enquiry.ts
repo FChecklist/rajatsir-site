@@ -29,14 +29,17 @@ export function clean(v: unknown, max: number): string {
   return typeof v === 'string' ? v.replace(CONTROL, '').trim().slice(0, max) : ''
 }
 
+/** For one-line fields: tabs and line breaks become a space, so a name or institute cannot add lines to the owner's plain-text alert. */
+const line = (v: unknown, max: number) => clean(typeof v === 'string' ? v.replace(/[\t\r\n\u007f\u0085\u2028\u2029]+/g, ' ') : v, max)
+
 export function normalise(raw: Record<string, unknown>): EnquiryInput {
   return {
     kind: raw.kind === 'appointment' ? 'appointment' : 'contact',
-    name: clean(raw.name, 100),
-    email: clean(raw.email, 150).toLowerCase(),
-    phone: clean(raw.phone, 20),
-    institute: clean(raw.institute, 150),
-    role: clean(raw.role, 20),
+    name: line(raw.name, 100),
+    email: line(raw.email, 150).toLowerCase(),
+    phone: line(raw.phone, 30),
+    institute: line(raw.institute, 150),
+    role: line(raw.role, 20),
     message: clean(raw.message, 2000),
     preferredDate: clean(raw.preferredDate, 10),
     preferredSlot: clean(raw.preferredSlot, 12),
@@ -50,8 +53,8 @@ export function validateEnquiry(v: EnquiryInput, today: Date = new Date()): Fiel
   const e: FieldErrors = {}
   if (v.name.length < 2) e.name = 'Please enter your name.'
   if (!EMAIL.test(v.email)) e.email = 'Please enter a valid e-mail address.'
-  const digits = v.phone.replace(/[\s()+-]/g, '')
-  if (!/^\d{8,15}$/.test(digits)) e.phone = 'Please enter a phone number with 8 to 15 digits.'
+  const digits = v.phone.replace(/^\s*\+/, '').replace(/[\s().-]/g, '')
+  if (!/^\d{8,15}$/.test(digits)) e.phone = 'Please enter a mobile number, 8 to 15 digits. You can start with + and your country code.'
   if (v.role && !(ROLES as readonly string[]).includes(v.role)) e.role = 'Please choose Faculty-Staff or Student.'
   if (v.kind === 'appointment') {
     if (v.institute.length < 2) e.institute = 'Please enter your institute name.'

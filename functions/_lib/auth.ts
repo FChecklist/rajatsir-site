@@ -93,8 +93,10 @@ export async function handleStart(request: Request, env: Env, now: number = Date
 
 type Row = { code_hash: string; link_id: string; link_hash: string; expires_ms: number; tries: number; locked_until_ms: number; used_ms: number }
 
+/** Marks the code and link as used and returns the session cookie. Returns null if another request used them first: the claim is one statement, so only one can win. */
 async function signIn(env: Env, request: Request, email: string, now: number, extra: Record<string, string> = {}) {
-  await env.DB.prepare('UPDATE email_login SET used_ms=?1 WHERE email=?2').bind(now, email).run()
+  const claimed = await env.DB.prepare('UPDATE email_login SET used_ms=?1 WHERE email=?2 AND used_ms=0 RETURNING email').bind(now, email).first<{ email: string }>()
+  if (!claimed) return null
   await log(env, now, email, 'success')
   return cookieHeader(await mintSession(env.AUTH_SECRET!, email, now), isSecure(request)) + (extra.x ?? '')
 }
@@ -127,6 +129,7 @@ export async function handleVerify(request: Request, env: Env, now: number = Dat
     return lock ? json(429, { ok: false, error: 'locked' }) : wrong
   }
   const cookie = await signIn(env, request, email, now)
+  if (!cookie) return wrong
   return json(200, { ok: true, email }, { 'Set-Cookie': cookie })
 }
 
@@ -147,6 +150,7 @@ export async function handleLink(request: Request, env: Env, now: number = Date.
     return fail
   }
   const cookie = await signIn(env, request, email, now)
+  if (!cookie) return fail
   return new Response(null, { status: 302, headers: { Location: '/?signin=ok#' + next, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' } })
 }
 
