@@ -43,7 +43,7 @@ export function renderOwnerMail(v: EnquiryInput, id: string): { subject: string;
     '',
     `Name: ${v.name}`,
     `E-mail (verified): ${v.email}`,
-    `Phone: ${v.phone}`,
+    `Mobile: ${v.phone}`,
     `Institute: ${v.institute || '-'}`,
     `I am: ${v.role || '-'}`,
   ]

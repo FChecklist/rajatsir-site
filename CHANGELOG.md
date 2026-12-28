@@ -10,6 +10,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 **Not changed.** Database, prices, payment routes, India time (IST) for the call, the seat and court clause.
 **Rollback.** The deployment live before 1.7.5 (read its id from the Pages dashboard).
 
+## Unreleased - Moneypenny chat wired, switched off (28 Dec 2026, not deployed; WO-41, REG-S1003)
+**What.** One chat tag in the shared layout behind `CHAT_ON` in `src/shared/chat.ts` (false). The Content-Security-Policy in `public/_headers` allows the chat host for script, style and data. Needs the Moneypenny release that serves `/mpc/`. No page changes while the switch is off.
+**Rollback.** Revert the commit.
+
 ## v1.7.4 - patch release (28 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261228-MINOR)
 **What.** (1) The service worker reads pages from the network first and no longer precaches them; `/api/` is never stored. (2) A sign-in code or link is claimed in one statement, as one step. (3) One-line enquiry fields are tidied to one line. (4) Runbook, security note, env names; the hand-run build workflow has pinned actions and no old branch triggers.
 **Rollback.** The deployment live before 1.7.4 (read its id from the Pages dashboard).

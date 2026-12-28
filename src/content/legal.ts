@@ -89,7 +89,7 @@ After an e-mail address is verified, one sign-in cookie is set. It holds the e-m
 - Cloudflare: hosts the website and database, and so handles each visitor's connection address and browser details. Its Turnstile bot check loads when a visitor starts to use the e-mail sign-in box and receives those details. Cloudflare can also carry the booking confirmation, the booking alert to Rajat Sir, and e-mail sent to with@rajatsir.com.
 - Resend: sends the sign-in code and link, and so receives the e-mail address and the message. It can come from an address on veridian-aios.com.
 - Google: provides the mailbox where Rajat Sir receives mail, including replies to a booking confirmation and, when booking e-mail is in use, an alert with the day, name, mobile number, e-mail address, topic and note.
-- IT Services central ledger: where connected, it receives monthly totals from earlier payment records (counts and amounts, with no name, e-mail or phone number).
+- IT Services central ledger: where connected, it receives monthly totals from earlier payment records (counts and amounts, with no name, e-mail or mobile number).
 - Courts and authorities: only where the law requires.
 Personal data is not sold. Some of these providers process data outside India.
 
