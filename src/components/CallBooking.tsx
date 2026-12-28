@@ -10,6 +10,7 @@ import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type B
 import { BOOKING_TOPICS, joinPurpose, noteMax, noteOver } from '../shared/topics'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
+import { DiscussionPay } from './DiscussionPay'
 
 interface Day {
   date: string
@@ -124,6 +125,8 @@ export function CallBooking() {
         </p>
         <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
+        {/* Shows nothing while payment is switched off (docs/DISCUSSION-PAYMENT.md). */}
+        <DiscussionPay bookingRef={done.ref} email={done.email} />
       </div>
     )
   }
