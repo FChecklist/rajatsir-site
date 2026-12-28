@@ -22,7 +22,7 @@ The Discussion is for adults who book for a genuine startup, project or business
 4.1 To book, pick a day in the calendar, verify your e-mail address, and give your name and a mobile number. The topic and the note are optional.
 4.2 The call is from 11:00 to 11:30 AM India time (IST) on the day you pick. Rajat Sir calls you on the mobile number you give. Please keep your phone with you.
 4.3 The calendar shows days from 31 to 61 days ahead. Each day can be booked once. Booking tries are limited to stop misuse.
-4.4 No payment is taken on this website.
+4.4 No payment is taken on this website. Any online payment is made through Razorpay to IT Services by Rajat Agarwal.
 4.5 To change or cancel a booking, write to with@rajatsir.com with the subject "Booking" and give your booking number.
 
 ## 5. College seminars
