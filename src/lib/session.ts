@@ -2,6 +2,7 @@
 // The page is plain HTML; only a few islands (menu, booking, enquiry) become interactive, each as its own React root,
 // so they share state through this tiny store instead of a React context.
 import { useSyncExternalStore } from 'react'
+import { withAuthLock } from './auth-lock'
 
 let email: string | null = null
 let started = false
@@ -15,7 +16,7 @@ export function setEmail(e: string | null) {
 
 export async function whoAmI(): Promise<string | null> {
   try {
-    const r = await fetch('/api/auth/me', { cache: 'no-store' }) // also renews the year-long cookie
+    const r = await withAuthLock('shared', () => fetch('/api/auth/me', { cache: 'no-store' })) // also renews the year-long cookie
     return ((await r.json()) as { email: string | null }).email
   } catch {
     return null

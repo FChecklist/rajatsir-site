@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { whoAmI } from '../lib/session'
+import { withAuthLock } from '../lib/auth-lock'
 import { SITEKEY, loadTurnstile } from '../lib/turnstile'
 
 type Phase = 'idle' | 'sending' | 'sent' | 'checking'
@@ -103,7 +104,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
   }
 
   async function signOut() {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    await withAuthLock('exclusive', () => fetch('/api/auth/logout', { method: 'POST' })).catch(() => {})
     onVerified(null)
     setPhase('idle')
     setCode('')
