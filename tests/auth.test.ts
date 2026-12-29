@@ -19,6 +19,8 @@ const mail = (sqlite: ReturnType<typeof makeEnv>['sqlite']) =>
   sqlite.query('SELECT subject, body, to_addr FROM outbox_emails ORDER BY id DESC').get() as { subject: string; body: string; to_addr: string }
 const codeOf = (m: { subject: string }) => m.subject.match(/(\d{6})/)![1]!
 const linkOf = (m: { body: string }) => m.body.match(/https?:\/\/\S+/)![0]
+/** The press of the Confirm sign-in button on the page the link opens. */
+const press = (link: string, headers: Record<string, string> = { origin: new URL(link).origin }) => new Request(link, { method: 'POST', headers })
 
 describe('passcode module', () => {
   test('always exactly 6 digits, uniformly spread (no modulo bias), 2000 draws', () => {
@@ -154,16 +156,16 @@ describe('e-mail sign-in: the 6-digit code', () => {
 })
 
 describe('e-mail sign-in: the link', () => {
-  test('opening the link signs in, redirects back to the page, and works once', async () => {
+  test('the button signs in, redirects back to the page, and works once', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     await start(env)
     const link = linkOf(mail(sqlite))
-    const r = await handleLink(new Request(link), env, T0 + 5)
-    expect(r.status).toBe(302)
+    const r = await handleLink(press(link), env, T0 + 5)
+    expect(r.status).toBe(303)
     expect(r.headers.get('location')).toBe('/?signin=ok#book')
     expect(r.headers.get('set-cookie')).toContain('rs_session=')
-    const again = await handleLink(new Request(link), env, T0 + 6)
+    const again = await handleLink(press(link), env, T0 + 6)
     expect(again.headers.get('location')).toContain('signin=failed')
     expect(again.headers.get('set-cookie')).toBeNull()
   })
@@ -173,16 +175,16 @@ describe('e-mail sign-in: the link', () => {
     await start(env)
     const link = linkOf(mail(sqlite))
     const bad = link.replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(48))
-    expect((await handleLink(new Request(bad), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
-    expect((await handleLink(new Request(link.replace(/id=[0-9a-f]+/, 'id=deadbeefdeadbeef')), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
-    expect((await handleLink(new Request(link), env, T0 + CODE_TTL_MS + 5)).headers.get('set-cookie')).toBeNull()
+    expect((await handleLink(press(bad), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
+    expect((await handleLink(press(link.replace(/id=[0-9a-f]+/, 'id=deadbeefdeadbeef')), env, T0 + 5)).headers.get('set-cookie')).toBeNull()
+    expect((await handleLink(press(link), env, T0 + CODE_TTL_MS + 5)).headers.get('set-cookie')).toBeNull()
   })
   test('signing in by the link burns the code too (one e-mail, one sign-in)', async () => {
     net = mockNetwork()
     const { env, sqlite } = makeEnv()
     await start(env)
     const m = mail(sqlite)
-    await handleLink(new Request(linkOf(m)), env, T0 + 5)
+    await handleLink(press(linkOf(m)), env, T0 + 5)
     expect((await verify(env, codeOf(m), EMAIL, T0 + 6)).status).toBe(401)
   })
   test('the link cannot redirect off-site: next is limited to known sections', async () => {
@@ -190,7 +192,7 @@ describe('e-mail sign-in: the link', () => {
     const { env, sqlite } = makeEnv()
     await start(env)
     const link = linkOf(mail(sqlite)).replace(/next=\w+/, 'next=//evil.test')
-    const r = await handleLink(new Request(link), env, T0 + 5)
+    const r = await handleLink(press(link), env, T0 + 5)
     expect(r.headers.get('location')).toBe('/?signin=ok#book')
   })
 })
