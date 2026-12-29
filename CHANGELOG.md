@@ -4,6 +4,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## Unreleased - 29 Dec 2026 (legal wording; not deployed)
+
+- Legal pages say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal. Wording only; no price, setting, database or behaviour change. Terms and Privacy Notice version date 2026-12-29.
+
 ## v1.7.7 - patch release (29 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261229-REBUILD)
 **What.** Fixes from pull request 24 (release 1.4.6, never deployed), rebuilt on 1.7.6. No database change, no legal text change.
 1. A booking sent again by the same verified visitor (same day, name, mobile) returns the saved booking number; no second row or mail.
