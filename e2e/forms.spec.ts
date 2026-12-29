@@ -2,6 +2,7 @@
 // Purpose: press the sign-in and booking buttons in a real Chrome, the way a visitor who is not signed in does.
 // Every server call and the bot check are answered by this file, so no e-mail can be sent and nothing is stored.
 import { expect, test, type Page } from '@playwright/test'
+import { windowDates } from '../src/shared/booking'
 
 /** Stands in for the server and the bot check, and notes down what the page sends. */
 async function fakeServer(page: Page) {
@@ -19,7 +20,7 @@ async function fakeServer(page: Page) {
       signedIn = String(req.postDataJSON().email)
       return r.fulfill({ json: { ok: true, email: signedIn } })
     }
-    if (path === '/api/booking' && req.method() === 'GET') return r.fulfill({ json: { ok: true, days: [{ date: '2027-01-15', slots: [{ key: '11:00', label: '11:00 to 11:30 AM', state: 'available' }] }] } })
+    if (path === '/api/booking' && req.method() === 'GET') return r.fulfill({ json: { ok: true, days: [{ date: windowDates(new Date())[0], slots: [{ key: '11:00', label: '11:00 to 11:30 AM', state: 'available' }] }] } })
     if (path === '/api/booking') return r.fulfill({ json: { ok: true, ref: 'TEST-1', mailed: false } })
     return r.fulfill({ json: { ok: true } })
   })
