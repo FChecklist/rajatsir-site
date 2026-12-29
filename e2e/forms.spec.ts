@@ -42,7 +42,9 @@ async function signIn(page: Page) {
   await expect(area.getByText('We sent an e-mail to')).toBeVisible()
   await area.getByLabel('6-digit code').fill('123456')
   await area.getByRole('button', { name: 'Verify', exact: true }).click()
-  await expect(area.getByText('E-mail verified')).toBeVisible()
+  // Once verified, the booking section takes the sign-in box away and opens the booking button.
+  await expect(area.locator('.verify')).toHaveCount(0)
+  await expect(area.getByRole('button', { name: 'Book my 1st discussion' })).toBeEnabled()
   expect(page.url()).toBe(address)
 }
 
