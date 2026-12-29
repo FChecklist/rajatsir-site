@@ -1,7 +1,9 @@
+// RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 import { useEffect, useRef, useState } from 'react'
 import { whoAmI } from '../lib/session'
 import { withAuthLock } from '../lib/auth-lock'
 import { SITEKEY, loadTurnstile } from '../lib/turnstile'
+import { signInMessage } from '../lib/signin-message'
 
 type Phase = 'idle' | 'sending' | 'sent' | 'checking'
 
@@ -41,6 +43,12 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
       .catch(() => setMsg('The security check could not load. Please check your connection and try again.'))
   }
 
+  // A sign-in link that did not work brings the visitor back here: say why.
+  useEffect(() => {
+    const m = signInMessage(window.location.search)
+    if (m) setMsg(m)
+  }, [])
+
   // While the "we sent you an e-mail" box is open, notice a sign-in done through the link (it may open in another tab).
   useEffect(() => {
     if (phase !== 'sent') return
@@ -73,7 +81,12 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
         body: JSON.stringify({ email: typed.trim(), turnstileToken: token.current, next, website }),
       })
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string }
-      if (r.ok && j.ok) return setPhase('sent')
+      if (r.ok && j.ok) {
+        // A bot-check pass works once only: get a fresh one now, so "send a new code" does not fail the first time.
+        window.turnstile?.reset(widget.current)
+        token.current = ''
+        return setPhase('sent')
+      }
       setMsg(MESSAGES[j.error ?? ''] ?? 'Something went wrong. Please try again.')
       window.turnstile?.reset(widget.current)
       token.current = ''
@@ -143,7 +156,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
               </div>
             </li>
             <li>
-              Or open the <b>sign-in link</b> in the same e-mail. This page will notice.
+              Or open the <b>sign-in link</b> in the same e-mail and press <b>Confirm sign-in</b>. If you do this in this browser, this page will notice.
             </li>
           </ol>
           <button type="button" className="linklike" onClick={() => { setPhase('idle'); setCode(''); setMsg('') }}>

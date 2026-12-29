@@ -178,7 +178,7 @@ describe('availability and booking handler (real SQLite, real migration)', () =>
 
   test('two bookings arriving together: exactly one wins', async () => {
     const { env, sqlite } = makeEnv()
-    const [a, b] = await Promise.all([handleBooking(req(body(), '198.51.100.1'), env, NOW), handleBooking(req(body(), '198.51.100.2'), env, NOW)])
+    const [a, b] = await Promise.all([handleBooking(req(body(), '198.51.100.1'), env, NOW), handleBooking(req(body({ name: 'Ravi Rao' }), '198.51.100.2'), env, NOW)])
     expect([a.status, b.status].sort()).toEqual([200, 409])
     expect(rows(sqlite).length).toBe(1)
   })
@@ -261,7 +261,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     expect(toBooker.subject).toBe('Your 1st discussion request with Rajat Sir is received')
     expect(toBooker.body).toContain('Dear Asha Verma,')
     expect(toBooker.body).toContain('Thank you. Your request for a 1st discussion (30 minutes) on')
-    expect(toBooker.body).toContain('Rajat Sir will call you at the time you chose, on 9876543210.')
+    expect(toBooker.body).toContain('Rajat Sir will call you on 9876543210, on the day above, between 11:00 and 11:30 AM India time.')
     expect(toBooker.body).not.toMatch(/is booked|\bare booked\b/)
     expect(toBooker.body).toContain('11:00 to 11:30 AM India time, is received')
     expect(toBooker.body).not.toMatch(/Bangladesh/)

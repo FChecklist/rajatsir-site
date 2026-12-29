@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 /**
  * Project: RAJATSIR (rajatsir-site) | Version: 1.4.5.1 | Change ID: CHG-P09-20261220-001 (PR 27, hotfix) | Date: 2026-12-20
  * Purpose: the booking calendar and form of the one-page home. A visitor picks a free day, verifies an e-mail, gives name, mobile and project line,
@@ -22,6 +23,10 @@ interface Done {
   /** true only when the server really sent the confirmation e-mail (the mail switch is on and the send worked) */
   mailed: boolean
   email: string
+  /** the server already had this booking (the first answer was lost) */
+  repeat: boolean
+  /** true when the project line sent this time differs from the saved one, which stays */
+  unchanged: boolean
 }
 
 const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
@@ -96,9 +101,9 @@ export function CallBooking() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors; repeat?: boolean; purpose_unchanged?: boolean }
       if (r.ok && j.ok && j.ref) {
-        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email })
+        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email, repeat: j.repeat === true, unchanged: j.purpose_unchanged === true })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
@@ -125,7 +130,8 @@ export function CallBooking() {
         </p>
         <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         {/* No booking e-mail went out (the switch is off or the send failed): give the booker a way to follow up. */}
-        {done.mailed ? null : <p>No confirmation e-mail was sent, so please note your booking number. If the call does not come at that time, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>}
+        {done.repeat ? <p>This booking was already saved, so nothing new was booked.{done.unchanged ? ' Your project line was not changed.' : ''}</p> : null}
+        {done.mailed || done.repeat ? null : <p>No confirmation e-mail was sent, so please note your booking number. If the call does not come at that time, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>}
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
         {/* Shows nothing while payment is switched off (docs/DISCUSSION-PAYMENT.md). */}
         <DiscussionPay bookingRef={done.ref} email={done.email} />

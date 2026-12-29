@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 import type { Env } from './env'
 
 const enc = new TextEncoder()
@@ -22,7 +23,7 @@ export async function verifyTurnstile(env: Env, token: string, ip: string): Prom
   const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token })
   if (ip) body.set('remoteip', ip)
   try {
-    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body })
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body, signal: AbortSignal.timeout(5000) }) // a slow bot check must not hold the sign-in open
     if (!r.ok) return false
     const j = (await r.json()) as { success?: boolean }
     return j.success === true

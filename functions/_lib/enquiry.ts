@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 import type { Env } from './env'
 import { normalise, validateEnquiry } from '../../src/shared/enquiry'
 import { hashIp } from './security'
@@ -5,6 +6,7 @@ import { sessionMatches } from './session'
 import { hit, saveEnquiry, setEmailStatus } from './db'
 import { sendOwnerMail } from './mail'
 import { ensureSchema } from './schema'
+import { readLimited } from './body'
 
 export const LIMIT_PER_IP_PER_HOUR = 5
 export const LIMIT_PER_FORM_PER_HOUR = 200
@@ -22,8 +24,10 @@ export async function handleEnquiry(request: Request, env: Env, now: Date = new 
   if (len > 20_000) return json(413, { ok: false, error: 'too_large' })
 
   let raw: Record<string, unknown>
+  const bodyText = await readLimited(request, 20_000)
+  if (bodyText === null) return json(413, { ok: false, error: 'too_large' })
   try {
-    const parsed = await request.json()
+    const parsed: unknown = JSON.parse(bodyText)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('shape')
     raw = parsed as Record<string, unknown>
   } catch {

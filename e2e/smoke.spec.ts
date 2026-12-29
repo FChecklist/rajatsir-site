@@ -79,6 +79,7 @@ test('sign-in LINK works too, and the browser stays signed in after a reload', a
   await askForCode(page, 'pw.link@example.com')
   const link = lastMail('pw.link@example.com').body.match(/https?:\/\/\S+/)![0]
   await page.goto(link) // what a click in the e-mail does
+  await page.getByRole('button', { name: 'Confirm sign-in' }).click()
   await expect(page).toHaveURL(/signin=ok/)
   await expect(page.getByText('E-mail verified').first()).toBeVisible()
   await page.reload()
