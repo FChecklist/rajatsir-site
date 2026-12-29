@@ -4,12 +4,16 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
-## v1.7.8 - patch release (29 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261229-SIGNIN)
+## v1.7.9 - patch release (29 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261229-CALLPROMISE)
+**What.** After a booking, the page says Rajat Sir will call only when the alert to him was sent. Otherwise it says the request is saved and how to follow up by e-mail. The booking answer carries a new `alerted` flag. No database, setting, price or legal text change.
+**Rollback.** The deployment live before 1.7.9 (1.7.8 is Pages deployment 6d79445b).
+
+## v1.7.8 - patch release (29 Dec 2026, deployed, Pages deployment 6d79445b; change ID CHG-RAJATSIR-20261229-SIGNIN)
 **What.** In the booking section, "E-mail me the code" and "Verify" now work for a visitor who is not signed in: the sign-in box is placed beside the booking form instead of inside it. It looks the same. No server, database, price or legal text change.
 **Check.** A browser test (`e2e/forms.spec.ts`) presses these buttons in Chrome on every pull request, with the server and the bot check answered by the test, so no e-mail is sent.
-**Rollback.** The deployment live before 1.7.8 (read its id from the Pages dashboard).
+**Rollback.** Pages deployment 5049122c.
 
-## Unreleased - 29 Dec 2026 (legal wording; not deployed)
+## 29 Dec 2026 - legal wording (deployed, Pages deployment 5049122c)
 
 - Legal pages say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal. Wording only; no price, setting, database or behaviour change. Terms and Privacy Notice version date 2026-12-29.
 

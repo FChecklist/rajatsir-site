@@ -454,3 +454,47 @@ describe('verified e-mail gate (audit B blocker)', () => {
     expect(rows(sqlite).length).toBe(1)
   })
 })
+
+describe('RJS-03: the "will call you" promise follows a really sent owner alert', () => {
+  const CF = { CLOUDFLARE_EMAIL_TOKEN: 'cf-test-token', CLOUDFLARE_ACCOUNT_ID: '0123456789abcdef0123456789abcdef' }
+  test('switch off: the answer says the owner was not alerted', async () => {
+    const { env } = makeEnv()
+    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { alerted: boolean }
+    expect(j.alerted).toBe(false)
+  })
+  test('switch on: the answer says the owner was alerted', async () => {
+    const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1' })
+    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { alerted: boolean }
+    expect(j.alerted).toBe(true)
+  })
+  test('owner-alert send failure: alerted is false and the booking is still saved', async () => {
+    const real = globalThis.fetch
+    globalThis.fetch = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch
+    try {
+      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', ...CF })
+      const r = await handleBooking(req(body()), env, NOW)
+      expect(r.status).toBe(200)
+      expect(((await r.json()) as { alerted: boolean }).alerted).toBe(false)
+      expect(rows(sqlite).length).toBe(1)
+    } finally {
+      globalThis.fetch = real
+    }
+  })
+  test('send throwing an exception: alerted is false and the booking is still saved', async () => {
+    const real = globalThis.fetch
+    globalThis.fetch = (async () => { throw new Error('network down') }) as unknown as typeof fetch
+    try {
+      const { env, sqlite } = makeEnv({ BOOKING_MAIL_LIVE: '1', ...CF })
+      const r = await handleBooking(req(body()), env, NOW)
+      expect(r.status).toBe(200)
+      expect(((await r.json()) as { alerted: boolean }).alerted).toBe(false)
+      expect(rows(sqlite).length).toBe(1)
+    } finally {
+      globalThis.fetch = real
+    }
+  })
+  test('the success card shows the call promise only when alerted', async () => {
+    const src = await Bun.file('src/components/CallBooking.tsx').text()
+    expect(src).toMatch(/done\.alerted \? \(\s*<p>Your booking number is <b>\{done\.ref\}<\/b>\. Rajat Sir will call you/)
+  })
+})
