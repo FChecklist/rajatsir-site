@@ -19,6 +19,7 @@ Locally, mail goes to the `outbox_emails` table instead of Resend: `wrangler d1 
 ```
 bun test test tests           # closed payment routes (410), sign-in, booking, enquiry, validation, redirects, built dist/ (build first)
 node scripts/mutation-check.mjs # seen-to-fail check: breaks 19 behaviours on purpose, expects a failing test for each
+bunx playwright test -c playwright.forms.config.ts  # sign-in and booking buttons in Chrome (build first; also runs in CI; sends nothing)
 bun run e2e                   # one Playwright smoke + axe (needs `bun run preview` running; heavy)
 node scripts/lighthouse.mjs   # mobile Lighthouse on the home page (heavy)
 ```

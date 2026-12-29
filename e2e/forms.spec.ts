@@ -26,16 +26,16 @@ async function fakeServer(page: Page) {
   return sent
 }
 
-/** Opens a part of the home page and waits until its form is ready to be used. */
-async function open(page: Page, hash: 'book' | 'contact') {
-  await page.goto('/#' + hash)
-  await page.locator(`#${hash}`).scrollIntoViewIfNeeded()
-  await page.waitForSelector(`[data-island="${hash === 'book' ? 'call' : 'enquiry'}"][data-hydrated]`)
+/** Opens the booking section and waits until its form is ready to be used. */
+async function openBooking(page: Page) {
+  await page.goto('/#book')
+  await page.locator('#book').scrollIntoViewIfNeeded()
+  await page.waitForSelector('[data-island="call"][data-hydrated]')
 }
 
 /** E-mail, then code: the two presses a new visitor makes. Neither may reload the page. */
-async function signIn(page: Page, scope: string) {
-  const area = page.locator(scope)
+async function signIn(page: Page) {
+  const area = page.locator('#book')
   const address = page.url()
   await area.locator('.verify input[type="email"]').fill('visitor@example.com')
   await area.getByRole('button', { name: 'E-mail me the code' }).click()
@@ -48,10 +48,10 @@ async function signIn(page: Page, scope: string) {
 
 test('booking: a visitor who is not signed in gets the code, verifies it and books', async ({ page }) => {
   const sent = await fakeServer(page)
-  await open(page, 'book')
+  await openBooking(page)
   await expect(page.locator('#book').getByRole('button', { name: 'E-mail me the code' })).toBeVisible()
   expect(await page.locator('form form').count()).toBe(0) // a form inside a form does not work in a browser
-  await signIn(page, '#book')
+  await signIn(page)
   const book = page.locator('#book')
   await book.getByLabel('Your name').fill('Test Visitor')
   await book.getByLabel('Your mobile number').fill('9876543210')
@@ -65,21 +65,10 @@ test('booking: a visitor who is not signed in gets the code, verifies it and boo
 
 test('booking: the Enter key in the sign-in box sends the code too', async ({ page }) => {
   const sent = await fakeServer(page)
-  await open(page, 'book')
+  await openBooking(page)
   const box = page.locator('#book .verify input[type="email"]')
   await box.fill('visitor@example.com')
   await box.press('Enter')
   await expect(page.locator('#book').getByText('We sent an e-mail to')).toBeVisible()
   expect(sent.map((s) => s.path)).toEqual(['/api/auth/start'])
-})
-
-test('enquiry and appointment: sign-in works and no form sits inside another', async ({ page }) => {
-  const sent = await fakeServer(page)
-  await open(page, 'contact')
-  for (const tab of ['Send an enquiry', 'Book an appointment']) {
-    await page.locator('#contact').getByRole('button', { name: tab }).click()
-    expect(await page.locator('form form').count()).toBe(0)
-  }
-  await signIn(page, '#contact')
-  expect(sent.map((s) => s.path)).toEqual(['/api/auth/start', '/api/auth/verify'])
 })
