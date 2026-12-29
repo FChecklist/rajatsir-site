@@ -4,6 +4,18 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.7 - patch release (29 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261229-REBUILD)
+**What.** Fixes from pull request 24 (release 1.4.6, never deployed), rebuilt on 1.7.6. No database change, no legal text change.
+1. A booking sent again by the same verified visitor (same day, name, mobile) returns the saved booking number; no second row or mail.
+2. The sign-in link opens a page with a Confirm sign-in button; pressing it signs you in.
+3. If the form code cannot be downloaded, a message and a Try again button are shown.
+4. A failed sign-in link shows a message; the bot check is renewed after a sign-in e-mail; a filled hidden field on sign-in no longer reports a sent e-mail.
+5. The deletion job skips a missing table, names it (`tables_skipped`) and cleans the others.
+6. The booking confirmation e-mail states the day and the 11:00 to 11:30 AM India time.
+7. Small upkeep of request handling and the build.
+**Not taken from PR 24.** The new per-address caps of 2 open bookings and 5 enquiries (1.6.1 already limits booking tries to 5 a day; an owner decision); The "18 or older" tick (the owner's text of 24 Dec has no tick box, and the published pages would need new wording); the old page-reload notice that went with it; automatic deletion of old counter rows (the Privacy Notice says no automatic deletion runs); a change to how the mail addresses are set (1.7.1 keeps one mailbox setting); the old draft legal texts.
+**Rollback.** The deployment live before 1.7.7 (read its id from the Pages dashboard).
+
 ## Unreleased, 28 Dec 2026: owner console page for the payment test (not deployed)
 
 - CHG-RAJATSIR-20261228-CONSOLE: the temporary Rs 1 / US$ 1 test is now on the owner-only page `/console/` (owner's test key). `/paytest/` sends there. Off unless `PAYTEST_ENABLED` is `1`, as before. Product `startup`, item `rs1_test`. Nothing else changes.

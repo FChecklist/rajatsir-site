@@ -1,6 +1,7 @@
+// RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 // Renders every route to static HTML (dist/<page>.html) using the SSR bundle, so crawlers and
 // slow phones get real content before any JavaScript runs. React then hydrates on top.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -51,4 +52,6 @@ writeFileSync(
     .join('\n')}\n</urlset>\n`,
 )
 writeFileSync(resolve(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`)
+// The unfilled page template is only a working copy: it is not part of the site.
+rmSync(resolve(dist, '.template.html'), { force: true })
 console.log('sitemap.xml and robots.txt written;', indexable.length, 'indexable pages')

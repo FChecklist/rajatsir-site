@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 // 1st discussion (30-minute call) booking, no payment taken here: GET /api/booking (which days are open) and POST /api/booking (take the 11:00 slot).
 // The rules live in src/shared/booking.ts (same code as the browser). The booking is stored first.
 // v1.4.0 (RS-3): after it is stored, a confirmation e-mail goes to the booker and an alert to the owner, through Cloudflare Email Sending (functions/_lib/cf-mail.ts), not Resend.
@@ -8,6 +9,7 @@ import { hashIp } from './security'
 import { sessionMatches } from './session'
 import { hit } from './db'
 import { ensureSchema } from './schema'
+import { readLimited } from './body'
 import { BOOKING_OWNER, sendCloudflareMail } from './cf-mail'
 import {
   OPEN_SLOT,
@@ -38,7 +40,7 @@ export function renderBookerMail(v: BookingInput, ref: string): { subject: strin
     `Dear ${v.name},`,
     '',
     `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time, is received.`,
-    `Rajat Sir will call you at the time you chose, on ${normaliseMobile(v.mobile)}.`,
+    `Rajat Sir will call you on ${normaliseMobile(v.mobile)}, on the day above, between 11:00 and 11:30 AM India time.`,
     `Your booking number is ${ref}.`,
     'Please keep your phone with you at that time.',
     '',
@@ -92,6 +94,18 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
   return booker
 }
 
+/**
+ * A booking that was saved but whose answer was lost: the same verified visitor sends the same day, name and mobile again.
+ * They get the saved booking number back: no second row and no second e-mail. A changed project line is not saved, and the answer says so.
+ */
+async function savedBooking(env: Env, v: BookingInput): Promise<Response | null> {
+  const row = await env.DB.prepare('SELECT id, purpose FROM call_bookings WHERE slot_date=?1 AND slot_time=?2 AND email=?3 AND name=?4 AND mobile=?5')
+    .bind(v.date, OPEN_SLOT, v.email, v.name, normaliseMobile(v.mobile))
+    .first<{ id: string; purpose: string }>()
+  if (!row) return null
+  return json(200, { ok: true, ref: row.id.slice(0, 8).toUpperCase(), date: v.date, slot: OPEN_SLOT, mailed: false, repeat: true, purpose_unchanged: row.purpose !== v.purpose })
+}
+
 /** Availability for the whole 32-day window. Reads only dates and slot keys, never a visitor's details. */
 export async function handleAvailability(env: Env, now: Date = new Date()): Promise<Response> {
   await ensureSchema(env)
@@ -114,8 +128,10 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   if (Number(request.headers.get('content-length') ?? '0') > 5_000) return json(413, { ok: false, error: 'too_large' })
 
   let raw: Record<string, unknown>
+  const bodyText = await readLimited(request, 5_000)
+  if (bodyText === null) return json(413, { ok: false, error: 'too_large' })
   try {
-    const parsed = await request.json()
+    const parsed: unknown = JSON.parse(bodyText)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('shape')
     raw = parsed as Record<string, unknown>
   } catch {
@@ -144,6 +160,10 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
   }
 
   await ensureSchema(env)
+  // Looked up before the limits are counted, so asking again for a saved booking is never refused.
+  const already = await savedBooking(env, v)
+  if (already) return already
+
   const nowMs = now.getTime()
   const perIp = await hit(env, `ip:call:${ipHash}`, 3600, nowMs)
   const perDay = await hit(env, 'form:call', 86400, nowMs)
@@ -162,7 +182,8 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
       .bind(id, v.date, OPEN_SLOT, v.name, normaliseMobile(v.mobile), v.email, v.purpose, ipHash, now.toISOString())
       .run()
   } catch (e) {
-    if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return json(409, { ok: false, error: 'slot_taken' })
+    // The same request sent twice at once: the second one gets the booking the first one saved.
+    if (/UNIQUE|constraint/i.test(String((e as Error)?.message ?? e))) return (await savedBooking(env, v)) ?? json(409, { ok: false, error: 'slot_taken' })
     throw e
   }
   const ref = id.slice(0, 8).toUpperCase()
