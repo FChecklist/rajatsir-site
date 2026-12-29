@@ -9,6 +9,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 **Check.** A browser test (`e2e/forms.spec.ts`) presses these buttons in Chrome on every pull request, with the server and the bot check answered by the test, so no e-mail is sent.
 **Rollback.** The deployment live before 1.7.8 (read its id from the Pages dashboard).
 
+## Unreleased - 29 Dec 2026 (legal wording; not deployed)
+
+- Legal pages say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal. Wording only; no price, setting, database or behaviour change. Terms and Privacy Notice version date 2026-12-29.
+
 ## v1.7.7 - patch release (29 Dec 2026, deployed, Pages deployment d11bbce1; change ID CHG-RAJATSIR-20261229-REBUILD)
 **What.** Fixes from pull request 24 (release 1.4.6, never deployed), rebuilt on 1.7.6. No database change, no legal text change.
 1. A booking sent again by the same verified visitor (same day, name, mobile) returns the saved booking number; no second row or mail.

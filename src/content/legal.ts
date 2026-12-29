@@ -1,10 +1,12 @@
 // Project: RAJATSIR (rajatsir-site) | Version: 1.7.5 | Change ID: CHG-RAJATSIR-20261228-MOBILE | Date: 2026-12-28
-// Purpose: the owner-approved Terms and Privacy Notice shown at /terms and /privacy. This is the only copy the site serves.
+// Purpose: the Terms and Privacy Notice shown at /terms and /privacy. This is the only copy the site serves.
 // Format, one block per line: "## " starts a heading, "- " is a list item, anything else is a paragraph. A blank line only separates.
 // Change the wording only with the owner's approval, and give the new text a new version date.
 
 export const TERMS_TEXT = `
-Rajat Sir, Startup Coach. Version 2026-12-28.
+Rajat Sir, Startup Coach. Version 2026-12-29.
+
+These terms were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal.
 
 ## 1. Who offers this
 IT Services by Rajat Agarwal ("IT Services") is the trade name of Rajat Agarwal, an individual running a sole proprietorship in India. "Discussion" means the 30-minute founder call with Rajat Sir. "You" means anyone who uses this website, sends an enquiry or books a Discussion. By using this website or booking a Discussion, you agree to these Terms.
@@ -59,7 +61,9 @@ An unenforceable part does not affect the rest.
 `
 
 export const PRIVACY_TEXT = `
-Version 2026-12-28. This notice covers startup.rajatsir.com.
+Version 2026-12-29. This notice covers startup.rajatsir.com.
+
+This notice was drafted with AI and reviewed by the management of IT Services by Rajat Agarwal.
 
 Who is responsible: IT Services by Rajat Agarwal (see clause 1 of the Terms). Contact: with@rajatsir.com. It takes seminar, booking, privacy and grievance mail.
 
