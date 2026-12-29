@@ -133,11 +133,11 @@ export function CallBooking() {
         {done.alerted ? (
           <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
         ) : (
-          <p>Your booking number is <b>{done.ref}</b>. Your request is saved. Please keep your phone with you at that time; if no call comes, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>
+          <p>Your booking number is <b>{done.ref}</b>. Your request is saved. To follow up, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>
         )}
         {/* No booking e-mail went out (the switch is off or the send failed): give the booker a way to follow up. */}
         {done.repeat ? <p>This booking was already saved, so nothing new was booked.{done.unchanged ? ' Your project line was not changed.' : ''}</p> : null}
-        {done.mailed || done.repeat ? null : <p>No confirmation e-mail was sent, so please note your booking number. If the call does not come at that time, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>}
+        {done.mailed || done.repeat || !done.alerted ? null : <p>No confirmation e-mail was sent, so please note your booking number. If the call does not come at that time, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>}
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
         {/* Shows nothing while payment is switched off (docs/DISCUSSION-PAYMENT.md). */}
         <DiscussionPay bookingRef={done.ref} email={done.email} />
