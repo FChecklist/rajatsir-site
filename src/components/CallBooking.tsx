@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.9 | CHG-RAJATSIR-20261229-CALLPROMISE | 2026-12-29: the call is promised only when the alert was sent.
 // RAJATSIR 1.7.8 | CHG-RAJATSIR-20261229-SIGNIN | 2026-12-29: the e-mail sign-in box sits beside the booking form, never inside it.
 // RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 /**
