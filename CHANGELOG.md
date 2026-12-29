@@ -4,6 +4,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## Unreleased - 29 Dec 2026 (legal wording; not deployed)
+
+- Legal pages say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal. Wording only; no price, setting, database or behaviour change. Terms and Privacy Notice version date 2026-12-29.
+
 ## Unreleased, 28 Dec 2026: owner console page for the payment test (not deployed)
 
 - CHG-RAJATSIR-20261228-CONSOLE: the temporary Rs 1 / US$ 1 test is now on the owner-only page `/console/` (owner's test key). `/paytest/` sends there. Off unless `PAYTEST_ENABLED` is `1`, as before. Product `startup`, item `rs1_test`. Nothing else changes.
