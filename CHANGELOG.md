@@ -4,11 +4,16 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.8 - patch release (29 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261229-SIGNIN)
+**What.** In the booking section, "E-mail me the code" and "Verify" now work for a visitor who is not signed in: the sign-in box is placed beside the booking form instead of inside it. It looks the same. No server, database, price or legal text change.
+**Check.** A browser test (`e2e/forms.spec.ts`) presses these buttons in Chrome on every pull request, with the server and the bot check answered by the test, so no e-mail is sent.
+**Rollback.** The deployment live before 1.7.8 (read its id from the Pages dashboard).
+
 ## Unreleased - 29 Dec 2026 (legal wording; not deployed)
 
 - Legal pages say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal. Wording only; no price, setting, database or behaviour change. Terms and Privacy Notice version date 2026-12-29.
 
-## v1.7.7 - patch release (29 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261229-REBUILD)
+## v1.7.7 - patch release (29 Dec 2026, deployed, Pages deployment d11bbce1; change ID CHG-RAJATSIR-20261229-REBUILD)
 **What.** Fixes from pull request 24 (release 1.4.6, never deployed), rebuilt on 1.7.6. No database change, no legal text change.
 1. A booking sent again by the same verified visitor (same day, name, mobile) returns the saved booking number; no second row or mail.
 2. The sign-in link opens a page with a Confirm sign-in button; pressing it signs you in.
@@ -18,7 +23,7 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 6. The booking confirmation e-mail states the day and the 11:00 to 11:30 AM India time.
 7. Small upkeep of request handling and the build.
 **Not taken from PR 24.** The new per-address caps of 2 open bookings and 5 enquiries (1.6.1 already limits booking tries to 5 a day; an owner decision); The "18 or older" tick (the owner's text of 24 Dec has no tick box, and the published pages would need new wording); the old page-reload notice that went with it; automatic deletion of old counter rows (the Privacy Notice says no automatic deletion runs); a change to how the mail addresses are set (1.7.1 keeps one mailbox setting); the old draft legal texts.
-**Rollback.** The deployment live before 1.7.7 (read its id from the Pages dashboard).
+**Rollback.** Pages deployment 0a451cde (1.7.6).
 
 ## Unreleased, 28 Dec 2026: owner console page for the payment test (not deployed)
 

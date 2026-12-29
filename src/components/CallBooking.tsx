@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.8 | CHG-RAJATSIR-20261229-SIGNIN | 2026-12-29: the e-mail sign-in box sits beside the booking form, never inside it.
 // RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
 /**
  * Project: RAJATSIR (rajatsir-site) | Version: 1.4.5.1 | Change ID: CHG-P09-20261220-001 (PR 27, hotfix) | Date: 2026-12-20
@@ -162,7 +163,7 @@ export function CallBooking() {
   })
 
   return (
-    <form className="form call" onSubmit={onSubmit} noValidate>
+    <div className="form call">
       <h3 id="pick-day">1. Pick a day</h3>
       <div className="days" role="group" aria-labelledby="pick-day">
         {days.map((d) => {
@@ -196,71 +197,74 @@ export function CallBooking() {
       </ul>
       {errors.date || errors.slot ? <p className="field-error">{errors.date ?? errors.slot}</p> : null}
 
+      {/* The sign-in box has its own forms. A browser does not allow a form inside a form, so the booking form starts below it. */}
       {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" />}
-      <h3>3. Your details</h3>
-      <div className="form-grid">
+      <form onSubmit={onSubmit} noValidate>
+        <h3>3. Your details</h3>
+        <div className="form-grid">
+          <div className="field">
+            <label htmlFor="cb-name">Your name</label>
+            <input {...fp('name', 'cb-name')} type="text" autoComplete="name" required />
+            {fe('name', 'cb-name')}
+          </div>
+          <div className="field">
+            <label htmlFor="cb-mobile">Your mobile number</label>
+            <input {...fp('mobile', 'cb-mobile')} type="tel" autoComplete="tel" inputMode="tel" required />
+            {fe('mobile', 'cb-mobile')}
+          </div>
+          <div className="field">
+            <label htmlFor="cb-email">Your e-mail</label>
+            <input {...fp('email', 'cb-email')} type="email" autoComplete="email" required />
+            {fe('email', 'cb-email')}
+          </div>
+        </div>
+        {/* OD-12 (owner rule S1, R2): pick a topic instead of typing it. Both boxes stay optional; no topic is chosen for the visitor. */}
         <div className="field">
-          <label htmlFor="cb-name">Your name</label>
-          <input {...fp('name', 'cb-name')} type="text" autoComplete="name" required />
-          {fe('name', 'cb-name')}
+          <label htmlFor="cb-topic">What is your 1st discussion about? (optional)</label>
+          <select id="cb-topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+            <option value="">Choose a topic</option>
+            {BOOKING_TOPICS.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="field">
-          <label htmlFor="cb-mobile">Your mobile number</label>
-          <input {...fp('mobile', 'cb-mobile')} type="tel" autoComplete="tel" inputMode="tel" required />
-          {fe('mobile', 'cb-mobile')}
+          <label htmlFor="cb-note">A short note about your project (optional)</label>
+          {/* The note is shortened by the topic's length, so topic and note together stay within the 200 characters the server keeps. */}
+          {/* A browser does not shorten text already typed when the limit drops, so an over-long note stays visible with a message. */}
+          <input
+            id="cb-note"
+            name="note"
+            type="text"
+            maxLength={noteMax(topic)}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            aria-invalid={over > 0 ? 'true' : undefined}
+            aria-describedby={over > 0 ? 'cb-note-e' : undefined}
+          />
+          {over > 0 ? (
+            <p className="field-error" id="cb-note-e">
+              With this topic the note can have {noteMax(topic)} characters. Please remove {over} {over === 1 ? 'character' : 'characters'} before booking.
+            </p>
+          ) : null}
         </div>
-        <div className="field">
-          <label htmlFor="cb-email">Your e-mail</label>
-          <input {...fp('email', 'cb-email')} type="email" autoComplete="email" required />
-          {fe('email', 'cb-email')}
+        <div className="hp" aria-hidden="true">
+          <label>
+            Leave this empty <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+          </label>
         </div>
-      </div>
-      {/* OD-12 (owner rule S1, R2): pick a topic instead of typing it. Both boxes stay optional; no topic is chosen for the visitor. */}
-      <div className="field">
-        <label htmlFor="cb-topic">What is your 1st discussion about? (optional)</label>
-        <select id="cb-topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
-          <option value="">Choose a topic</option>
-          {BOOKING_TOPICS.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="cb-note">A short note about your project (optional)</label>
-        {/* The note is shortened by the topic's length, so topic and note together stay within the 200 characters the server keeps. */}
-        {/* A browser does not shorten text already typed when the limit drops, so an over-long note stays visible with a message. */}
-        <input
-          id="cb-note"
-          name="note"
-          type="text"
-          maxLength={noteMax(topic)}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          aria-invalid={over > 0 ? 'true' : undefined}
-          aria-describedby={over > 0 ? 'cb-note-e' : undefined}
-        />
-        {over > 0 ? (
-          <p className="field-error" id="cb-note-e">
-            With this topic the note can have {noteMax(topic)} characters. Please remove {over} {over === 1 ? 'character' : 'characters'} before booking.
-          </p>
-        ) : null}
-      </div>
-      <div className="hp" aria-hidden="true">
-        <label>
-          Leave this empty <input type="text" name="website" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
-      <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">
-        {banner}
-      </p>
-      <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified || over > 0}>
-        {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
-      </button>
-      <p className="small">
-        <a href="/privacy">Privacy Notice</a> · <a href="/terms">Terms</a>
-      </p>
-    </form>
+        <p className={banner ? 'banner' : 'banner empty'} role="status" aria-live="polite">
+          {banner}
+        </p>
+        <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified || over > 0}>
+          {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
+        </button>
+        <p className="small">
+          <a href="/privacy">Privacy Notice</a> · <a href="/terms">Terms</a>
+        </p>
+      </form>
+    </div>
   )
 }
