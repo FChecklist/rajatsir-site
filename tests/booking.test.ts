@@ -454,3 +454,20 @@ describe('verified e-mail gate (audit B blocker)', () => {
     expect(rows(sqlite).length).toBe(1)
   })
 })
+
+describe('RJS-03: the "will call you" promise follows a really sent owner alert', () => {
+  test('switch off: the answer says the owner was not alerted', async () => {
+    const { env } = makeEnv()
+    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { alerted: boolean }
+    expect(j.alerted).toBe(false)
+  })
+  test('switch on: the answer says the owner was alerted', async () => {
+    const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1' })
+    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { alerted: boolean }
+    expect(j.alerted).toBe(true)
+  })
+  test('the success card shows the call promise only when alerted', async () => {
+    const src = await Bun.file('src/components/CallBooking.tsx').text()
+    expect(src).toMatch(/done\.alerted \? \(\s*<p>Your booking number is <b>\{done\.ref\}<\/b>\. Rajat Sir will call you/)
+  })
+})

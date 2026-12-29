@@ -22,6 +22,8 @@ interface Done {
   date: string
   /** true only when the server really sent the confirmation e-mail (the mail switch is on and the send worked) */
   mailed: boolean
+  /** true only when the owner alert really went out; the "will call you" promise is shown only then */
+  alerted: boolean
   email: string
   /** the server already had this booking (the first answer was lost) */
   repeat: boolean
@@ -101,9 +103,9 @@ export function CallBooking() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...v, website: raw.website ?? '' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; error?: string; fields?: BookingErrors; repeat?: boolean; purpose_unchanged?: boolean }
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; alerted?: boolean; error?: string; fields?: BookingErrors; repeat?: boolean; purpose_unchanged?: boolean }
       if (r.ok && j.ok && j.ref) {
-        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, email: v.email, repeat: j.repeat === true, unchanged: j.purpose_unchanged === true })
+        setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, alerted: j.alerted === true, email: v.email, repeat: j.repeat === true, unchanged: j.purpose_unchanged === true })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
         setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
@@ -128,7 +130,11 @@ export function CallBooking() {
         <p className="lead">
           <b>{prettyDate(done.date)}</b>, <b>11:00 to 11:30 AM</b> (India time, IST).
         </p>
-        <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        {done.alerted ? (
+          <p>Your booking number is <b>{done.ref}</b>. Rajat Sir will call you on the mobile number you gave, so please keep your phone with you at that time.</p>
+        ) : (
+          <p>Your booking number is <b>{done.ref}</b>. Your request is saved. Please keep your phone with you at that time; if no call comes, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>
+        )}
         {/* No booking e-mail went out (the switch is off or the send failed): give the booker a way to follow up. */}
         {done.repeat ? <p>This booking was already saved, so nothing new was booked.{done.unchanged ? ' Your project line was not changed.' : ''}</p> : null}
         {done.mailed || done.repeat ? null : <p>No confirmation e-mail was sent, so please note your booking number. If the call does not come at that time, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>}
