@@ -49,6 +49,9 @@ jobs:
         run: bun run build:local
       - name: Test suite (bun test test tests)
         run: set -o pipefail; bun test test tests 2>&1 | tee test-output.txt
+      # 1.7.8: press the sign-in and booking buttons in the runner's own Chrome. The test answers every server call itself.
+      - name: Browser test of the forms (e2e/forms.spec.ts)
+        run: bunx playwright test -c playwright.forms.config.ts
       - name: Summary of the test run
         if: always()
         run: grep -E "^ *[0-9]+ (pass|fail)$|^Ran " test-output.txt >> "$GITHUB_STEP_SUMMARY" || true
