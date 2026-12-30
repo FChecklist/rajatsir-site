@@ -397,7 +397,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     }
   })
 
-  test('Cloudflare hangs: the booking answers within about 5 seconds (both mails together, each cut at 5 s), the booking is stored and the page is not told a confirmation went out', async () => {
+  test('Cloudflare hangs: the booking answers within about 5 seconds (owner alert first, then the booker, each cut at 3 s), the booking is stored and the page is not told a confirmation went out', async () => {
     const real = globalThis.fetch
     let started = 0
     globalThis.fetch = ((_url: string, init: RequestInit) => {

@@ -66,17 +66,19 @@ export function renderOwnerBookingMail(v: BookingInput, ref: string): { subject:
   return { subject: `New 1st discussion: ${v.date} - ${v.name}`, text: lines.join('\n') }
 }
 
+const BOOKING_MAIL_MS = 3_000
+
 /**
  * Sends the two booking e-mails when, and only when, the owner has switched them on. Returns true when the booker's confirmation really went out
  * (so the page can say "a confirmation is on its way" only when it is true). Never throws.
  */
 export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<{ booker: boolean; owner: boolean }> {
   if (env.BOOKING_MAIL_LIVE !== '1') return { booker: false, owner: false }
-  // The owner alert is sent first, then the booker's confirmation, which depends on it. Each gives up after 5 seconds.
+  // The owner alert is sent first, then the booker's confirmation, which depends on it. Each gives up after 3 seconds, so the answer waits 6 at most.
   const toOwner = (async () => {
     try {
       const m = renderOwnerBookingMail(v, ref)
-      const r = await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
+      const r = await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now, BOOKING_MAIL_MS)
       return r === 'sent' || r === 'stub'
     } catch {
       /* the owner can still read the booking in the database */
@@ -86,7 +88,7 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
   const toBooker = async (alerted: boolean) => {
     try {
       const m = renderBookerMail(v, ref, alerted)
-      const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
+      const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now, BOOKING_MAIL_MS)
       return r === 'sent' || r === 'stub'
     } catch {
       return false
