@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.12 | CHG-RAJATSIR-20261230-RSSTEPS | 2026-12-30: three short steps, next three open days first (RS-07, RS-08, A4-RS-01).
 // RAJATSIR 1.7.11 | CHG-RAJATSIR-20261230-RSURGENT | 2026-12-30: typed details and the chosen day stay after a refresh (RS-02, RS-04, RS-06, RS-09).
 // RAJATSIR 1.7.9 | CHG-RAJATSIR-20261229-CALLPROMISE | 2026-12-29: the call is promised only when the alert was sent.
 // RAJATSIR 1.7.8 | CHG-RAJATSIR-20261229-SIGNIN | 2026-12-29: the e-mail sign-in box sits beside the booking form, never inside it.
@@ -74,6 +75,19 @@ export function CallBooking() {
   const [errors, setErrors] = useState<BookingErrors>({})
   const [banner, setBanner] = useState('')
   const [sending, setSending] = useState(false)
+  // RS-08: one short step on screen at a time. Answers live in the draft above, so Back and Next never lose them.
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [allDays, setAllDays] = useState(false)
+  // A4-RS-01: after a choice the next step is brought into view. Not on first load, so the page does not jump.
+  const [moved, setMoved] = useState(0)
+  const go = (n: 1 | 2 | 3) => {
+    setStep(n)
+    setBanner('')
+    setMoved((m) => m + 1)
+  }
+  useEffect(() => {
+    if (moved) document.getElementById('book-step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [moved])
   const [done, setDone] = useState<Done | null>(null)
   // OD-12: the topic starts empty on purpose: a wrong topic picked for the visitor is worse than none.
   const over = noteOver(topic, note)
@@ -85,7 +99,10 @@ export function CallBooking() {
   }, [draft, done])
   // RS-06: the verified address fills the e-mail box, so it is not typed twice.
   useEffect(() => {
-    if (verified) setDraft((cur) => (cur.email ? cur : { ...cur, email: verified }))
+    if (!verified) return
+    setDraft((cur) => (cur.email ? cur : { ...cur, email: verified }))
+    // Finishing the e-mail check moves on by itself.
+    if (step === 2) go(3)
   }, [verified])
 
   async function load() {
@@ -135,7 +152,7 @@ export function CallBooking() {
       return
     }
     if (!verified) {
-      setBanner('Please verify your e-mail first (step 3).')
+      setBanner('Please verify your e-mail first (step 2).')
       return
     }
     setSending(true)
@@ -151,11 +168,13 @@ export function CallBooking() {
         setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, alerted: j.alerted === true, email: v.email, repeat: j.repeat === true, unchanged: j.purpose_unchanged === true })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
-        setBanner('Sorry, that day was just taken by someone else. Please pick another day.')
+        setStep(1)
+        setDayNotice('Sorry, that day was just taken by someone else. Please pick another day.')
         await load()
       } else if (j.error === 'email-not-verified') {
         setVerified(null)
-        setBanner('Please verify the e-mail address you are booking with (step 3), then press the button again.')
+        setBanner('Please verify the e-mail address you are booking with (step 2), then press the button again.')
+        setStep(2)
       } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again later.')
       else if (j.fields) setErrors(j.fields)
       else setBanner('Something went wrong. Please try again in a minute.')
@@ -210,13 +229,24 @@ export function CallBooking() {
     'aria-describedby': errors[n] ? `${id}-e` : undefined,
   })
 
+  // RS-07: the next three open days first; the chosen day is always among those shown.
+  const next3 = days.filter((d) => d.slots.some((s) => s.state === 'available')).slice(0, 3)
+  const shown = allDays ? days : days.filter((d) => d.date === date || next3.includes(d))
+
   return (
-    <div className="form call">
+    <div className="form call" id="book-step">
+      {step > 1 ? (
+        <p className="summary">
+          <b>{date ? prettyDate(date) : 'No day picked'}</b>, 11:00 to 11:30 AM IST{' '}
+          <button type="button" className="btn btn-ghost small" onClick={() => go(1)}>Change</button>
+        </p>
+      ) : null}
+      <div hidden={step !== 1}>
       <h3 id="pick-day">1. Pick a day</h3>
       {earliest ? <p className="small">Earliest call: {prettyDate(earliest)}. There is a 4-week wait list.</p> : null}
       {dayNotice ? <p className="banner" role="status">{dayNotice}</p> : null}
       <div className="days" role="group" aria-labelledby="pick-day">
-        {days.map((d) => {
+        {shown.map((d) => {
           const ok = d.slots.some((s) => s.state === 'available')
           return (
             <button
@@ -229,6 +259,7 @@ export function CallBooking() {
               onClick={() => {
                 set({ date: d.date })
                 setDayNotice('')
+                go(verified ? 3 : 2)
               }}
             >
               <span>{WEEKDAY(d.date)}</span>
@@ -238,8 +269,13 @@ export function CallBooking() {
           )
         })}
       </div>
+      {allDays ? null : (
+        <p>
+          <button type="button" className="btn btn-ghost small" onClick={() => setAllDays(true)}>More dates</button>
+        </p>
+      )}
 
-      <h3 id="pick-slot">2. The time</h3>
+      <h3 id="pick-slot">The time</h3>
       <ul className="slots" aria-labelledby="pick-slot">
         {(day?.slots ?? SLOTS.map((s) => ({ ...s, state: 'booked' as const }))).map((s) => (
           <li key={s.key} className={s.state === 'available' ? 'slot open' : 'slot gone'}>
@@ -249,13 +285,23 @@ export function CallBooking() {
         ))}
       </ul>
       {errors.date || errors.slot ? <p className="field-error">{errors.date ?? errors.slot}</p> : null}
+      <p>
+        <button type="button" className="btn btn-primary" disabled={!open} onClick={() => go(verified ? 3 : 2)}>Next</button>
+      </p>
+      </div>
 
       {/* The sign-in box has its own forms. A browser does not allow a form inside a form, so the booking form starts below it. */}
-      <h3>3. Verify your e-mail</h3>
+      <div hidden={step !== 2}>
+      <h3>2. Verify your e-mail</h3>
       {verified ? <p className="small">Verified: {verified}</p> : null}
       {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" />}
-      <form onSubmit={onSubmit} noValidate>
-        <h3>4. Your details</h3>
+      <p>
+        <button type="button" className="btn btn-ghost" onClick={() => go(1)}>Back</button>{' '}
+        <button type="button" className="btn btn-primary" disabled={!verified} onClick={() => go(3)}>Next</button>
+      </p>
+      </div>
+      <form onSubmit={onSubmit} noValidate hidden={step !== 3}>
+        <h3>3. Your details</h3>
         <div className="form-grid">
           <div className="field">
             <label htmlFor="cb-name">Your name</label>
@@ -314,8 +360,11 @@ export function CallBooking() {
           {banner}
         </p>
         <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified || over > 0}>
-          {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? `Book my 1st discussion on ${prettyDate(date)}` : 'Please pick an available day'}
+          {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 2)' : open ? `Book my 1st discussion on ${prettyDate(date)}` : 'Please pick an available day'}
         </button>
+        <p>
+          <button type="button" className="btn btn-ghost" onClick={() => go(2)}>Back</button>
+        </p>
         <p className="small">
           <a href="/privacy">Privacy Notice</a> · <a href="/terms">Terms</a>
         </p>

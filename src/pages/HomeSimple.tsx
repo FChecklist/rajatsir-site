@@ -154,7 +154,7 @@ export function HomeSimple() {
           <p className="eyebrow">Startup Founder&apos;s (Consultation)</p>
           <h2>Book your call</h2>
           <ol className="steps3">
-            <li>Pick a day in the calendar below.</li>
+            <li>Pick one of the next open days.</li>
             <li>Verify your e-mail with the code sent to you.</li>
             <li>Write your name and mobile number.</li>
             <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>

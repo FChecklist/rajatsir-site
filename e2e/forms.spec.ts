@@ -37,6 +37,7 @@ async function openBooking(page: Page) {
 /** E-mail, then code: the two presses a new visitor makes. Neither may reload the page. */
 async function signIn(page: Page) {
   const area = page.locator('#book')
+  await area.getByRole('button', { name: 'Next' }).click()
   const address = page.url()
   await area.locator('.verify input[type="email"]').fill('visitor@example.com')
   await area.getByRole('button', { name: 'E-mail me the code' }).click()
@@ -52,7 +53,7 @@ async function signIn(page: Page) {
 test('booking: a visitor who is not signed in gets the code, verifies it and books', async ({ page }) => {
   const sent = await fakeServer(page)
   await openBooking(page)
-  await expect(page.locator('#book').getByRole('button', { name: 'E-mail me the code' })).toBeVisible()
+  await expect(page.locator('#book').getByRole('button', { name: 'Next' })).toBeVisible()
   expect(await page.locator('form form').count()).toBe(0) // a form inside a form does not work in a browser
   await signIn(page)
   const book = page.locator('#book')
@@ -69,6 +70,7 @@ test('booking: a visitor who is not signed in gets the code, verifies it and boo
 test('booking: typed details stay after a refresh', async ({ page }) => {
   await fakeServer(page)
   await openBooking(page)
+  await signIn(page)
   await page.locator('#book').getByLabel('Your name').fill('Test Visitor')
   await page.locator('#book').getByLabel('Your mobile number').fill('9876543210')
   await page.reload()
@@ -80,6 +82,7 @@ test('booking: typed details stay after a refresh', async ({ page }) => {
 test('booking: the Enter key in the sign-in box sends the code too', async ({ page }) => {
   const sent = await fakeServer(page)
   await openBooking(page)
+  await page.locator('#book').getByRole('button', { name: 'Next' }).click()
   const box = page.locator('#book .verify input[type="email"]')
   await box.fill('visitor@example.com')
   await box.press('Enter')
