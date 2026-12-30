@@ -108,10 +108,20 @@ export function CallBooking() {
   // RS-06: the verified address fills the e-mail box, so it is not typed twice.
   useEffect(() => {
     if (!verified) return
-    setDraft((cur) => (cur.email ? cur : { ...cur, email: verified }))
+    setDraft((cur) => ({ ...cur, email: verified })) // the server accepts only the verified address
     // Finishing the e-mail check moves on by itself.
     if (step === 2) go(3)
   }, [verified])
+
+  // Log out clears the kept details, so the next person on a shared computer does not see them.
+  useEffect(() => {
+    const clear = () => {
+      setDraft((cur) => ({ ...EMPTY_DRAFT, date: cur.date }))
+      setStep(1)
+    }
+    window.addEventListener('rs-signed-out', clear)
+    return () => window.removeEventListener('rs-signed-out', clear)
+  }, [])
 
   async function load() {
     try {
@@ -123,7 +133,7 @@ export function CallBooking() {
       const free = j.days.filter((d) => d.slots.some((s) => s.state === 'available')).map((d) => d.date)
       setDraft((cur) => {
         if (free.includes(cur.date)) return cur
-        if (cur.date) setDayNotice('The day you picked before is no longer available, so another day is now picked. Please check it.')
+        if (cur.date) setDayNotice(free.length ? 'The day you picked before is no longer available, so another day is now picked. Please check it.' : 'The day you picked before is no longer available, and no other day is open at present.')
         return { ...cur, date: free[0] ?? '' }
       })
     } catch {
@@ -155,6 +165,7 @@ export function CallBooking() {
     const errs = validateBooking(v, new Date())
     setErrors(errs)
     setBanner('')
+    if (errs.date || errs.slot) setStep(1) // the message is on the first step, so show it
     if (Object.keys(errs).length) {
       setBanner('Please fix the highlighted boxes.')
       return
@@ -184,7 +195,10 @@ export function CallBooking() {
         setBanner('Please verify the e-mail address you are booking with (step 2), then press the button again.')
         setStep(2)
       } else if (j.error === 'rate_limited') setBanner('Too many tries. Please try again later.')
-      else if (j.fields) setErrors(j.fields)
+      else if (j.fields) {
+        setErrors(j.fields)
+        if (j.fields.date || j.fields.slot) setStep(1)
+      }
       else setBanner('Something went wrong. Please try again in a minute.')
     } catch {
       setBanner('The server could not be reached. Please check your internet and try again.')

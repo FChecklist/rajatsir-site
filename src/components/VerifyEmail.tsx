@@ -118,6 +118,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
 
   async function signOut() {
     await withAuthLock('exclusive', () => fetch('/api/auth/logout', { method: 'POST' })).catch(() => {})
+    window.dispatchEvent(new Event('rs-signed-out'))
     onVerified(null)
     setPhase('idle')
     setCode('')

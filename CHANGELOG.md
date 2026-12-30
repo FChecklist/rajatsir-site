@@ -5,6 +5,8 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
 ## v1.7.12 - patch release (30 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261230-RSSTEPS)
+**Fixes after the independent check.** The printed booking slip holds only the confirmation card; Log out clears kept details; date errors show the first step.
+
 **What.** Booking is three steps with Back, Next and Change; the next three open days are shown first. The booking e-mail promises a call only when the alert to Rajat Sir went out (the alert is now sent first; each send gives up after 3 seconds). The college button is readable and the header Invite link goes to it. After booking: calendar file, printable slip, change or cancel link, share button. A one-page seminar PDF. No database, price, setting or legal text change.
 **Rollback.** The deployment live before 1.7.12.
 

@@ -109,7 +109,7 @@ export function HomeSimple() {
           <div className="card block teal college-contact" id="invite">
             <h3>Invite Rajat Sir to your college</h3>
             <p>Write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>. Please say your college, city, who will attend, and which seminar you want.</p>
-            <p className="cta">
+            <div className="cta">
               <a className="btn btn-primary big" href={COLLEGE.mailtoHref}>
                 E-mail the college seminar enquiry
               </a>
@@ -122,7 +122,7 @@ export function HomeSimple() {
               <Island name="copy">
                 <CopyAddress />
               </Island>
-            </p>
+            </div>
           </div>
         </div>
       </section>
