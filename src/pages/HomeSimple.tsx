@@ -105,7 +105,7 @@ export function HomeSimple() {
             ))}
           </ol>
           <p>Each seminar can be booked on its own, or as the full series. Rajat Sir takes it live online for your college.</p>
-          <div className="card block teal college-contact">
+          <div className="card block teal college-contact" id="invite">
             <h3>Invite Rajat Sir to your college</h3>
             <p>Write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>. Please say your college, city, who will attend, and which seminar you want.</p>
             <p className="cta">
