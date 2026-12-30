@@ -1,6 +1,7 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
 import { CopyAddress } from '../components/CopyAddress'
+import { ShareButton } from '../components/ShareButton'
 import { COLLEGE } from '../content/site'
 
 /**
@@ -112,6 +113,12 @@ export function HomeSimple() {
               <a className="btn btn-primary big" href={COLLEGE.mailtoHref}>
                 E-mail the college seminar enquiry
               </a>
+              <a className="btn on-teal big" href="/seminar.pdf" download>
+                Seminar page (PDF)
+              </a>
+              <Island name="share">
+                <ShareButton />
+              </Island>
               <Island name="copy">
                 <CopyAddress />
               </Island>

@@ -16,6 +16,7 @@ import { BOOKING_TOPICS, joinPurpose, noteMax, noteOver } from '../shared/topics
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 import { DiscussionPay } from './DiscussionPay'
+import { ShareButton } from './ShareButton'
 
 interface Day {
   date: string
@@ -61,6 +62,13 @@ function writeDraft(d: Draft | null) {
   } catch {
     /* storage blocked: nothing is kept, booking still works */
   }
+}
+
+// RS-14: a calendar file made in the browser (11:00 to 11:30 India time is 05:30 to 06:00 UTC). Nothing is sent anywhere.
+function calendarHref(date: string, ref: string) {
+  const d = date.replaceAll('-', '')
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//rajatsir.com//booking//EN', 'BEGIN:VEVENT', `UID:${ref}@rajatsir.com`, `DTSTAMP:${d}T000000Z`, `DTSTART:${d}T053000Z`, `DTEND:${d}T060000Z`, 'SUMMARY:1st discussion with Rajat Sir', `DESCRIPTION:Booking number ${ref}. To change or cancel write to with@rajatsir.com`, 'END:VEVENT', 'END:VCALENDAR']
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'))
 }
 
 /** The 1st discussion (30 minutes): pick one of the 31 days, see the four slots, leave four details. No agree box. */
@@ -201,6 +209,12 @@ export function CallBooking() {
         {done.repeat ? <p>This booking was already saved, so nothing new was booked.{done.unchanged ? ' Your project line was not changed.' : ''}</p> : null}
         {done.mailed || done.repeat || !done.alerted ? null : <p>No confirmation e-mail was sent, so please note your booking number. If the call does not come at that time, write to <a href="mailto:with@rajatsir.com">with@rajatsir.com</a> with the subject "Booking" and your booking number.</p>}
         {done.mailed ? <p>A confirmation is on its way to <b>{done.email}</b>.</p> : null}
+        <p className="cta">
+          <a className="btn btn-ghost" href={calendarHref(done.date, done.ref)} download="rajat-sir-call.ics">Add to calendar</a>
+          <button type="button" className="btn btn-ghost" onClick={() => window.print()}>Print or save booking slip</button>
+          <a className="btn btn-ghost" href={`mailto:with@rajatsir.com?subject=${encodeURIComponent(`Booking ${done.ref}: change or cancel`)}`}>Change or cancel</a>
+          <ShareButton />
+        </p>
         {/* Shows nothing while payment is switched off (docs/DISCUSSION-PAYMENT.md). */}
         <DiscussionPay bookingRef={done.ref} email={done.email} />
       </div>

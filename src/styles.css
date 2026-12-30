@@ -315,3 +315,4 @@ picture { display: block; }
 /* RS-12: dark text on the orange button inside the teal card (it was pale yellow on orange). */
 .card.teal a.btn-primary { color: #1b1b1b; }
 #invite { scroll-margin-top: 90px; }
+.college-contact .btn-ghost { border-color: #fff; color: #fff; }
