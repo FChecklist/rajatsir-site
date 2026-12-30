@@ -15,10 +15,10 @@ export function SiteHeader({ path }: { path: string }) {
   return (
       <header className="site-header">
         <div className="wrap bar">
-          <a className="brand" href="/" aria-label="Rajat Sir, Startup Coach, home">
-            <img src="/logo-mark.svg" alt="" width="38" height="38" />
+          <a className="brand" href="/" aria-label="Rajat Sir, home">
+            <img src="/img/step-mark.png" alt="" width="60" height="56" />
             <span>
-              Rajat Sir<small>Startup Coach</small>
+              Rajat Sir<small>Step by Step. Prepare. Pitch. Raise.</small>
             </span>
           </a>
           <button className="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" type="button">
