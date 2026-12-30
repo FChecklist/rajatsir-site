@@ -4,6 +4,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.10 - patch release (30 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261230-LOGO)
+**What.** The header shows the owner-approved step mark, "Rajat Sir" and the tagline "Step by Step. Prepare. Pitch. Raise." (tagline on computers only). The browser tab and app icons show the red steps. Header links and menu are unchanged. No server, database, price, setting or legal text change.
+**Rollback.** The deployment live before 1.7.10.
+
 ## v1.7.9 - patch release (29 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261229-CALLPROMISE)
 **What.** After a booking, the page says Rajat Sir will call only when the alert to him was sent. Otherwise it says the request is saved and how to follow up by e-mail. The booking answer carries a new `alerted` flag. No database, setting, price or legal text change.
 **Rollback.** The deployment live before 1.7.9 (1.7.8 is Pages deployment 6d79445b).

@@ -64,7 +64,13 @@ code { background: #ffeccc; padding: .1em .4em; border-radius: 6px; word-break: 
 .site-header { position: sticky; top: 0; z-index: 50; background: rgba(255, 246, 229, .96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .bar { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font: 700 1.4rem/1 var(--head); }
-.brand small { display: block; font: 500 .8rem/1.2 var(--body); color: var(--muted); letter-spacing: .04em; }
+.brand small { display: block; font: 500 .8rem/1.2 var(--body); color: #b00310; margin-top: 4px; }
+/* 1.7.10: the owner-approved step mark. It never shrinks: 56px high on computers, 48px on phones, where the tagline is hidden. */
+.brand img { flex: none; width: auto; height: 56px; }
+@media (max-width: 599px) { .brand img { height: 48px; } .brand small { display: none; } }
+.brand span, .nav a { white-space: nowrap; }
+/* Narrow computer windows: tighter menu so the wider brand and the links stay on one line. */
+@media (min-width: 900px) and (max-width: 1099px) { .nav { gap: 6px; } .nav ul { gap: 0; } .nav li a { padding: 10px 5px; font-size: 1rem; } .nav .btn.small { padding: 10px 8px; font-size: .95rem; } .brand small { font-size: .7rem; } }
 .menu-btn { display: none; background: none; border: 2px solid var(--line); border-radius: 10px; width: 48px; height: 48px; cursor: pointer; }
 .burger, .burger::before, .burger::after { display: block; width: 22px; height: 2px; background: var(--ink); margin: auto; position: relative; content: ''; }
 .burger::before { position: absolute; top: -7px; left: 0; }
