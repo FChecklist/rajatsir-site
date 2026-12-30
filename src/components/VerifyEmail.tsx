@@ -40,7 +40,10 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
           'expired-callback': () => (token.current = ''),
         })
       })
-      .catch(() => setMsg('The security check could not load. Please check your connection and try again.'))
+      .catch(() => {
+        started.current = false // so the next press tries to load the check again
+        setMsg('The security check could not load. Please check your connection and try again.')
+      })
   }
 
   // A sign-in link that did not work brings the visitor back here: say why.
@@ -68,7 +71,7 @@ export function VerifyEmail({ email, onVerified, idp, next = 'book' }: { email: 
     if (!token.current) {
       // The bot check loads on first touch; wait for it instead of making the visitor press the button twice.
       startBot()
-      for (let i = 0; i < 120 && !token.current; i++) await new Promise((ok) => setTimeout(ok, 100))
+      for (let i = 0; i < 300 && !token.current; i++) await new Promise((ok) => setTimeout(ok, 100))
       if (!token.current) {
         setPhase('idle')
         return setMsg('The security check is taking long. Please check your connection and press the button again.')

@@ -23,7 +23,7 @@ export async function verifyTurnstile(env: Env, token: string, ip: string): Prom
   const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token })
   if (ip) body.set('remoteip', ip)
   try {
-    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body, signal: AbortSignal.timeout(5000) }) // a slow bot check must not hold the sign-in open
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body, signal: AbortSignal.timeout(20_000) }) // long enough that a slow connection is not mistaken for a failed check
     if (!r.ok) return false
     const j = (await r.json()) as { success?: boolean }
     return j.success === true
