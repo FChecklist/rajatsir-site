@@ -1,3 +1,4 @@
+import { renderBookerMail } from '../functions/_lib/booking'
 // 1st discussion (30-minute call) booking: date window (today+31 to today+61), India-time boundary, the one open slot, double-booking, input checks, rate limit.
 import { describe, expect, test } from 'bun:test'
 import { handleAvailability, handleBooking, BOOKINGS_PER_IP_PER_HOUR, BOOKINGS_PER_EMAIL_PER_DAY } from '../functions/_lib/booking'
@@ -492,6 +493,12 @@ describe('RJS-03: the "will call you" promise follows a really sent owner alert'
     } finally {
       globalThis.fetch = real
     }
+  })
+  test('the booker e-mail promises a call only when the owner was alerted', () => {
+    const v = { date: '2027-02-01', slot: '11:00', name: 'A', mobile: '9876543210', email: 'a@startup.test', purpose: '' }
+    expect(renderBookerMail(v, 'R1', true).text).toContain('Rajat Sir will call you')
+    expect(renderBookerMail(v, 'R1', false).text).not.toContain('will call')
+    expect(renderBookerMail(v, 'R1', false).text).toContain('To follow up, write to')
   })
   test('the success card shows the call promise only when alerted', async () => {
     const src = await Bun.file('src/components/CallBooking.tsx').text()
