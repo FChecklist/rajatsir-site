@@ -35,14 +35,15 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
   })
 
 /** The confirmation the booker gets. Plain text; no "we"; the booking number is the same one shown on the screen. */
-export function renderBookerMail(v: BookingInput, ref: string): { subject: string; text: string } {
+export function renderBookerMail(v: BookingInput, ref: string, alerted = true): { subject: string; text: string } {
   const lines = [
     `Dear ${v.name},`,
     '',
     `Thank you. Your request for a 1st discussion (30 minutes) on ${prettyDate(v.date)}, 11:00 to 11:30 AM India time, is received.`,
-    `Rajat Sir will call you on ${normaliseMobile(v.mobile)}, on the day above, between 11:00 and 11:30 AM India time.`,
-    `Your booking number is ${ref}.`,
-    'Please keep your phone with you at that time.',
+    // RS-10: the call is promised only when the alert to Rajat Sir really went out.
+    ...(alerted
+      ? [`Rajat Sir will call you on ${normaliseMobile(v.mobile)}, on the day above, between 11:00 and 11:30 AM India time.`, `Your booking number is ${ref}.`, 'Please keep your phone with you at that time.']
+      : [`Your booking number is ${ref}.`, `To follow up, write to ${BOOKING_OWNER} with the subject "Booking" and your booking number.`]),
     '',
     'No payment has been taken.',
     '',
@@ -65,35 +66,37 @@ export function renderOwnerBookingMail(v: BookingInput, ref: string): { subject:
   return { subject: `New 1st discussion: ${v.date} - ${v.name}`, text: lines.join('\n') }
 }
 
+const BOOKING_MAIL_MS = 3_000
+
 /**
  * Sends the two booking e-mails when, and only when, the owner has switched them on. Returns true when the booker's confirmation really went out
  * (so the page can say "a confirmation is on its way" only when it is true). Never throws.
  */
 export async function sendBookingMails(env: Env, v: BookingInput, ref: string, now: Date): Promise<{ booker: boolean; owner: boolean }> {
   if (env.BOOKING_MAIL_LIVE !== '1') return { booker: false, owner: false }
-  // Both mails are started together and each gives up after 5 seconds (cf-mail.ts), so the booking answer waits 5 seconds at most.
-  // They are awaited, not sent after the answer: the page may say "a confirmation is on its way" only if Cloudflare really accepted it, and that is known only after the send.
-  const toBooker = (async () => {
-    try {
-      const m = renderBookerMail(v, ref)
-      const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
-      return r === 'sent' || r === 'stub'
-    } catch {
-      return false
-    }
-  })()
+  // The owner alert is sent first, then the booker's confirmation, which depends on it. Each gives up after 3 seconds, so the answer waits 6 at most.
   const toOwner = (async () => {
     try {
       const m = renderOwnerBookingMail(v, ref)
-      const r = await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
+      const r = await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now, BOOKING_MAIL_MS)
       return r === 'sent' || r === 'stub'
     } catch {
       /* the owner can still read the booking in the database */
       return false
     }
   })()
+  const toBooker = async (alerted: boolean) => {
+    try {
+      const m = renderBookerMail(v, ref, alerted)
+      const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now, BOOKING_MAIL_MS)
+      return r === 'sent' || r === 'stub'
+    } catch {
+      return false
+    }
+  }
   // Both answers go back: the page may promise a call only when the owner was really alerted.
-  const [booker, owner] = await Promise.all([toBooker, toOwner])
+  const owner = await toOwner
+  const booker = await toBooker(owner)
   return { booker, owner }
 }
 

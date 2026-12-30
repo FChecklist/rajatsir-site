@@ -1,5 +1,7 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
+import { CopyAddress } from '../components/CopyAddress'
+import { ShareButton } from '../components/ShareButton'
 import { COLLEGE } from '../content/site'
 
 /**
@@ -104,14 +106,23 @@ export function HomeSimple() {
             ))}
           </ol>
           <p>Each seminar can be booked on its own, or as the full series. Rajat Sir takes it live online for your college.</p>
-          <div className="card block teal college-contact">
+          <div className="card block teal college-contact" id="invite">
             <h3>Invite Rajat Sir to your college</h3>
             <p>Write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>. Please say your college, city, who will attend, and which seminar you want.</p>
-            <p className="cta">
+            <div className="cta">
               <a className="btn btn-primary big" href={COLLEGE.mailtoHref}>
                 E-mail the college seminar enquiry
               </a>
-            </p>
+              <a className="btn on-teal big" href="/seminar.pdf" download>
+                Seminar page (PDF)
+              </a>
+              <Island name="share">
+                <ShareButton />
+              </Island>
+              <Island name="copy">
+                <CopyAddress />
+              </Island>
+            </div>
           </div>
         </div>
       </section>
@@ -150,8 +161,9 @@ export function HomeSimple() {
           <p className="eyebrow">Startup Founder&apos;s (Consultation)</p>
           <h2>Book your call</h2>
           <ol className="steps3">
-            <li>Pick a day in the calendar below.</li>
-            <li>Write your name, mobile number and e-mail.</li>
+            <li>Pick one of the next open days.</li>
+            <li>Verify your e-mail with the code sent to you.</li>
+            <li>Write your name and mobile number.</li>
             <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
           </ol>
           <Island name="call">

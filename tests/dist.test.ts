@@ -126,6 +126,7 @@ describe('pre-rendered output', () => {
     for (const r of ROUTES) {
       for (const m of read(r.file).matchAll(/href="(\/[^"#?]*)/g)) {
         const p = m[1]!
+        if (p === '/seminar.pdf') { expect(existsSync('dist/seminar.pdf')).toBe(true); continue }
         if (p.startsWith('/assets/') || p.startsWith('/icons/') || p.startsWith('/img/') || p === '/manifest.webmanifest' || p === '/favicon.svg' || p === '/logo-mark.svg' || p === '/og.png' || p === '/version.json') continue
         expect({ page: r.path, link: p, ok: real.has(p) }).toEqual({ page: r.path, link: p, ok: true })
       }

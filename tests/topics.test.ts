@@ -71,10 +71,10 @@ describe('OD-12 topic and note become the one stored project line', () => {
   })
   test('the form holds an over-long note: message under the box, the button is off, and the send stops before joining', () => {
     const s = src()
-    expect(s).toContain("const [note, setNote] = useState('')")
+    expect(s).toContain("const { date, topic, note } = draft")
     expect(s).toContain('const over = noteOver(topic, note)')
     expect(s).toContain('value={note}')
-    expect(s).toContain('onChange={(e) => setNote(e.target.value)}')
+    expect(s).toContain('onChange={(e) => set({ note: e.target.value })}')
     expect(s).toContain('Please remove {over} {over === 1 ? \'character\' : \'characters\'} before booking.')
     expect(s).toContain('disabled={sending || !open || !verified || over > 0}')
     // The check runs before the line is joined, so joinPurpose never has to cut a note on a real send.
@@ -117,7 +117,7 @@ describe('OD-12 booking form (component source: the form is drawn in the browser
     expect(s).toContain('<select id="cb-topic" name="topic" value={topic}')
     expect(s).toContain('{BOOKING_TOPICS.map((t) => (')
     expect(s).toContain('<option value="">Choose a topic</option>')
-    expect(s).toContain("const [topic, setTopic] = useState('')") // no topic is chosen for the visitor
+    expect(s).toContain("const EMPTY_DRAFT: Draft = { date: '', name: '', mobile: '', email: '', topic: '', note: '' }") // no topic is chosen for the visitor
     expect(s).toMatch(/id="cb-note"\s+name="note"\s+type="text"\s+maxLength=\{noteMax\(topic\)\}/)
     expect(s).toContain("raw.purpose = joinPurpose(String(raw.topic ?? ''), String(raw.note ?? ''))")
     // The old typed project box is gone.

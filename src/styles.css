@@ -308,3 +308,18 @@ picture { display: block; }
 .payframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; }
 .pay fieldset { border: 0; padding: 0; margin: 0 0 12px; }
 .pay label { display: block; }
+
+/* RS-08: a hidden booking step stays hidden even where a class sets display. */
+.call [hidden] { display: none; }
+
+/* RS-12: dark text on the orange button inside the teal card (it was pale yellow on orange). */
+.card.teal a.btn-primary { color: #1b1b1b; }
+#invite { scroll-margin-top: 90px; }
+.college-contact .btn-ghost { border-color: #fff; color: #fff; }
+
+/* RS-14: "Print or save booking slip" prints the confirmation card only: everything that is not the card or around it is left out. */
+@media print {
+  body:has(.confirm) :not(:has(.confirm)):not(.confirm):not(.confirm *) { display: none !important; }
+  body:has(.confirm) :has(.confirm) { content-visibility: visible !important; margin: 0 !important; padding: 0 !important; background: none !important; }
+  .confirm .cta { display: none !important; }
+}

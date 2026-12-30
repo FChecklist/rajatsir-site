@@ -37,6 +37,7 @@ async function openBooking(page: Page) {
 /** E-mail, then code: the two presses a new visitor makes. Neither may reload the page. */
 async function signIn(page: Page) {
   const area = page.locator('#book')
+  await area.getByRole('button', { name: 'Next' }).click()
   const address = page.url()
   await area.locator('.verify input[type="email"]').fill('visitor@example.com')
   await area.getByRole('button', { name: 'E-mail me the code' }).click()
@@ -52,7 +53,7 @@ async function signIn(page: Page) {
 test('booking: a visitor who is not signed in gets the code, verifies it and books', async ({ page }) => {
   const sent = await fakeServer(page)
   await openBooking(page)
-  await expect(page.locator('#book').getByRole('button', { name: 'E-mail me the code' })).toBeVisible()
+  await expect(page.locator('#book').getByRole('button', { name: 'Next' })).toBeVisible()
   expect(await page.locator('form form').count()).toBe(0) // a form inside a form does not work in a browser
   await signIn(page)
   const book = page.locator('#book')
@@ -61,14 +62,36 @@ test('booking: a visitor who is not signed in gets the code, verifies it and boo
   await book.getByLabel('Your e-mail').fill('visitor@example.com')
   await book.getByRole('button', { name: 'Book my 1st discussion' }).click()
   await expect(book.getByText('TEST-1')).toBeVisible()
+  // The printed slip holds the confirmation card and nothing else of the page.
+  await page.emulateMedia({ media: 'print' })
+  await expect(book.getByText('TEST-1')).toBeVisible()
+  await expect(page.locator('h1')).toBeHidden()
+  await expect(page.locator('#college')).toBeHidden()
+  await expect(page.locator('footer')).toBeHidden()
+  await expect(book.getByRole('button', { name: 'Share' })).toBeHidden()
+  if (process.env.SLIP_PDF) await page.pdf({ path: process.env.SLIP_PDF, format: 'A4' })
+  await page.emulateMedia({ media: 'screen' })
   expect(sent.map((s) => s.path)).toEqual(['/api/auth/start', '/api/auth/verify', '/api/booking'])
   expect(sent[0]!.body).toMatchObject({ email: 'visitor@example.com', next: 'book' })
   expect(sent[1]!.body).toMatchObject({ code: '123456' })
 })
 
+test('booking: typed details stay after a refresh', async ({ page }) => {
+  await fakeServer(page)
+  await openBooking(page)
+  await signIn(page)
+  await page.locator('#book').getByLabel('Your name').fill('Test Visitor')
+  await page.locator('#book').getByLabel('Your mobile number').fill('9876543210')
+  await page.reload()
+  await openBooking(page)
+  await expect(page.locator('#book').getByLabel('Your name')).toHaveValue('Test Visitor')
+  await expect(page.locator('#book').getByLabel('Your mobile number')).toHaveValue('9876543210')
+})
+
 test('booking: the Enter key in the sign-in box sends the code too', async ({ page }) => {
   const sent = await fakeServer(page)
   await openBooking(page)
+  await page.locator('#book').getByRole('button', { name: 'Next' }).click()
   const box = page.locator('#book .verify input[type="email"]')
   await box.fill('visitor@example.com')
   await box.press('Enter')

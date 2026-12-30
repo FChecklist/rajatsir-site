@@ -15,7 +15,7 @@ export const MAIL_TIMEOUT_MS = 5_000
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').slice(0, 120)
 
-export async function sendCloudflareMail(env: Env, to: string, subject: string, text: string, replyTo: string | undefined, now: Date): Promise<MailResult> {
+export async function sendCloudflareMail(env: Env, to: string, subject: string, text: string, replyTo: string | undefined, now: Date, timeoutMs: number = MAIL_TIMEOUT_MS): Promise<MailResult> {
   const token = (env.CLOUDFLARE_EMAIL_TOKEN ?? '').trim()
   const account = (env.CLOUDFLARE_ACCOUNT_ID ?? '').trim()
   const subj = oneLine(subject)
@@ -25,7 +25,7 @@ export async function sendCloudflareMail(env: Env, to: string, subject: string, 
     return 'stub' // local only, as for every other mail on this site
   }
   const stop = new AbortController()
-  const timer = setTimeout(() => stop.abort(), MAIL_TIMEOUT_MS) // covers the answer and its body
+  const timer = setTimeout(() => stop.abort(), timeoutMs) // covers the answer and its body
   try {
     const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/email/sending/send`, {
       signal: stop.signal,
