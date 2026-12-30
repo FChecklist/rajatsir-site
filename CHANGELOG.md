@@ -4,6 +4,10 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## v1.7.11 - patch release (30 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261230-RSURGENT)
+**What.** Booking form: typed details and the chosen day stay after a refresh (kept in the browser tab only, cleared on booking); a notice if that day is gone; the earliest date and 4-week wait are shown; the button names the date; the verified e-mail fills the e-mail box; steps are numbered 1 to 4. College section: a "Copy address" button. No server, database, price, setting or legal text change.
+**Rollback.** The deployment live before 1.7.11.
+
 ## v1.7.10 - patch release (30 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261230-LOGO)
 **What.** The header shows the owner-approved step mark, "Rajat Sir" and the tagline "Step by Step. Prepare. Pitch. Raise." (tagline on computers only). The browser tab and app icons show the red steps. Header links and menu are unchanged. No server, database, price, setting or legal text change.
 **Rollback.** The deployment live before 1.7.10.

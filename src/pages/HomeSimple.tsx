@@ -1,5 +1,6 @@
 import { Img } from '../components/Img'
 import { Island } from '../components/Island'
+import { CopyAddress } from '../components/CopyAddress'
 import { COLLEGE } from '../content/site'
 
 /**
@@ -111,6 +112,9 @@ export function HomeSimple() {
               <a className="btn btn-primary big" href={COLLEGE.mailtoHref}>
                 E-mail the college seminar enquiry
               </a>
+              <Island name="copy">
+                <CopyAddress />
+              </Island>
             </p>
           </div>
         </div>
@@ -151,7 +155,8 @@ export function HomeSimple() {
           <h2>Book your call</h2>
           <ol className="steps3">
             <li>Pick a day in the calendar below.</li>
-            <li>Write your name, mobile number and e-mail.</li>
+            <li>Verify your e-mail with the code sent to you.</li>
+            <li>Write your name and mobile number.</li>
             <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
           </ol>
           <Island name="call">

@@ -1,3 +1,4 @@
+// RAJATSIR 1.7.11 | CHG-RAJATSIR-20261230-RSURGENT | 2026-12-30: typed details and the chosen day stay after a refresh (RS-02, RS-04, RS-06, RS-09).
 // RAJATSIR 1.7.9 | CHG-RAJATSIR-20261229-CALLPROMISE | 2026-12-29: the call is promised only when the alert was sent.
 // RAJATSIR 1.7.8 | CHG-RAJATSIR-20261229-SIGNIN | 2026-12-29: the e-mail sign-in box sits beside the booking form, never inside it.
 // RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
@@ -37,22 +38,55 @@ const MONTH = (d: string) => prettyDate(d).split(' ').slice(2, 3)[0] // "Nov"
 const WEEKDAY = (d: string) => prettyDate(d).split(',')[0]
 const DAYNUM = (d: string) => String(Number(d.slice(8)))
 
+// RS-02: what the visitor typed is kept in this browser tab only, so a refresh does not lose it. Closing the tab or booking clears it.
+const DRAFT_KEY = 'rs-booking-draft'
+type Draft = { date: string; name: string; mobile: string; email: string; topic: string; note: string }
+const EMPTY_DRAFT: Draft = { date: '', name: '', mobile: '', email: '', topic: '', note: '' }
+
+function readDraft(): Draft {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') as Partial<Draft>
+    const out = { ...EMPTY_DRAFT }
+    for (const k of Object.keys(out) as (keyof Draft)[]) if (typeof d[k] === 'string') out[k] = d[k]
+    return out
+  } catch {
+    return { ...EMPTY_DRAFT } // storage blocked or damaged: the form simply starts empty
+  }
+}
+function writeDraft(d: Draft | null) {
+  try {
+    if (d) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d))
+    else sessionStorage.removeItem(DRAFT_KEY)
+  } catch {
+    /* storage blocked: nothing is kept, booking still works */
+  }
+}
+
 /** The 1st discussion (30 minutes): pick one of the 31 days, see the four slots, leave four details. No agree box. */
 export function CallBooking() {
   const [days, setDays] = useState<Day[] | null>(null)
   const [loadError, setLoadError] = useState(false)
-  const [date, setDate] = useState('')
+  const [draft, setDraft] = useState<Draft>(readDraft)
+  const { date, topic, note } = draft
+  const set = (patch: Partial<Draft>) => setDraft((cur) => ({ ...cur, ...patch }))
+  // Said out loud when the saved day has been taken meanwhile, so the day never changes without notice.
+  const [dayNotice, setDayNotice] = useState('')
   const [errors, setErrors] = useState<BookingErrors>({})
   const [banner, setBanner] = useState('')
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
-  // OD-12: the chosen topic. It starts empty on purpose: a wrong topic picked for the visitor is worse than none.
-  const [topic, setTopic] = useState('')
-  // The note is kept in state so the form can see when picking a topic makes an already typed note too long.
-  const [note, setNote] = useState('')
+  // OD-12: the topic starts empty on purpose: a wrong topic picked for the visitor is worse than none.
   const over = noteOver(topic, note)
   // The e-mail must be verified in this browser before a booking is sent (the server checks the same cookie).
   const { email: verified, setEmail: setVerified } = useVerifiedEmail()
+
+  useEffect(() => {
+    if (!done) writeDraft(draft)
+  }, [draft, done])
+  // RS-06: the verified address fills the e-mail box, so it is not typed twice.
+  useEffect(() => {
+    if (verified) setDraft((cur) => (cur.email ? cur : { ...cur, email: verified }))
+  }, [verified])
 
   async function load() {
     try {
@@ -61,7 +95,12 @@ export function CallBooking() {
       if (!r.ok || !j.ok || !j.days) throw new Error('load')
       setDays(j.days)
       setLoadError(false)
-      setDate((cur) => cur || j.days!.find((d) => d.slots.some((s) => s.state === 'available'))?.date || '')
+      const free = j.days.filter((d) => d.slots.some((s) => s.state === 'available')).map((d) => d.date)
+      setDraft((cur) => {
+        if (free.includes(cur.date)) return cur
+        if (cur.date) setDayNotice('The day you picked before is no longer available, so another day is now picked. Please check it.')
+        return { ...cur, date: free[0] ?? '' }
+      })
     } catch {
       setLoadError(true)
     }
@@ -72,6 +111,7 @@ export function CallBooking() {
 
   const day = days?.find((d) => d.date === date)
   const open = day?.slots.find((s) => s.key === OPEN_SLOT)?.state === 'available'
+  const earliest = days?.find((d) => d.slots.some((s) => s.state === 'available'))?.date
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -107,6 +147,7 @@ export function CallBooking() {
       })
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; mailed?: boolean; alerted?: boolean; error?: string; fields?: BookingErrors; repeat?: boolean; purpose_unchanged?: boolean }
       if (r.ok && j.ok && j.ref) {
+        writeDraft(null)
         setDone({ ref: j.ref, date: v.date, mailed: j.mailed === true, alerted: j.alerted === true, email: v.email, repeat: j.repeat === true, unchanged: j.purpose_unchanged === true })
         window.scrollTo({ top: document.getElementById('book')?.offsetTop ?? 0 })
       } else if (j.error === 'slot_taken') {
@@ -172,6 +213,8 @@ export function CallBooking() {
   return (
     <div className="form call">
       <h3 id="pick-day">1. Pick a day</h3>
+      {earliest ? <p className="small">Earliest call: {prettyDate(earliest)}. There is a 4-week wait list.</p> : null}
+      {dayNotice ? <p className="banner" role="status">{dayNotice}</p> : null}
       <div className="days" role="group" aria-labelledby="pick-day">
         {days.map((d) => {
           const ok = d.slots.some((s) => s.state === 'available')
@@ -183,7 +226,10 @@ export function CallBooking() {
               aria-pressed={d.date === date}
               aria-label={`${prettyDate(d.date)}${ok ? '' : ', fully booked'}`}
               disabled={!ok}
-              onClick={() => setDate(d.date)}
+              onClick={() => {
+                set({ date: d.date })
+                setDayNotice('')
+              }}
             >
               <span>{WEEKDAY(d.date)}</span>
               <b>{DAYNUM(d.date)}</b>
@@ -205,30 +251,32 @@ export function CallBooking() {
       {errors.date || errors.slot ? <p className="field-error">{errors.date ?? errors.slot}</p> : null}
 
       {/* The sign-in box has its own forms. A browser does not allow a form inside a form, so the booking form starts below it. */}
+      <h3>3. Verify your e-mail</h3>
+      {verified ? <p className="small">Verified: {verified}</p> : null}
       {verified ? null : <VerifyEmail email={null} onVerified={(e) => setVerified(e)} idp="cb-verify" next="book" />}
       <form onSubmit={onSubmit} noValidate>
-        <h3>3. Your details</h3>
+        <h3>4. Your details</h3>
         <div className="form-grid">
           <div className="field">
             <label htmlFor="cb-name">Your name</label>
-            <input {...fp('name', 'cb-name')} type="text" autoComplete="name" required />
+            <input {...fp('name', 'cb-name')} value={draft.name} onChange={(e) => set({ name: e.target.value })} type="text" autoComplete="name" required />
             {fe('name', 'cb-name')}
           </div>
           <div className="field">
             <label htmlFor="cb-mobile">Your mobile number</label>
-            <input {...fp('mobile', 'cb-mobile')} type="tel" autoComplete="tel" inputMode="tel" required />
+            <input {...fp('mobile', 'cb-mobile')} value={draft.mobile} onChange={(e) => set({ mobile: e.target.value })} type="tel" autoComplete="tel" inputMode="tel" required />
             {fe('mobile', 'cb-mobile')}
           </div>
           <div className="field">
             <label htmlFor="cb-email">Your e-mail</label>
-            <input {...fp('email', 'cb-email')} type="email" autoComplete="email" required />
+            <input {...fp('email', 'cb-email')} value={draft.email} onChange={(e) => set({ email: e.target.value })} type="email" autoComplete="email" required />
             {fe('email', 'cb-email')}
           </div>
         </div>
         {/* OD-12 (owner rule S1, R2): pick a topic instead of typing it. Both boxes stay optional; no topic is chosen for the visitor. */}
         <div className="field">
           <label htmlFor="cb-topic">What is your 1st discussion about? (optional)</label>
-          <select id="cb-topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+          <select id="cb-topic" name="topic" value={topic} onChange={(e) => set({ topic: e.target.value })}>
             <option value="">Choose a topic</option>
             {BOOKING_TOPICS.map((t) => (
               <option key={t} value={t}>
@@ -247,7 +295,7 @@ export function CallBooking() {
             type="text"
             maxLength={noteMax(topic)}
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => set({ note: e.target.value })}
             aria-invalid={over > 0 ? 'true' : undefined}
             aria-describedby={over > 0 ? 'cb-note-e' : undefined}
           />
@@ -266,7 +314,7 @@ export function CallBooking() {
           {banner}
         </p>
         <button className="btn btn-primary big" type="submit" disabled={sending || !open || !verified || over > 0}>
-          {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? 'Book my 1st discussion' : 'Please pick an available day'}
+          {sending ? 'Booking…' : !verified ? 'Verify your e-mail first (step 3)' : open ? `Book my 1st discussion on ${prettyDate(date)}` : 'Please pick an available day'}
         </button>
         <p className="small">
           <a href="/privacy">Privacy Notice</a> · <a href="/terms">Terms</a>

@@ -66,6 +66,17 @@ test('booking: a visitor who is not signed in gets the code, verifies it and boo
   expect(sent[1]!.body).toMatchObject({ code: '123456' })
 })
 
+test('booking: typed details stay after a refresh', async ({ page }) => {
+  await fakeServer(page)
+  await openBooking(page)
+  await page.locator('#book').getByLabel('Your name').fill('Test Visitor')
+  await page.locator('#book').getByLabel('Your mobile number').fill('9876543210')
+  await page.reload()
+  await openBooking(page)
+  await expect(page.locator('#book').getByLabel('Your name')).toHaveValue('Test Visitor')
+  await expect(page.locator('#book').getByLabel('Your mobile number')).toHaveValue('9876543210')
+})
+
 test('booking: the Enter key in the sign-in box sends the code too', async ({ page }) => {
   const sent = await fakeServer(page)
   await openBooking(page)
