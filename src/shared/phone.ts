@@ -16,6 +16,8 @@ export const COUNTRIES: readonly Country[] = LIST.split(';')
   .sort((a, b) => a.name.localeCompare(b.name, 'en'))
 
 export const DEFAULT_COUNTRY = 'IN'
+// How long a national number is at least, where it matters for telling a typed country code from the number itself (others: 7).
+const LONG: Record<string, number> = { '1': 10, '91': 10, '55': 10, '52': 10, '49': 10, '7': 10, '44': 10, '86': 11, '39': 9 }
 export const findCountry = (iso: string) => COUNTRIES.find((c) => c.iso === iso)
 
 /** The country Cloudflare says the visitor is in (the answer of /cdn-cgi/trace), or '' when unknown. */
@@ -30,8 +32,8 @@ export function composeMobile(iso: string, raw: string): string {
   if (!typed || /^(\+|00)/.test(typed)) return typed
   const c = findCountry(iso) ?? findCountry(DEFAULT_COUNTRY)!
   const digits = typed.replace(/\D/g, '')
-  if (digits.startsWith(c.dial) && digits.length >= c.dial.length + 10) return `+${digits}` // typed with the code but without the +
-  const national = c.dial === '39' ? typed : typed.replace(/^0/, '')
+  if (digits.startsWith(c.dial) && digits.length >= 10 && digits.length - c.dial.length >= (LONG[c.dial] ?? 7)) return `+${digits}` // typed with the code but without the +
+  const national = /^(39|225|242|378)$/.test(c.dial) ? typed : typed.replace(/^0/, '') // in a few countries the leading 0 is part of the number
   const min = c.dial === '1' || c.dial === '91' ? 10 : /^(246|247|290|672|681|683|690)$/.test(c.dial) ? 4 : 7
   if (national.replace(/\D/g, '').length < min) return typed
   return `+${c.dial} ${national}`

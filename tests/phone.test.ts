@@ -25,3 +25,14 @@ describe('mobile number with a country code', () => {
     expect(composeMobile('IN', '')).toBe('')
   })
 })
+
+describe('a code typed without +', () => {
+  test('is not doubled where national numbers are short, and a number that only begins like its code still gets it', () => {
+    expect(composeMobile('AE', '971501234567')).toBe('+971501234567')
+    expect(composeMobile('SG', '6591234567')).toBe('+6591234567')
+    expect(composeMobile('IN', '9123456789')).toBe('+91 9123456789')
+    expect(composeMobile('IT', '3931234567')).toBe('+39 3931234567')
+    expect(composeMobile('CI', '0701234567')).toBe('+225 0701234567')
+  })
+})
+
