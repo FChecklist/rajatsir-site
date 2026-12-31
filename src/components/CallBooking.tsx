@@ -44,14 +44,15 @@ const DAYNUM = (d: string) => String(Number(d.slice(8)))
 
 // RS-02: what the visitor typed is kept in this browser tab only, so a refresh does not lose it. Closing the tab or booking clears it.
 const DRAFT_KEY = 'rs-booking-draft'
-type Draft = { date: string; name: string; mobile: string; cc: string; email: string; topic: string; note: string }
-const EMPTY_DRAFT: Draft = { date: '', name: '', mobile: '', cc: '', email: '', topic: '', note: '' }
+type Draft = { date: string; name: string; mobile: string; email: string; topic: string; note: string; cc?: string }
+const EMPTY_DRAFT: Draft = { date: '', name: '', mobile: '', email: '', topic: '', note: '' }
 
 function readDraft(): Draft {
   try {
     const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') as Partial<Draft>
     const out = { ...EMPTY_DRAFT }
     for (const k of Object.keys(out) as (keyof Draft)[]) if (typeof d[k] === 'string') out[k] = d[k]
+    if (typeof d.cc === 'string') out.cc = d.cc // step 11: the chosen country code
     return out
   } catch {
     return { ...EMPTY_DRAFT } // storage blocked or damaged: the form simply starts empty
