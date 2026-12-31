@@ -76,7 +76,7 @@ Who is responsible: IT Services by Rajat Agarwal (see clause 1 of the Terms). Co
 
 For the connection address, the database keeps a keyed hash whose key changes every day, not the address itself.
 
-To pre-select the country code beside a mobile number box, your browser may ask Cloudflare, the hosting company, which country your internet (IP) address is in; this service does not store or log the answer, and you can change the code.
+To pre-select the country code beside a mobile number box, the browser may ask Cloudflare, the hosting company, which country its internet (IP) address is in; this service does not store or log the answer, and the code can be changed.
 
 Giving data is a choice, but a Discussion cannot be booked without a verified e-mail address, a name and a mobile number. Please do not put sensitive details in the note.
 
