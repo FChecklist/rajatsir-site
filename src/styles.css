@@ -323,3 +323,8 @@ picture { display: block; }
   body:has(.confirm) :has(.confirm) { content-visibility: visible !important; margin: 0 !important; padding: 0 !important; background: none !important; }
   .confirm .cta { display: none !important; }
 }
+
+/* Step 11: country code list, then the mobile number, on one line. */
+.phone-row { display: flex; gap: 8px; }
+.phone-row select { flex: 0 0 38%; min-width: 0; }
+.phone-row input { flex: 1; min-width: 0; }

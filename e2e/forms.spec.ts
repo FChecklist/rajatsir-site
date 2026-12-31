@@ -58,10 +58,12 @@ test('booking: a visitor who is not signed in gets the code, verifies it and boo
   await signIn(page)
   const book = page.locator('#book')
   await book.getByLabel('Your name').fill('Test Visitor')
+  await expect(book.getByLabel('Country code of the mobile number')).toHaveValue('IN')
   await book.getByLabel('Your mobile number').fill('9876543210')
   await book.getByLabel('Your e-mail').fill('visitor@example.com')
   await book.getByRole('button', { name: 'Book my 1st discussion' }).click()
   await expect(book.getByText('TEST-1')).toBeVisible()
+  expect(sent.find((s) => s.path === '/api/booking')?.body.mobile).toBe('+91 9876543210')
   // The printed slip holds the confirmation card and nothing else of the page.
   await page.emulateMedia({ media: 'print' })
   await expect(book.getByText('TEST-1')).toBeVisible()
