@@ -61,7 +61,7 @@ An unenforceable part does not affect the rest.
 `
 
 export const PRIVACY_TEXT = `
-Version 2026-12-29. This notice covers startup.rajatsir.com.
+Version 2026-12-31. This notice covers startup.rajatsir.com.
 
 This notice was drafted with AI and reviewed by the management of IT Services by Rajat Agarwal.
 
@@ -75,6 +75,8 @@ Who is responsible: IT Services by Rajat Agarwal (see clause 1 of the Terms). Co
 - E-mail you send: your address and what you write. Purpose: to answer you.
 
 For the connection address, the database keeps a keyed hash whose key changes every day, not the address itself.
+
+To pre-select the country code beside a mobile number box, the browser may ask Cloudflare, the hosting company, which country its internet (IP) address is in; this service does not store or log the answer, and the code can be changed.
 
 Giving data is a choice, but a Discussion cannot be booked without a verified e-mail address, a name and a mobile number. Please do not put sensitive details in the note.
 
