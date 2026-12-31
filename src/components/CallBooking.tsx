@@ -1,3 +1,4 @@
+// RAJATSIR | step 11 of the new-work plan | 2026-12-31: the mobile number has a country code list, started on the visitor's country.
 // RAJATSIR 1.7.12 | CHG-RAJATSIR-20261230-RSSTEPS | 2026-12-30: three short steps, next three open days first (RS-07, RS-08, A4-RS-01).
 // RAJATSIR 1.7.11 | CHG-RAJATSIR-20261230-RSURGENT | 2026-12-30: typed details and the chosen day stay after a refresh (RS-02, RS-04, RS-06, RS-09).
 // RAJATSIR 1.7.9 | CHG-RAJATSIR-20261229-CALLPROMISE | 2026-12-29: the call is promised only when the alert was sent.
@@ -13,6 +14,7 @@
 import { useEffect, useState } from 'react'
 import { OPEN_SLOT, SLOTS, normaliseBooking, prettyDate, validateBooking, type BookingErrors, type DaySlot } from '../shared/booking'
 import { BOOKING_TOPICS, joinPurpose, noteMax, noteOver } from '../shared/topics'
+import { COUNTRIES, DEFAULT_COUNTRY, composeMobile, countryFromTrace } from '../shared/phone'
 import { useVerifiedEmail } from '../lib/session'
 import { VerifyEmail } from './VerifyEmail'
 import { DiscussionPay } from './DiscussionPay'
@@ -42,8 +44,8 @@ const DAYNUM = (d: string) => String(Number(d.slice(8)))
 
 // RS-02: what the visitor typed is kept in this browser tab only, so a refresh does not lose it. Closing the tab or booking clears it.
 const DRAFT_KEY = 'rs-booking-draft'
-type Draft = { date: string; name: string; mobile: string; email: string; topic: string; note: string }
-const EMPTY_DRAFT: Draft = { date: '', name: '', mobile: '', email: '', topic: '', note: '' }
+type Draft = { date: string; name: string; mobile: string; cc: string; email: string; topic: string; note: string }
+const EMPTY_DRAFT: Draft = { date: '', name: '', mobile: '', cc: '', email: '', topic: '', note: '' }
 
 function readDraft(): Draft {
   try {
@@ -97,6 +99,15 @@ export function CallBooking() {
     if (moved) document.getElementById('book-step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [moved])
   const [done, setDone] = useState<Done | null>(null)
+  // Step 11: the list starts on the visitor's country (asked from this site's own Cloudflare address; nothing is stored), India when unknown.
+  const [guess, setGuess] = useState('')
+  useEffect(() => {
+    fetch('/cdn-cgi/trace')
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((t) => setGuess(countryFromTrace(t)))
+      .catch(() => {})
+  }, [])
+  const country = draft.cc || guess || DEFAULT_COUNTRY
   // OD-12: the topic starts empty on purpose: a wrong topic picked for the visitor is worse than none.
   const over = noteOver(topic, note)
   // The e-mail must be verified in this browser before a booking is sent (the server checks the same cookie).
@@ -159,6 +170,7 @@ export function CallBooking() {
       setBanner('Please shorten your note (see the message under it).')
       return
     }
+    raw.mobile = composeMobile(country, String(raw.mobile ?? ''))
     // OD-12: the topic dropdown and the optional note become the one project line the server has always stored ("Topic: note").
     raw.purpose = joinPurpose(String(raw.topic ?? ''), String(raw.note ?? ''))
     const v = normaliseBooking(raw)
@@ -338,7 +350,16 @@ export function CallBooking() {
           </div>
           <div className="field">
             <label htmlFor="cb-mobile">Your mobile number</label>
-            <input {...fp('mobile', 'cb-mobile')} value={draft.mobile} onChange={(e) => set({ mobile: e.target.value })} type="tel" autoComplete="tel" inputMode="tel" required />
+            <div className="phone-row">
+              <select aria-label="Country code of the mobile number" value={country} onChange={(e) => set({ cc: e.target.value })}>
+                {COUNTRIES.map((c) => (
+                  <option key={c.iso} value={c.iso}>
+                    {c.name} +{c.dial}
+                  </option>
+                ))}
+              </select>
+              <input {...fp('mobile', 'cb-mobile')} value={draft.mobile} onChange={(e) => set({ mobile: e.target.value })} type="tel" autoComplete="tel" inputMode="tel" required />
+            </div>
             {fe('mobile', 'cb-mobile')}
           </div>
           <div className="field">
