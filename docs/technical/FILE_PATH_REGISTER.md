@@ -57,11 +57,10 @@
 | `functions/api/checkout.js` | function | C10 | `/api/checkout` (410, closed) |
 | `functions/api/verify.js` | function | C10 | `/api/verify` (410, closed, patch 1.4.1) |
 | `functions/api/webhook.js` | function | C10 | `/api/webhook` (410, closed, patch 1.4.1) |
-| `functions/api/_limit.js` | function | C15 | checkout hit limits (used by none on the live path) |
 | `functions/api/_retention.js` | function | C07 | retention rules |
 | `functions/api/owner/retention.js` | function | C07 | owner-only retention route (job off) |
 | `functions/api/owner/ledger.js` | function | C10, C15 | owner-only ledger summary route |
-| `functions/api/_ledgerc.js` | function | C10 | old payment ledger helpers (no live route calls them after 1.4.1) |
+| `functions/api/_ledgerc.js` | function | C10 | ledger read, monthly figures to IT Services and owner key check (owner routes) |
 | `migrations/0001_ledger_c.sql` | sql | C05 | payment ledger tables (unused for release 1) |
 | `migrations/0002_confirmation_mail_claim.sql` | sql | C05 | mail claim table |
 | `migrations/0003_consent_and_limits.sql` | sql | C05, C07 | consent and limit tables |

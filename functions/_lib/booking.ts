@@ -77,7 +77,8 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
     try {
       const m = renderBookerMail(v, ref)
       const r = await sendCloudflareMail(env, v.email, m.subject, m.text, BOOKING_OWNER, now)
-      return r === 'sent' || r === 'stub'
+      // RJS-12: only a message Cloudflare accepted counts. A local test row ('stub') is not on its way to anyone.
+      return r === 'sent'
     } catch {
       return false
     }
@@ -86,7 +87,7 @@ export async function sendBookingMails(env: Env, v: BookingInput, ref: string, n
     try {
       const m = renderOwnerBookingMail(v, ref)
       const r = await sendCloudflareMail(env, BOOKING_OWNER, m.subject, m.text, v.email, now)
-      return r === 'sent' || r === 'stub'
+      return r === 'sent'
     } catch {
       /* the owner can still read the booking in the database */
       return false
@@ -169,9 +170,13 @@ export async function handleBooking(request: Request, env: Env, now: Date = new 
 
   const nowMs = now.getTime()
   const perIp = await hit(env, `ip:call:${ipHash}`, 3600, nowMs)
-  const perDay = await hit(env, 'form:call', 86400, nowMs)
   const perEmail = await hit(env, `email:call:${emailHash}`, 86400, nowMs)
-  if (perEmail > BOOKINGS_PER_EMAIL_PER_DAY || perIp > BOOKINGS_PER_IP_PER_HOUR || perDay > BOOKINGS_PER_DAY_GLOBAL) {
+  // RJS-14: the site-wide daily limit counts bookings really saved in the last 24 hours, not tries,
+  // so refused or repeated tries by some visitors cannot close booking for everyone else.
+  const saved = await env.DB.prepare('SELECT COUNT(*) AS n FROM call_bookings WHERE created_at > ?1')
+    .bind(new Date(nowMs - 86_400_000).toISOString())
+    .first<{ n: number }>()
+  if (perEmail > BOOKINGS_PER_EMAIL_PER_DAY || perIp > BOOKINGS_PER_IP_PER_HOUR || (saved?.n ?? 0) >= BOOKINGS_PER_DAY_GLOBAL) {
     return json(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': '3600' })
   }
 

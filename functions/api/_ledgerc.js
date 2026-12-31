@@ -1,7 +1,5 @@
 // LEGACY since 1.4.1: this ledger belongs to the closed payment path. Only pushSummaries (owner-only route) is live; the rest is kept for the record.
-// 1.4.2 note (12 Dec 2026): only pushSummaries (used by the owner-only route functions/api/owner/ledger.js) is called by a live route.
-// The payment write helpers further down (openPayment, markPaid, recordAttempt, logWebhook, recordRefund, markEventSeen) are not called by any route since 1.4.1.
-// They are kept for now and are scheduled for removal in a later patch, after the owner ledger route is reviewed.
+// RJS-15: the old payment write helpers, which no route called, were removed. What is left reads the ledger, sends monthly figures and checks the owner key.
 // LEDGER C of the Startup Coach website: its own payment ledger, connected to Razorpay (A) and to the central ledger B (IT Services by Rajat Agarwal).
 // Rule since 2026-10-13: every payment, expense, revenue and commission is tracked at A, B and C with the same ids, nothing twice, nothing unclear.
 // Same design as the five games' ledgerc.ts (spec: PAYMENT_LEDGER_ABC_SPEC_2026-10-13.md sections 2, 3, 5), written for this site's plain Pages Functions.
@@ -39,118 +37,15 @@
 export const SITE_CODE = "COA";
 export const SITE_HOST = "rajat-agarwal-startup-coach.pages.dev";
 export const SITE_PRODUCT = "startup_coach";
-export const txnIdOf = (paymentId) => `${SITE_CODE}-${String(paymentId).slice(0, 60)}`;
-export const planOf = (startups) => `startups_${startups}`;
 
 const IST = 19_800_000;
-const enc = new TextEncoder();
-const num = (v) => { if (v === null || v === undefined || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
-const str = (v, max = 300) => (v === null || v === undefined || v === "" ? null : String(v).slice(0, max));
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-export const hmacHex = async (secret, msg) => { const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg))), (b) => b.toString(16).padStart(2, "0")).join(""); };
 export const same = (a, b) => { a = String(a ?? ""); b = String(b ?? ""); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-/** A UPI id is kept masked (ab***@bank): enough to recognise, never enough to use. */
-export const maskVpa = (v) => { const s = str(v, 120); if (!s) return null; const i = s.indexOf("@"); return i > 0 ? s.slice(0, Math.min(2, i)) + "***" + s.slice(i) : s.slice(0, 2) + "***"; };
 
 /** The central service this website reports to; null when this website has no key for it (tests, local runs). */
 export const centralOf = (env) => (env.PAY_SERVICE_KEY ? { url: (env.PAY_SERVICE_URL || "https://itservices-rajat-agarwal.pages.dev").replace(/\/+$/, ""), key: env.PAY_SERVICE_KEY, site: SITE_HOST } : null);
 /** Runs a task after the answer was sent when the platform allows it (Pages `waitUntil`), else right away (tests). Never throws. */
 export const later = (ctx, task) => { const p = Promise.resolve().then(task).catch(() => {}); if (ctx && typeof ctx.waitUntil === "function") { ctx.waitUntil(p); return Promise.resolve(); } return p; };
-
-// ---------------------------------------------------------------- the website payment (C)
-/** Writes the payment the moment the buyer starts paying (status "created"). Returns its txn_id. */
-export async function openPayment(db, p, now) {
-  const txn = txnIdOf(p.id);
-  await db.prepare("INSERT INTO payment(id,txn_id,amount_minor,currency,plan,startups,org,payer_name,payer_email,payer_phone,status,created_ms,updated_ms) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(p.id, txn, p.amountMinor, "INR", planOf(p.startups), p.startups, p.org, p.name, p.email, p.phone, "created", now, now).run();
-  return txn;
-}
-export async function attachOrder(db, id, orderId, now) { await db.prepare("UPDATE payment SET rzp_order_id=?, updated_ms=? WHERE id=?").bind(orderId, now, id).run(); }
-/** The order could not be opened: the row stays as a record but is not an open payment. */
-export async function voidPayment(db, id, now) { await db.prepare("UPDATE payment SET status='void', updated_ms=? WHERE id=? AND status='created'").bind(now, id).run(); }
-export async function paymentByOrder(db, orderId) { try { return (await db.prepare("SELECT * FROM payment WHERE rzp_order_id=?").bind(orderId).first()) ?? null; } catch { return null; } }
-
-/** A confirmed capture: the payment becomes paid (once; the first captured attempt stays on the row), with fee, tax, method and bank reference. `central` is B's verify answer, used when Razorpay's own message lacks the fee. Returns true when this call made it paid. */
-export async function markPaid(db, paymentId, ent, central, now) {
-  const a = ent?.acquirer_data && typeof ent.acquirer_data === "object" ? ent.acquirer_data : null;
-  const before = await db.prepare("SELECT status FROM payment WHERE id=?").bind(paymentId).first();
-  await db.prepare(`UPDATE payment SET status=CASE WHEN status='created' THEN 'paid' ELSE status END, paid_ms=CASE WHEN status='created' THEN ? ELSE paid_ms END, rzp_payment_id=COALESCE(rzp_payment_id,?),
-      fee_minor=COALESCE(fee_minor,?), tax_minor=COALESCE(tax_minor,?), method=COALESCE(method,?), bank=COALESCE(bank,?), card_network=COALESCE(card_network,?), card_type=COALESCE(card_type,?), rrn=COALESCE(rrn,?), updated_ms=? WHERE id=?`)
-    .bind(now, str(ent?.id, 60), num(ent?.fee) ?? num(central?.fee_minor), num(ent?.tax) ?? num(central?.tax_minor), str(ent?.method ?? central?.method, 20), str(ent?.bank, 20), str(ent?.card?.network, 30), str(ent?.card?.type, 20), str(a?.rrn, 60), now, paymentId).run();
-  return before?.status === "created";
-}
-
-// ---------------------------------------------------------------- confirmation e-mails: exactly once per payment (migration 0002; see the removed confirmation module)
-const MAIL_COLS = new Set(["mailed_ms", "owner_mailed_ms"]);
-/** Claims the right to send one of the payment's mails. Atomic: of any number of concurrent callers exactly one gets true. */
-export async function claimMail(db, paymentId, col, now) {
-  if (!MAIL_COLS.has(col)) throw new Error("unknown mail column");
-  const r = await db.prepare(`UPDATE payment SET ${col}=? WHERE id=? AND ${col} IS NULL`).bind(now, paymentId).run();
-  return Number(r?.meta?.changes) === 1;
-}
-/** Gives the claim back after a failed send (only the holder of that very claim can), so the mail can be tried again. */
-export async function releaseMail(db, paymentId, col, claim) {
-  if (!MAIL_COLS.has(col)) throw new Error("unknown mail column");
-  await db.prepare(`UPDATE payment SET ${col}=NULL WHERE id=? AND ${col}=?`).bind(paymentId, claim).run();
-}
-
-// ---------------------------------------------------------------- attempts (A -> C)
-/** Which attempt status a Razorpay event stands for; null for events that are not about a payment attempt. */
-export function attemptStatusOf(event) {
-  if (event === "payment.captured" || event === "order.paid") return "captured";
-  if (event === "payment.authorized") return "authorized";
-  if (event === "payment.failed") return "failed";
-  return null;
-}
-const RANK = (col) => `(CASE ${col} WHEN 'captured' THEN 3 WHEN 'authorized' THEN 2 ELSE 1 END)`;
-
-/** One Razorpay payment attempt (pay_...), from a webhook message or from a payment Razorpay returned. Idempotent; the status only moves forward. */
-export async function recordAttempt(db, ent, status, evMs, now, paymentId) {
-  const id = str(ent?.id, 60); if (!id) return;
-  const a = ent.acquirer_data && typeof ent.acquirer_data === "object" ? ent.acquirer_data : null;
-  const t = (s) => (status === s ? evMs : null);
-  await db.prepare(`INSERT INTO payment_attempt(rzp_payment_id,payment_id,rzp_order_id,txn_id,status,currency,amount_minor,method,bank,card_network,card_type,card_last4,vpa_masked,rrn,error_code,error_description,error_reason,fee_minor,tax_minor,authorized_ms,captured_ms,failed_ms,event_ms,created_ms,updated_ms)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(rzp_payment_id) DO UPDATE SET
-      status=CASE WHEN ${RANK("excluded.status")} >= ${RANK("payment_attempt.status")} THEN excluded.status ELSE payment_attempt.status END,
-      payment_id=COALESCE(payment_attempt.payment_id,excluded.payment_id), rzp_order_id=COALESCE(payment_attempt.rzp_order_id,excluded.rzp_order_id), txn_id=COALESCE(payment_attempt.txn_id,excluded.txn_id),
-      currency=COALESCE(excluded.currency,payment_attempt.currency), amount_minor=COALESCE(excluded.amount_minor,payment_attempt.amount_minor),
-      method=COALESCE(excluded.method,payment_attempt.method), bank=COALESCE(excluded.bank,payment_attempt.bank), card_network=COALESCE(excluded.card_network,payment_attempt.card_network), card_type=COALESCE(excluded.card_type,payment_attempt.card_type),
-      card_last4=COALESCE(excluded.card_last4,payment_attempt.card_last4), vpa_masked=COALESCE(excluded.vpa_masked,payment_attempt.vpa_masked), rrn=COALESCE(excluded.rrn,payment_attempt.rrn),
-      error_code=COALESCE(payment_attempt.error_code,excluded.error_code), error_description=COALESCE(payment_attempt.error_description,excluded.error_description), error_reason=COALESCE(payment_attempt.error_reason,excluded.error_reason),
-      fee_minor=COALESCE(excluded.fee_minor,payment_attempt.fee_minor), tax_minor=COALESCE(excluded.tax_minor,payment_attempt.tax_minor),
-      authorized_ms=COALESCE(payment_attempt.authorized_ms,excluded.authorized_ms), captured_ms=COALESCE(payment_attempt.captured_ms,excluded.captured_ms), failed_ms=COALESCE(payment_attempt.failed_ms,excluded.failed_ms),
-      event_ms=MAX(COALESCE(payment_attempt.event_ms,0),COALESCE(excluded.event_ms,0)), updated_ms=excluded.updated_ms`)
-    .bind(id, paymentId, str(ent.order_id, 60), paymentId ? txnIdOf(paymentId) : null, status, str(ent.currency, 3), num(ent.amount), str(ent.method, 20), str(ent.bank, 20), str(ent.card?.network, 30), str(ent.card?.type, 20),
-      ent.card?.last4 != null ? String(ent.card.last4).replace(/\D/g, "").slice(-4) || null : null, maskVpa(ent.vpa), str(a?.rrn, 60),
-      status === "failed" ? str(ent.error_code, 80) : null, status === "failed" ? str(ent.error_description, 300) : null, status === "failed" ? str(ent.error_reason, 80) : null,
-      num(ent.fee), num(ent.tax), t("authorized"), t("captured"), t("failed"), evMs, num(ent.created_at) ? Number(ent.created_at) * 1000 : null, now).run();
-}
-
-// ---------------------------------------------------------------- events (A -> C)
-/** When the x-razorpay-event-id header did not arrive (the central service may pass the message on without it), the same event is still recognised: its name, the payment / refund / order it is about, and Razorpay's own time of it. */
-export function derivedEventKey(ev) {
-  const name = str(ev?.event, 60), id = str(ev?.payload?.payment?.entity?.id ?? ev?.payload?.refund?.entity?.id ?? ev?.payload?.order?.entity?.id, 80), at = num(ev?.created_at);
-  return name && id && at ? `d:${name}:${id}:${at}` : null;
-}
-export async function eventSeen(db, eventId) { try { return !!(await db.prepare("SELECT 1 AS x FROM event_seen WHERE rzp_event_id=?").bind(eventId).first()); } catch { return false; } }
-export async function markEventSeen(db, eventId, event, now) { try { await db.prepare("INSERT OR IGNORE INTO event_seen(rzp_event_id,event,seen_ms) VALUES(?,?,?)").bind(String(eventId).slice(0, 80), event ? String(event).slice(0, 60) : null, now).run(); } catch { /* the rows themselves are idempotent */ } }
-export async function logWebhook(db, now, f) {
-  try { await db.prepare("INSERT INTO webhook_log(at_ms,rzp_event_id,event,signature_ok,outcome,status,rzp_order_id,rzp_payment_id,payment_id) VALUES(?,?,?,?,?,?,?,?,?)").bind(now, str(f.eventId, 80), str(f.event, 60), f.signatureOk ? 1 : 0, str(f.outcome, 120), f.status ?? null, str(f.orderId, 60), str(f.rzpPaymentId, 60), str(f.paymentId, 60)).run(); } catch { /* a log line must never fail the answer */ }
-}
-
-const REFUND_RANK = (col) => `(CASE ${col} WHEN 'processed' THEN 2 WHEN 'failed' THEN 2 ELSE 1 END)`;
-/** One Razorpay refund (rfnd_...) from refund.created / refund.processed / refund.failed. The same refund seen twice is one row. */
-export async function recordRefund(db, event, r, now) {
-  const id = str(r?.id, 60), pay = str(r?.payment_id, 60); if (!id || !pay) return false;
-  const status = event === "refund.processed" ? "processed" : event === "refund.failed" ? "failed" : (str(r.status, 20) ?? "pending");
-  const row = (await db.prepare("SELECT id FROM payment WHERE rzp_payment_id=?").bind(pay).first()) ?? (await db.prepare("SELECT payment_id AS id FROM payment_attempt WHERE rzp_payment_id=?").bind(pay).first());
-  const pid = row?.id ?? null;
-  await db.prepare(`INSERT INTO payment_refund(rzp_refund_id,rzp_payment_id,payment_id,txn_id,currency,amount_minor,status,created_ms,updated_ms) VALUES(?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(rzp_refund_id) DO UPDATE SET status=CASE WHEN ${REFUND_RANK("excluded.status")} >= ${REFUND_RANK("payment_refund.status")} THEN excluded.status ELSE payment_refund.status END, payment_id=COALESCE(payment_refund.payment_id,excluded.payment_id), txn_id=COALESCE(payment_refund.txn_id,excluded.txn_id), updated_ms=excluded.updated_ms`)
-    .bind(id, pay, pid, pid ? txnIdOf(pid) : null, str(r.currency, 3), Math.max(0, Math.round(num(r.amount) ?? 0)), status, num(r.created_at) ? Number(r.created_at) * 1000 : now, now).run();
-  return true;
-}
 
 // ---------------------------------------------------------------- monthly figures (C -> B)
 export const monthKeyOf = (ms) => { const d = new Date(ms + IST); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
@@ -173,8 +68,6 @@ const STATE_PUSH = "last_push_ms", STATE_TRY = "last_try_ms", STATE_DIRTY = "dir
 export const SUMMARY_EVERY_MS = 30 * 60_000, SUMMARY_RETRY_MS = 5 * 60_000;
 async function stateGet(db, k) { try { return Number((await db.prepare("SELECT v FROM ledger_state WHERE k=?").bind(k).first())?.v ?? 0) || 0; } catch { return 0; } }
 async function stateSet(db, k, v) { await db.prepare("INSERT INTO ledger_state(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(v)).run(); }
-/** Something in the ledger changed: the figures must reach B at the next allowed moment. */
-export async function markDirty(db) { try { await stateSet(db, STATE_DIRTY, 1); } catch { /* the next change marks it again */ } }
 
 /** Sends the current and the previous Indian month to B when something changed and the last send was 30+ minutes ago (a failed try is repeated after 5 minutes). Never throws. */
 export async function pushSummaries(env, now, force = false) {
