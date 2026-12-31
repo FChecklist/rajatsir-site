@@ -254,7 +254,7 @@ describe('v1.4.0 RS-3: booking confirmation e-mail to the booker and an alert to
     const r = await handleBooking(req(body()), env, NOW)
     const j = (await r.json()) as { ok: boolean; ref: string; mailed: boolean }
     expect(r.status).toBe(200)
-    expect(j.mailed).toBe(true)
+    expect(j.mailed).toBe(false) // RJS-12: a local test row is not reported as on its way
     const mails = outbox(sqlite)
     expect(mails.length).toBe(2)
     const [toBooker, toOwner] = [mails.find((m) => m.to_addr === 'asha@startup.test')!, mails.find((m) => m.to_addr === BOOKING_OWNER)!]
@@ -463,9 +463,15 @@ describe('RJS-03: the "will call you" promise follows a really sent owner alert'
     expect(j.alerted).toBe(false)
   })
   test('switch on: the answer says the owner was alerted', async () => {
-    const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1' })
-    const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { alerted: boolean }
-    expect(j.alerted).toBe(true)
+    const { env } = makeEnv({ BOOKING_MAIL_LIVE: '1', CLOUDFLARE_EMAIL_TOKEN: 'cf-test-token', CLOUDFLARE_ACCOUNT_ID: '0123456789abcdef0123456789abcdef' })
+    const real = globalThis.fetch // no real mail: the Cloudflare answer is faked here
+    globalThis.fetch = (async () => new Response(JSON.stringify({ success: true, result: { delivered: ['x@y.test'], queued: [] } }), { status: 200 })) as unknown as typeof fetch
+    try {
+      const j = (await (await handleBooking(req(body()), env, NOW)).json()) as { alerted: boolean }
+      expect(j.alerted).toBe(true)
+    } finally {
+      globalThis.fetch = real
+    }
   })
   test('owner-alert send failure: alerted is false and the booking is still saved', async () => {
     const real = globalThis.fetch

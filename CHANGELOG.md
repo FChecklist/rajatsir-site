@@ -4,6 +4,9 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
+## Unreleased - small audit fixes (31 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261231-AUDITMINOR)
+**What.** (1) A booking is reported as mailed or alerted only when Cloudflare accepted the message; a local test row no longer counts. (2) The site-wide limit of 100 a day counts saved bookings, not tries. (3) Every setting the server code reads is declared; the unused limiter file and old payment write helpers are removed. (4) The hand-run build workflow installs and tests with a read-only token; pushing the built site is a tick box, off by default. No page text, price, database or setting change.
+
 ## v1.7.10 - patch release (30 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261230-LOGO)
 **What.** The header shows the owner-approved step mark, "Rajat Sir" and the tagline "Step by Step. Prepare. Pitch. Raise." (tagline on computers only). The browser tab and app icons show the red steps. Header links and menu are unchanged. No server, database, price, setting or legal text change.
 **Rollback.** The deployment live before 1.7.10.
