@@ -4,11 +4,11 @@ Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed h
 
 **Owner decisions 10 Dec 2026.** Site address is https://startupcoach.rajatsir.com.
 
-## Unreleased - RS-17 and RS-18 (2 Jan 2027, change ID CHG-RAJATSIR-20270102-001)
+## v1.7.13 - patch release (2 Jan 2027, change ID CHG-RAJATSIR-20270102-001; PR 62)
 **What.** A screen at `/api/owner/screen` where the owner types the owner key and reads the coming bookings (the list and its key check are unchanged). `/favicon.ico` now answers with the small icon. No database, setting, price or legal text change.
-**Rollback.** The deployment live before this change.
+**Rollback.** Pages deployment f2847821 (1.7.10). Numbers 1.7.11 and 1.7.12 are held by pull requests that are not released.
 
-## v1.7.10 - patch release (30 Dec 2026, not deployed; change ID CHG-RAJATSIR-20261230-LOGO)
+## v1.7.10 - patch release (30 Dec 2026, deployed, Pages deployment f2847821; change ID CHG-RAJATSIR-20261230-LOGO)
 **What.** The header shows the owner-approved step mark, "Rajat Sir" and the tagline "Step by Step. Prepare. Pitch. Raise." (tagline on computers only). The browser tab and app icons show the red steps. Header links and menu are unchanged. No server, database, price, setting or legal text change.
 **Rollback.** The deployment live before 1.7.10.
 
