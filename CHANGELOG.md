@@ -2,7 +2,7 @@
 
 Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed history is in docs/CHANGELOG.md.
 
-## Unreleased - no visitor sign-in (2 Jan 2027, owner decision)
+## v1.7.14 - patch release (2 Jan 2027, change ID CHG-RAJATSIR-20270102-002; PR 64)
 **What.** The site is a marketing page with no login for anyone. The sign-in box, booking calendar and booking form are gone; founders write to with@rajatsir.com with the subject "Booking". `/api/auth/*`, `/api/booking` and `/api/enquiry` answer 410. Terms and Privacy Notice reworded (version 2027-01-02). The owner bookings screen (owner key) is unchanged. No database change and no data deleted. The unused form components and handlers stay in the repository.
 **Rollback.** The deployment live before this change.
 
