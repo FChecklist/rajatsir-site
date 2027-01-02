@@ -14,7 +14,11 @@ export function loadTurnstile(): Promise<void> {
     s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
     s.async = true
     s.onload = () => resolve()
-    s.onerror = () => reject(new Error('turnstile'))
+    s.onerror = () => {
+      scriptPromise = undefined // a failed load (poor connection) may be tried again
+      s.remove()
+      reject(new Error('turnstile'))
+    }
     document.head.appendChild(s)
   })
   return scriptPromise
