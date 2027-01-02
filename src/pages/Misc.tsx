@@ -37,7 +37,7 @@ export function Offline() {
     <section className="section">
       <div className="wrap narrow center">
         <h1>You are offline</h1>
-        <p className="lead">Please check your internet connection and try again. Pages you have already opened still open without internet. Booking and e-mail sign-in need internet.</p>
+        <p className="lead">Please check your internet connection and try again. Pages you have already opened still open without internet. Sending e-mail needs internet.</p>
         <p>
           <a className="btn btn-primary" href="/">
             Home

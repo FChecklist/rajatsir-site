@@ -26,6 +26,12 @@ export const COLLEGE = {
   mailtoHref: `mailto:${COLLEGE_EMAIL}?subject=${encodeURIComponent('College seminar: Raise Funds Successfully')}`,
 } as const
 
+/** Founder call requests (2 Jan 2027): the site has no sign-in and no booking form, so a founder writes to the same mailbox. */
+export const FOUNDER = {
+  email: COLLEGE_EMAIL,
+  mailtoHref: `mailto:${COLLEGE_EMAIL}?subject=Booking`,
+} as const
+
 export const NAV = [
   { href: '/', label: 'Home' },
   { href: '/#college', label: 'College Seminar' },

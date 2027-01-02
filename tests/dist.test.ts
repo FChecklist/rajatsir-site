@@ -30,10 +30,10 @@ describe('pre-rendered output', () => {
   })
 
   const simple = test
-  simple('one-page home: the owner story in order, one H1, three nav links, calendar island, no agree box', () => {
+  simple('one-page home: the owner story in order, one H1, three nav links, e-mail booking button, no agree box', () => {
     const html = read('index.html')
     expect([...html.matchAll(/<h1[ >]/g)].length).toBe(1)
-    const order = ['Founders know what they want.', 'WHY?', 'College Online (Seminar)', 'torch does not create the way', 'Raise Funds Successfully', 'Seminar 1: What Makes a Startup Succeed', 'Seminar 2: How Much to Raise, and Why', 'Seminar 3: Who Can Really Invest', 'Seminar 4: How to Reach Investors, So They Listen to You', 'Seminar 5: Why Investors Say Yes, and How to Close the Deal', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'What happens in the 30 minutes', 'Book your call']
+    const order = ['Founders know what they want.', 'WHY?', 'College Online (Seminar)', 'torch does not create the way', 'Raise Funds Successfully', 'Seminar 1: What Makes a Startup Succeed', 'Seminar 2: How Much to Raise, and Why', 'Seminar 3: Who Can Really Invest', 'Seminar 4: How to Reach Investors, So They Listen to You', 'Seminar 5: Why Investors Say Yes, and How to Close the Deal', 'You know everything. Everyone gives advice. Still you are struggling.', 'Be a sceptic and do not talk to Rajat Sir.', 'Have faith and talk to Rajat Sir.', 'What happens in the 30 minutes', 'Book your call', 'E-mail Rajat Sir to book a call']
     let at = -1
     for (const s of order) {
       const i = html.indexOf(s, at + 1)
@@ -42,7 +42,7 @@ describe('pre-rendered output', () => {
     }
     const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)![0]
     expect([...nav.matchAll(/<li><a [^>]*>([^<]+)<\/a><\/li>/g)].map((m) => m[1])).toEqual(['Home', 'College Seminar', "Startup Founder&#x27;s", 'Contact'])
-    expect(html).toContain('data-island="call"')
+    expect(html).not.toContain('data-island')
     expect(html).not.toMatch(/type="checkbox"/)
     expect(html).toContain('/img/rajat-960.webp')
     for (const id of ['college', 'founder', 'book', 'about', 'faq', 'contact']) expect(html).toContain('id="' + id + '"')
