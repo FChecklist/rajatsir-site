@@ -2,6 +2,10 @@
 
 Newest first. Dates are release dates (1 Dec 2026 unless stated). The detailed history is in docs/CHANGELOG.md.
 
+## v1.7.15 - patch release (2 Jan 2027, change ID CHG-RAJATSIR-20270102-003; not deployed)
+**What.** The college enquiry button on the home page has dark text on orange (it was pale yellow on orange). Taken from pull request 58 (RS-12); the rest of that pull request is about the booking form removed in 1.7.14. No server, database, price, setting or legal text change.
+**Rollback.** The deployment live before 1.7.15.
+
 ## v1.7.14 - patch release (2 Jan 2027, change ID CHG-RAJATSIR-20270102-002; PR 64)
 **What.** The site is a marketing page with no login for anyone. The sign-in box, booking calendar and booking form are gone; founders write to with@rajatsir.com with the subject "Booking". `/api/auth/*`, `/api/booking` and `/api/enquiry` answer 410. Terms and Privacy Notice reworded (version 2027-01-02). The owner bookings screen (owner key) is unchanged. No database change and no data deleted. The unused form components and handlers stay in the repository.
 **Rollback.** The deployment live before this change.

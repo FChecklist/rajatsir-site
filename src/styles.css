@@ -110,6 +110,8 @@ code { background: #ffeccc; padding: .1em .4em; border-radius: 6px; word-break: 
 .card.teal { background: var(--teal); color: #fff; border-color: var(--teal); }
 .card.teal h3 { color: #fff; }
 .card.teal a { color: #ffe08a; }
+/* RS-12: dark text on the orange button inside the teal card (it was pale yellow on orange). */
+.card.teal a.btn-primary { color: #1b1b1b; }
 .cards { display: grid; gap: 14px; margin: 20px 0; }
 .cards.two { grid-template-columns: 1fr; }
 .cards .card { display: flex; gap: 14px; align-items: center; }
