@@ -1,0 +1,18 @@
+# Rajat Sir, Startup Coach
+
+> Rajat Agarwal, known as Rajat Sir, is a Startup Coach. His site has two offers. College Online (Seminar): a live online seminar series for colleges called "Raise Funds Successfully", in 5 seminars (what makes a startup succeed; how much to raise and why; who can really invest; how to reach investors so they listen to you; why investors say yes and how to close the deal). Startup Founder's (Consultation): a 30-minute call to review the founder's project, deck, and where they are stuck.
+
+## Who it is for
+
+Colleges that want a live online seminar series for their students, and startup founders who want a consultation.
+
+## Booking
+
+- Colleges arrange a seminar through the address shown on the home page. Founders book the call in the calendar. Times are in India time (IST). The first bookable day is 31 days from today, and the calendar shows 31 days, up to 61 days from today. The call is at 11:00 to 11:30 AM.
+- The booking form asks for a name, mobile number and e-mail, plus an optional line about the project.
+
+
+
+## Pages
+
+- [Home, the story and booking](https://startup.rajatsir.com/)
