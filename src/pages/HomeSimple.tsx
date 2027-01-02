@@ -1,11 +1,11 @@
 import { Img } from '../components/Img'
-import { Island } from '../components/Island'
-import { COLLEGE } from '../content/site'
+import { COLLEGE, FOUNDER } from '../content/site'
 
 /**
  * The one-page site (v1.6.0 redesign): two offers, side by side.
  *   1. College Online (Seminar): the live online seminar series "Raise Funds Successfully", for colleges. Colleges write to with@rajatsir.com.
- *   2. Startup Founder's (Consultation): the 30-minute call, booked with the form below.
+ *   2. Startup Founder's (Consultation): the 30-minute call, asked for with the contact button below.
+ * 2 Jan 2027 (owner): a marketing page only. No sign-in and no forms for anyone.
  * Owner orders 20 Dec 2026: the West Bengal, Odisha, Assam and Bangladesh wording is gone everywhere; no "Book your 1st discussion" button;
  * the Bangladesh mobile and time handling is gone from the booking form. The series follows the owner's own deck (the 4 questions).
  * Wording rules (BOSS rulings 2 Dec 2026): the rupee sign and never "Rs"; no we/our/us; one spelling "focused". No numbers or claims that are not the owner's.
@@ -149,19 +149,14 @@ export function HomeSimple() {
         <div className="wrap narrow">
           <p className="eyebrow">Startup Founder&apos;s (Consultation)</p>
           <h2>Book your call</h2>
-          <ol className="steps3">
-            <li>Pick a day in the calendar below.</li>
-            <li>Write your name, mobile number and e-mail.</li>
-            <li>Press the book button. Rajat Sir calls you on your mobile number at the time shown.</li>
-          </ol>
-          <Island name="call">
-            <p className="small">Loading the calendar…</p>
-          </Island>
-          <noscript>
-            <p className="banner">
-              The calendar needs JavaScript. Please turn JavaScript on in your browser to book.
-            </p>
-          </noscript>
+          <p>
+            To book, write to {FOUNDER.email} with the subject &quot;Booking&quot;. Give your name and mobile number, and say which day suits you.
+          </p>
+          <p className="cta">
+            <a className="btn btn-primary big" href={FOUNDER.mailtoHref}>
+              E-mail Rajat Sir to book a call
+            </a>
+          </p>
         </div>
       </section>
 
@@ -175,7 +170,7 @@ export function HomeSimple() {
             <dt>What do founders get?</dt>
             <dd>A 30-minute call with Rajat Sir to review your project, your deck, and where you are stuck.</dd>
             <dt>When is the founder call?</dt>
-            <dd>At 11:00 to 11:30 AM India time (IST), on the day you pick. Rajat Sir calls you on the mobile number you give.</dd>
+            <dd>At 11:00 to 11:30 AM India time (IST), on an agreed day. Rajat Sir calls you on the mobile number you give.</dd>
           </dl>
         </div>
       </section>
@@ -184,7 +179,7 @@ export function HomeSimple() {
         <div className="wrap narrow">
           <p className="eyebrow">Contact</p>
           <h2>Get in touch</h2>
-          <p>Colleges: write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>. Founders: to book, use the booking form above.</p>
+          <p>Colleges: write to <a href={COLLEGE.mailtoHref}>{COLLEGE.email}</a>. Founders: to book a call, write to <a href={FOUNDER.mailtoHref}>{FOUNDER.email}</a>.</p>
         </div>
       </section>
     </>

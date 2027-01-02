@@ -28,7 +28,6 @@ for (const f of readdirSync(root, { recursive: true, withFileTypes: true })) {
 
 createServer((req, res) => {
   let p = decodeURIComponent((req.url ?? '/').split('?')[0])
-  if (p === '/api/auth/me') { res.writeHead(200, { 'content-type': TYPES['.json'] }).end('{"ok":true,"email":null}'); return } // measuring only: the real Function answers this in production
   if (p === '/') p = '/index.html'
   let file = normalize(join(root, p))
   if (!file.startsWith(root)) { res.writeHead(403).end(); return }

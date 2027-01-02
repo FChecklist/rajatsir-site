@@ -1,7 +1,4 @@
-// RAJATSIR 1.7.7 | CHG-RAJATSIR-20261229-REBUILD | 2026-12-29: fixes rebuilt from pull request 24 (see CHANGELOG.md).
-import type { Env } from '../../_lib/env'
-import { handleLink } from '../../_lib/auth'
-
-// GET shows the one-button page; POST (the button) signs in.
-export const onRequestGet: PagesFunction<Env> = (ctx) => handleLink(ctx.request, ctx.env)
-export const onRequestPost: PagesFunction<Env> = (ctx) => handleLink(ctx.request, ctx.env)
+// RAJATSIR | 2027-01-02 | Owner: the site is a marketing page with no login for anyone. This address is closed.
+// Every method gets 410. Nothing is read, written or sent. The old handler code stays in functions/_lib, unrouted.
+export const onRequest: PagesFunction = () =>
+  new Response(JSON.stringify({ ok: false, error: 'closed' }), { status: 410, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
